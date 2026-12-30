@@ -930,8 +930,29 @@
     document.body.appendChild(modal);
 
     const canvas = modal.querySelector('#tp-qr-canvas');
-    if (canvas && window.QRCode && typeof window.QRCode.toCanvas === 'function') {
-      window.QRCode.toCanvas(canvas, joinUrl, { width: 240, margin: 1 }, () => {});
+    if (canvas && typeof window.qrcode === 'function') {
+      try {
+        const ctx = canvas.getContext('2d');
+        const size = canvas.width;
+        ctx.imageSmoothingEnabled = false;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, size, size);
+        const qr = window.qrcode(0, 'M');
+        qr.addData(joinUrl);
+        qr.make();
+        const count = qr.getModuleCount();
+        const quiet = 4;
+        const cell = Math.max(1, Math.floor(size / (count + quiet * 2)));
+        const offset = Math.floor((size - cell * count) / 2);
+        ctx.fillStyle = '#0f172a';
+        for (let r = 0; r < count; r++) {
+          for (let col = 0; col < count; col++) {
+            if (qr.isDark(r, col)) {
+              ctx.fillRect(offset + col * cell, offset + r * cell, cell, cell);
+            }
+          }
+        }
+      } catch (_) {}
     }
     const close = () => modal.remove();
     modal.querySelector('#tp-qr-close')?.addEventListener('click', close);
