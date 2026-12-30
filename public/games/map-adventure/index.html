@@ -1,0 +1,2754 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Tỉnh Táo Online – Hành Trình Cùng Bin Chống Bóng Đen</title>
+  <style>
+    :root {
+      --bg-1: #0b1120;
+      --bg-2: #172554;
+      --bg-3: #1e1b4b;
+      --surface: rgba(255, 255, 255, 0.98);
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --gold-1: #facc15;
+      --gold-2: #f97316;
+      --green: #16a34a;
+      --red: #dc2626;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --soft: #f8fafc;
+      --radius: 22px;
+      --shadow: 0 20px 50px rgba(2, 6, 23, 0.36);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      min-height: 100%;
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+      background:
+        radial-gradient(circle at 12% 18%, rgba(59, 130, 246, 0.25), transparent 38%),
+        radial-gradient(circle at 88% 82%, rgba(249, 115, 22, 0.18), transparent 40%),
+        linear-gradient(145deg, var(--bg-1) 0%, var(--bg-3) 50%, var(--bg-2) 100%);
+      color: var(--ink);
+      line-height: 1.5;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .app {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Minimal Top Bar */
+    .topbar {
+      width: 100%;
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 14px 16px 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #fff;
+      font-weight: 900;
+      font-size: 1.02rem;
+      letter-spacing: 0.3px;
+    }
+    .brand-badge {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #fde047;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 800;
+    }
+    .sound-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.16s, transform 0.16s;
+    }
+    .sound-btn:hover { background: rgba(255, 255, 255, 0.2); transform: translateY(-1px); }
+
+    /* Screens */
+    .screen {
+      display: none;
+      width: 100%;
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 12px 16px 32px;
+      flex: 1;
+      animation: fadeUp 0.26s ease both;
+    }
+    .screen.active { display: flex; flex-direction: column; }
+    #screen-start.active { justify-content: flex-start; padding-top: 24px; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.93); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: none;
+      border-radius: 14px;
+      padding: 12px 20px;
+      font-weight: 800;
+      font-size: 0.94rem;
+      cursor: pointer;
+      font-family: inherit;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+      user-select: none;
+    }
+    .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(15, 23, 42, 0.18); }
+    .btn:active:not(:disabled) { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-1), var(--gold-2)); color: #0f172a; }
+    .btn-blue { background: linear-gradient(135deg, #3b82f6, #1d4ed8); color: #fff; }
+    .btn-green { background: linear-gradient(135deg, #22c55e, #16a34a); color: #fff; }
+    .btn-red { background: linear-gradient(135deg, #ef4444, #dc2626); color: #fff; }
+    .btn-light { background: #fff; color: var(--ink); border: 1.5px solid var(--border); }
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 7px 13px;
+      font-size: 0.84rem;
+      border-radius: 999px;
+    }
+
+    /* SCREEN 1: CLEAN START */
+    .start-card {
+      background: var(--surface);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+    }
+    .start-left {
+      padding: 34px 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .hero-title {
+      font-size: clamp(1.95rem, 4.2vw, 2.7rem);
+      font-weight: 900;
+      color: #1e3a8a;
+      line-height: 1.12;
+      letter-spacing: -0.5px;
+    }
+    .hero-sub {
+      color: #ea580c;
+      font-weight: 800;
+      font-size: 1rem;
+      margin-top: 6px;
+      margin-bottom: 18px;
+    }
+    .field-label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: #475569;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .level-segment {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      background: #f1f5f9;
+      padding: 5px;
+      border-radius: 14px;
+      margin-bottom: 16px;
+    }
+    .level-btn {
+      padding: 10px 8px;
+      border-radius: 10px;
+      border: none;
+      background: transparent;
+      color: #475569;
+      font-weight: 800;
+      font-size: 0.9rem;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.16s ease;
+    }
+    .level-btn:hover { color: #1e3a8a; }
+    .level-btn.active {
+      background: #fff;
+      color: #1d4ed8;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.1);
+    }
+    .input-row {
+      display: grid;
+      grid-template-columns: 1.45fr 0.85fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .text-input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 13px;
+      border: 2px solid #e2e8f0;
+      background: #f8fafc;
+      font-size: 0.96rem;
+      font-weight: 600;
+      font-family: inherit;
+      color: var(--ink);
+      outline: none;
+      transition: border-color 0.16s, background 0.16s;
+    }
+    .text-input:focus { border-color: var(--primary); background: #fff; }
+    .inline-err {
+      display: none;
+      color: #dc2626;
+      font-size: 0.84rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .inline-err.show { display: block; }
+    .tiny-note {
+      margin-top: 12px;
+      font-size: 0.79rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .start-right {
+      background: linear-gradient(155deg, #0f172a 0%, #1e3a8a 100%);
+      padding: 32px 24px;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 16px;
+    }
+    .versus-stage {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+    }
+    .avatar-ring {
+      width: 104px;
+      height: 104px;
+      border-radius: 50%;
+      padding: 4px;
+      background: linear-gradient(135deg, #38bdf8, #2563eb);
+      box-shadow: 0 12px 28px rgba(37, 99, 235, 0.35);
+      animation: floatSlow 3.4s ease-in-out infinite;
+    }
+    .avatar-ring.boss {
+      background: linear-gradient(135deg, #f87171, #991b1b);
+      box-shadow: 0 12px 28px rgba(220, 38, 38, 0.35);
+      animation-delay: 0.8s;
+    }
+    .avatar-ring img {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      display: block;
+      background: #0f172a;
+    }
+    .vs-pill {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--gold-1), var(--gold-2));
+      color: #0f172a;
+      font-weight: 900;
+      font-size: 0.92rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 16px rgba(249, 115, 22, 0.4);
+    }
+    .char-label { font-weight: 900; font-size: 0.88rem; margin-top: 8px; letter-spacing: 0.5px; }
+    .feature-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 4px;
+    }
+    .feature-pill {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #e2e8f0;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.77rem;
+      font-weight: 700;
+    }
+
+    /* SCREEN 2: CLEAN MAP */
+    .map-header {
+      background: var(--surface);
+      border-radius: 20px;
+      padding: 14px 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .player-meta { display: flex; align-items: center; gap: 12px; }
+    .player-avatar-sm {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: #dbeafe;
+      padding: 2px;
+      flex-shrink: 0;
+    }
+    .player-name { font-weight: 900; font-size: 1rem; color: #1e3a8a; }
+    .player-stats { font-size: 0.82rem; color: var(--muted); font-weight: 700; }
+
+    .inventory-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .inv-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      background: #f1f5f9;
+      color: #94a3b8;
+      border: 1.5px dashed #cbd5e1;
+    }
+    .inv-badge.owned {
+      background: #fef9c3;
+      color: #854d0e;
+      border: 1.5px solid #facc15;
+    }
+
+    .map-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+    }
+    .region-card {
+      background: var(--surface);
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.2s ease;
+    }
+    .region-card.unlocked:hover { transform: translateY(-4px); }
+    .region-card.locked { filter: grayscale(0.8); opacity: 0.78; }
+    .region-banner {
+      height: 112px;
+      background-size: cover;
+      background-position: center;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+    .banner-pill {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(4px);
+      color: #fff;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 800;
+    }
+    .banner-stars {
+      background: rgba(15, 23, 42, 0.78);
+      color: #facc15;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      letter-spacing: 2px;
+      font-weight: 900;
+    }
+    .region-body {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+    .region-title { font-size: 1.04rem; font-weight: 900; color: var(--ink); }
+    .region-topic { font-size: 0.84rem; color: var(--muted); font-weight: 600; }
+    .region-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #334155;
+      background: #f8fafc;
+      padding: 7px 10px;
+      border-radius: 10px;
+    }
+    .linkage-chip {
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: #fff7ed;
+      color: #c2410c;
+      border: 1px solid #fed7aa;
+      border-radius: 10px;
+      padding: 6px 10px;
+    }
+    .linkage-chip.bonus {
+      background: #eff6ff;
+      color: #1d4ed8;
+      border-color: #bfdbfe;
+    }
+
+    /* SCREEN 3: FOCUSED MISSION STAGE */
+    .mission-stage {
+      position: relative;
+      border-radius: 26px;
+      overflow: hidden;
+      min-height: 560px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: #0f172a;
+    }
+    .mission-bg {
+      position: absolute;
+      inset: 0;
+      background-size: cover;
+      background-position: center;
+      z-index: 0;
+    }
+    .mission-bg::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(15,23,42,0.58) 0%, rgba(15,23,42,0.42) 55%, rgba(15,23,42,0.78) 100%);
+    }
+    .hud {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 12px 16px;
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(8px);
+      color: #fff;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .hud-group { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+    .hud-pill {
+      background: rgba(255, 255, 255, 0.13);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.84rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .hud-pill.timer { background: #dc2626; animation: pulseTimer 1s infinite; }
+    @keyframes pulseTimer {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+    .hint-btn {
+      background: linear-gradient(135deg, var(--gold-1), var(--gold-2));
+      color: #0f172a;
+      border: none;
+      border-radius: 999px;
+      padding: 6px 13px;
+      font-weight: 900;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .hint-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .mission-center {
+      position: relative;
+      z-index: 2;
+      padding: 18px 16px;
+      display: flex;
+      justify-content: center;
+    }
+    .situation-card {
+      width: 100%;
+      max-width: 750px;
+      background: var(--surface);
+      border-radius: 22px;
+      padding: 22px 20px;
+      box-shadow: 0 20px 44px rgba(2, 6, 23, 0.34);
+    }
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .pill-tag {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 800;
+    }
+    .pill-blue { background: #dbeafe; color: #1e40af; }
+    .pill-purple { background: #ede9fe; color: #5b21b6; }
+    .pill-boss { background: #fee2e2; color: #b91c1c; }
+    .pill-amber { background: #ffedd5; color: #c2410c; }
+
+    .situation-text {
+      font-size: 1.04rem;
+      font-weight: 800;
+      color: var(--ink);
+      margin-bottom: 12px;
+    }
+    .hint-box {
+      display: none;
+      background: #fef9c3;
+      border: 1.5px solid #facc15;
+      color: #854d0e;
+      padding: 9px 12px;
+      border-radius: 12px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+    .hint-box.show { display: block; }
+    .helper-bar {
+      font-size: 0.82rem;
+      color: #1d4ed8;
+      font-weight: 700;
+      background: #eff6ff;
+      padding: 8px 11px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+    }
+
+    /* Interactive Engines */
+    .mcq-list { display: flex; flex-direction: column; gap: 9px; }
+    .mcq-btn {
+      width: 100%;
+      text-align: left;
+      background: #fff;
+      border: 2px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.15s ease;
+    }
+    .mcq-btn:hover:not(:disabled) { border-color: var(--primary); background: #eff6ff; }
+    .mcq-btn.checked { border-color: var(--primary); background: #dbeafe; }
+    .mcq-letter {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+    .mcq-btn.checked .mcq-letter { background: #1d4ed8; color: #fff; }
+
+    .dnd-pool {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+      min-height: 48px;
+      padding: 9px;
+      background: #f8fafc;
+      border: 2px dashed #cbd5e1;
+      border-radius: 13px;
+    }
+    .dnd-chip {
+      padding: 8px 13px;
+      border-radius: 11px;
+      background: #2563eb;
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.87rem;
+      cursor: grab;
+      user-select: none;
+      touch-action: manipulation;
+      border: 2px solid transparent;
+      line-height: 1.35;
+    }
+    .dnd-chip.selected {
+      background: #f59e0b;
+      color: #0f172a;
+      border-color: #0f172a;
+      transform: scale(1.03);
+    }
+    .dnd-zones {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .dnd-zone {
+      min-height: 98px;
+      border-radius: 14px;
+      border: 2px dashed #94a3b8;
+      background: #f8fafc;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .dnd-zone.over, .dnd-zone.ready-tap { border-color: #2563eb; background: #eff6ff; }
+    .dnd-zone-title { font-size: 0.83rem; font-weight: 900; color: #334155; }
+
+    .fb-sentence {
+      background: #f8fafc;
+      border: 2px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 14px;
+      font-size: 0.97rem;
+      font-weight: 700;
+      line-height: 2;
+      margin-bottom: 12px;
+    }
+    .blank-slot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 118px;
+      padding: 3px 12px;
+      margin: 0 4px;
+      border-radius: 10px;
+      border: 2px dashed #3b82f6;
+      background: #eff6ff;
+      color: #1d4ed8;
+      font-weight: 800;
+      font-size: 0.89rem;
+      cursor: pointer;
+      vertical-align: middle;
+    }
+    .blank-slot.active-slot { border-color: #f59e0b; background: #fef9c3; color: #854d0e; }
+    .blank-slot.filled { border-style: solid; border-color: #16a34a; background: #dcfce7; color: #166534; }
+
+    .match-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .match-col-title {
+      font-size: 0.8rem;
+      font-weight: 900;
+      color: var(--muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+    .match-col { display: flex; flex-direction: column; gap: 8px; }
+    .match-item {
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 13px;
+      border: 2px solid #e2e8f0;
+      background: #fff;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      transition: all 0.15s ease;
+    }
+    .match-item:hover { border-color: var(--primary); background: #eff6ff; }
+    .match-item.selected-left {
+      border-color: #f59e0b;
+      background: #fef9c3;
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.22);
+    }
+    .match-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 24px;
+      height: 24px;
+      padding: 0 6px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 900;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .order-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+    .order-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 13px;
+      border: 2px solid #e2e8f0;
+      background: #fff;
+      cursor: grab;
+    }
+    .order-item.over { border-color: #2563eb; background: #eff6ff; }
+    .order-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      background: #1e3a8a;
+      color: #fff;
+      font-weight: 900;
+      font-size: 0.84rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .order-text { flex: 1; font-size: 0.91rem; font-weight: 700; }
+    .order-controls { display: flex; gap: 5px; flex-shrink: 0; }
+    .order-arrow {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      border: 1.5px solid #cbd5e1;
+      background: #f8fafc;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .order-arrow:hover:not(:disabled) { background: #dbeafe; border-color: #2563eb; }
+    .order-arrow:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .tf-list { display: flex; flex-direction: column; gap: 9px; margin-bottom: 12px; }
+    .tf-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 13px;
+      border-radius: 13px;
+      border: 2px solid #e2e8f0;
+      background: #f8fafc;
+    }
+    .tf-text { flex: 1; font-size: 0.91rem; font-weight: 700; }
+    .tf-btns { display: flex; gap: 6px; flex-shrink: 0; }
+    .tf-pill {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 2px solid #cbd5e1;
+      background: #fff;
+      font-weight: 800;
+      font-size: 0.84rem;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .tf-pill.active-true { background: #16a34a; color: #fff; border-color: #16a34a; }
+    .tf-pill.active-false { background: #dc2626; color: #fff; border-color: #dc2626; }
+
+    /* Character Layer */
+    .char-layer {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      padding: 0 16px 14px;
+      gap: 12px;
+      pointer-events: none;
+    }
+    .char-box { display: flex; align-items: flex-end; gap: 10px; max-width: 72%; }
+    .char-sprite {
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.42);
+      flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.12);
+    }
+    .speech-bubble {
+      background: rgba(255, 255, 255, 0.96);
+      color: var(--ink);
+      padding: 8px 13px;
+      border-radius: 16px 16px 16px 4px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+    }
+    .boss-wrap {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      color: #fecaca;
+      font-size: 0.74rem;
+      font-weight: 900;
+    }
+    .boss-wrap.show { display: flex; }
+
+    /* Result & Certificate */
+    .panel-card {
+      background: var(--surface);
+      border-radius: 26px;
+      padding: 28px 24px;
+      box-shadow: var(--shadow);
+      width: 100%;
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    .result-stars {
+      font-size: 2.6rem;
+      color: #facc15;
+      letter-spacing: 6px;
+      text-shadow: 0 4px 12px rgba(234, 179, 8, 0.4);
+    }
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 16px 0;
+    }
+    .metric-box {
+      background: #f8fafc;
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      text-align: center;
+    }
+    .metric-box .lbl { font-size: 0.76rem; font-weight: 700; color: var(--muted); }
+    .metric-box .val { font-size: 1.25rem; font-weight: 900; color: var(--ink); margin-top: 2px; }
+    .wrong-list {
+      background: #fef2f2;
+      border: 1.5px solid #fecaca;
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin: 14px 0;
+      text-align: left;
+      font-size: 0.88rem;
+    }
+
+    .certificate {
+      background: linear-gradient(135deg, #fffbeb 0%, #ffffff 50%, #eff6ff 100%);
+      border: 6px double #d97706;
+      border-radius: 22px;
+      padding: 28px 22px;
+      text-align: center;
+      margin-bottom: 18px;
+    }
+    .cert-title {
+      font-size: clamp(1.45rem, 4vw, 2.1rem);
+      font-weight: 900;
+      color: #b45309;
+      letter-spacing: 0.8px;
+    }
+    .cert-name {
+      font-size: clamp(1.35rem, 3.5vw, 1.9rem);
+      font-weight: 900;
+      color: #1e3a8a;
+      margin: 8px 0;
+      text-decoration: underline;
+      text-decoration-color: #facc15;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.87rem; margin-top: 8px; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: #f1f5f9; font-weight: 800; color: #334155; }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.74);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%;
+      max-width: 520px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: #fff;
+      border-radius: 24px;
+      padding: 24px 20px;
+      box-shadow: 0 28px 60px rgba(0, 0, 0, 0.45);
+      animation: popIn 0.22s ease both;
+    }
+    .fb-header { font-size: 1.25rem; font-weight: 900; margin-bottom: 8px; }
+    .fb-header.ok { color: var(--green); }
+    .fb-header.err { color: var(--red); }
+    .fb-explain {
+      background: #f8fafc;
+      border-left: 4px solid var(--primary);
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      color: #334155;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 780px) {
+      .start-card { grid-template-columns: 1fr; }
+      .start-left { padding: 24px 20px; }
+      .start-right { padding: 22px 18px; }
+      .input-row { grid-template-columns: 1fr; }
+      .result-grid { grid-template-columns: 1fr; }
+      .dnd-zones, .match-grid { grid-template-columns: 1fr; }
+      .tf-row { flex-direction: column; align-items: flex-start; }
+      .char-sprite { width: 54px; height: 54px; }
+    }
+    @media print {
+      .topbar, .no-print { display: none !important; }
+      body { background: #fff; }
+      .panel-card { box-shadow: none; }
+    }
+  
+    body.embed-mode { background: transparent; }
+    body.embed-mode .app { padding: 4px 6px 18px; max-width: 100%; }
+    body.embed-mode .topbar { display: none !important; }
+    body.embed-mode .screen { min-height: auto; padding-top: 4px; }
+
+  
+    .voice-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .voice-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1.5px solid #bfdbfe;
+      background: #eff6ff;
+      color: #1d4ed8;
+      font-size: 0.8rem;
+      font-weight: 800;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.16s ease;
+    }
+    .voice-btn:hover { background: #dbeafe; transform: translateY(-1px); }
+    .voice-btn.speaking { background: #ffe4e6; border-color: #fda4af; color: #be123c; }
+    .voice-btn.auto-on { background: #dcfce7; border-color: #86efac; color: #15803d; }
+    .mcq-wrap { position: relative; display: flex; align-items: stretch; gap: 6px; }
+    .mcq-wrap .mcq-btn { flex: 1; padding-right: 44px; }
+    .opt-speak-btn {
+      position: absolute;
+      right: 9px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      border: 1px solid #bfdbfe;
+      background: #eff6ff;
+      color: #1d4ed8;
+      font-size: 0.85rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+      transition: background 0.15s;
+    }
+    .opt-speak-btn:hover { background: #dbeafe; }
+
+
+    @keyframes mapOkPop {
+      0% { opacity: 0; transform: scale(0.9); box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.55); }
+      55% { opacity: 1; transform: scale(1.03); box-shadow: 0 0 0 14px rgba(22, 163, 74, 0.14); }
+      100% { opacity: 1; transform: scale(1); box-shadow: 0 28px 60px rgba(0, 0, 0, 0.45); }
+    }
+    @keyframes mapErrShake {
+      0%, 100% { transform: translate3d(0, 0, 0); }
+      18% { transform: translate3d(-8px, 0, 0); }
+      36% { transform: translate3d(8px, 0, 0); }
+      54% { transform: translate3d(-6px, 0, 0); }
+      72% { transform: translate3d(5px, 0, 0); }
+      88% { transform: translate3d(-2px, 0, 0); }
+    }
+    @keyframes mapConfettiFly {
+      0% { opacity: 1; transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
+      100% { opacity: 0; transform: translate3d(var(--dx, 0px), var(--dy, -46px), 0) scale(0.45) rotate(var(--rot, 180deg)); }
+    }
+    .modal-card.fx-ok {
+      border: 3px solid #22c55e;
+      animation: mapOkPop 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .modal-card.fx-err {
+      border: 3px solid #ef4444;
+      animation: mapErrShake 0.44s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+    .map-confetti {
+      position: fixed;
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      pointer-events: none;
+      z-index: 9999;
+      animation: mapConfettiFly 0.78s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .modal-card.fx-ok, .modal-card.fx-err, .map-confetti { animation: none !important; }
+    }
+
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span id="brandTitleText">TỈNH TÁO ONLINE</span>
+        <span id="brandLevelTag" class="brand-badge">THCS</span>
+      </div>
+      <button id="btnSound" class="sound-btn" type="button">Âm thanh</button>
+    </header>
+
+    <!-- MÀN HÌNH 1: BẮT ĐẦU -->
+    <section id="screen-start" class="screen active">
+      <div class="start-card">
+        <div class="start-left">
+          <h1 class="hero-title">TỈNH TÁO ONLINE</h1>
+          <p class="hero-sub">Hành trình cùng Bin chống lại Bóng Đen</p>
+
+          <span class="field-label">Chọn cấp học</span>
+          <div class="level-segment" id="startLevelPicker">
+            <button type="button" class="level-btn" data-level="tieuhoc">Tiểu học</button>
+            <button type="button" class="level-btn active" data-level="thcs">THCS</button>
+            <button type="button" class="level-btn" data-level="thpt">THPT</button>
+          </div>
+
+          <div class="input-row">
+            <div>
+              <label class="field-label" for="inputNickname">Biệt danh</label>
+              <input id="inputNickname" class="text-input" type="text" placeholder="Ví dụ: SaoBăng, MèoCon..." maxlength="24" />
+            </div>
+            <div>
+              <label class="field-label" for="inputClassCode">Lớp (tùy chọn)</label>
+              <input id="inputClassCode" class="text-input" type="text" placeholder="8A1" value="8A1" maxlength="16" />
+            </div>
+          </div>
+
+          <div id="startErrorMsg" class="inline-err"></div>
+
+          <button id="btnStartPlay" class="btn btn-primary" type="button" style="width:100%;">
+            Bắt đầu hành trình →
+          </button>
+
+          <div class="tiny-note">Không thu thập họ tên thật, email hay số điện thoại • Tự động lưu tiến độ</div>
+        </div>
+
+        <div class="start-right">
+          <div class="versus-stage">
+            <div>
+              <div class="avatar-ring"><img id="imgStartBin" alt="Nhân vật Bin" /></div>
+              <div class="char-label">BIN</div>
+            </div>
+            <div class="vs-pill">VS</div>
+            <div>
+              <div class="avatar-ring boss"><img id="imgStartBoss" alt="Nhân vật Bóng Đen" /></div>
+              <div class="char-label" style="color:#fca5a5;">BÓNG ĐEN</div>
+            </div>
+          </div>
+          <div class="feature-pills">
+            <span class="feature-pill">5 vùng liên kết</span>
+            <span class="feature-pill">3 khiên/vùng</span>
+            <span class="feature-pill">Trùm 60 giây</span>
+            <span class="feature-pill">7 dạng thử thách</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MÀN HÌNH 2: BẢN ĐỒ 5 VÙNG -->
+    <section id="screen-map" class="screen">
+      <div class="map-header">
+        <div class="player-meta">
+          <img id="imgMapBin" class="player-avatar-sm" alt="Bin" />
+          <div>
+            <div id="mapPlayerInfo" class="player-name">Biệt danh</div>
+            <div id="mapTotalSummary" class="player-stats">0/15 ★ • 0/200 điểm</div>
+          </div>
+        </div>
+        <div id="mapInventory" class="inventory-strip"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="btnViewCert" class="btn btn-primary" type="button" style="display:none;padding:9px 15px;">Chứng nhận</button>
+          <button id="btnChangePlayer" class="btn btn-light" type="button" style="padding:9px 15px;">Đổi cấp học</button>
+        </div>
+      </div>
+
+      <div id="mapGrid" class="map-grid"></div>
+    </section>
+
+    <!-- MÀN HÌNH 3: NHIỆM VỤ -->
+    <section id="screen-mission" class="screen">
+      <div class="mission-stage">
+        <div id="missionBgLayer" class="mission-bg"></div>
+
+        <div class="hud">
+          <div class="hud-group">
+            <button id="btnBackToMap" class="btn btn-ghost" type="button">← Bản đồ</button>
+            <span id="hudRegionName" class="hud-pill">Vùng 1</span>
+            <span id="hudProgress" class="hud-pill">1/4</span>
+          </div>
+          <div class="hud-group">
+            <span id="hudScore" class="hud-pill">0/40</span>
+            <span id="hudShields" class="hud-pill"></span>
+            <span id="hudTimer" class="hud-pill timer" style="display:none;">60s</span>
+            <button id="btnUseHintItem" class="hint-btn" type="button" style="display:none;"></button>
+          </div>
+        </div>
+
+        <div class="mission-center">
+          <div class="situation-card">
+            <div id="missionBadges" class="badge-row"></div>
+            <div id="missionVisualWrap"></div>
+            <div id="missionScenario" class="situation-text"></div>
+            <div id="missionVoiceBar" class="voice-bar">
+              <button id="btnReadMission" class="voice-btn" type="button">Đọc câu hỏi &amp; đáp án</button>
+              <button id="btnAutoReadMission" class="voice-btn" type="button">Tự đọc: Tắt</button>
+            </div>
+            <div id="missionHintBox" class="hint-box"></div>
+            <div id="missionInteractionArea"></div>
+          </div>
+        </div>
+
+        <div class="char-layer">
+          <div class="char-box">
+            <img id="imgMissionBin" class="char-sprite" alt="Bin" />
+            <div id="binSpeech" class="speech-bubble">Cố lên nhé!</div>
+          </div>
+          <div id="bossSpriteWrap" class="boss-wrap">
+            <img id="imgMissionBoss" class="char-sprite" alt="Bóng Đen" />
+            <span>TRÙM BÓNG ĐEN</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MÀN HÌNH 5: KẾT QUẢ VÙNG -->
+    <section id="screen-region-result" class="screen">
+      <div class="panel-card" style="text-align:center;">
+        <h2 id="resRegionTitle" style="font-size:1.45rem;font-weight:900;color:#1e3a8a;">KẾT QUẢ VÙNG</h2>
+        <div id="resStars" class="result-stars">★★★</div>
+        <p id="resStatusText" style="font-weight:800;font-size:1rem;margin-top:4px;"></p>
+
+        <div class="result-grid">
+          <div class="metric-box"><div class="lbl">Điểm số</div><div id="resScore" class="val">0/40</div></div>
+          <div class="metric-box"><div class="lbl">Số sao</div><div id="resStarNum" class="val">0/3</div></div>
+          <div class="metric-box"><div class="lbl">Vật phẩm</div><div id="resReward" class="val" style="font-size:0.98rem;">-</div></div>
+        </div>
+
+        <div id="resLinkageNote" class="linkage-chip" style="text-align:left;margin-bottom:12px;"></div>
+        <div id="resWrongList" class="wrong-list" style="display:none;"></div>
+
+        <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:16px;">
+          <button id="btnResReplay" class="btn btn-light" type="button">↻ Chơi lại</button>
+          <button id="btnResMap" class="btn btn-blue" type="button">Bản đồ</button>
+          <button id="btnResNext" class="btn btn-primary" type="button" style="display:none;">Vùng tiếp theo →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- MÀN HÌNH 6: GIẤY CHỨNG NHẬN -->
+    <section id="screen-end" class="screen">
+      <div class="panel-card" style="max-width:800px;">
+        <div class="certificate">
+          <div id="certHeaderLine" style="font-weight:800;color:#b45309;font-size:0.86rem;">CHƯƠNG TRÌNH GIÁO DỤC CÔNG DÂN SỐ</div>
+          <div class="cert-title">GIẤY CHỨNG NHẬN VỆ BINH SỐ</div>
+          <p style="margin-top:8px;color:#475569;">Trân trọng chứng nhận</p>
+          <div id="certNickname" class="cert-name">Biệt danh</div>
+          <p id="certClassMeta" style="font-weight:700;color:#475569;"></p>
+          <p style="margin:10px auto;max-width:580px;color:#334155;font-size:0.94rem;">
+            Đã đồng hành cùng <strong>Bin</strong> đánh bại <strong>Bóng Đen</strong> qua 5 vùng thử thách của <strong>Tỉnh Táo Online</strong> và đạt danh hiệu <strong>Vệ binh số</strong>.
+          </p>
+          <div id="certStatsLine" style="font-weight:900;color:#16a34a;font-size:1.05rem;margin-bottom:10px;"></div>
+          <div id="certItemsLine" class="inventory-strip" style="justify-content:center;"></div>
+          <div id="certDateLine" style="margin-top:12px;font-size:0.82rem;color:var(--muted);"></div>
+        </div>
+
+        <h3 style="font-size:1rem;font-weight:900;color:#1e3a8a;margin-bottom:6px;">Tổng kết hành trình 5 vùng</h3>
+        <div id="endJourneyTableWrap"></div>
+
+        <div class="no-print" style="margin-top:18px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+          <button id="btnPrintCert" class="btn btn-primary" type="button">In / Lưu chứng nhận</button>
+          <button id="btnEndToMap" class="btn btn-blue" type="button">Về Bản đồ</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- MÀN HÌNH 4: POPUP PHẢN HỒI -->
+  <div id="feedbackModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div id="fbHeader" class="fb-header ok">CHÍNH XÁC!</div>
+      <div id="fbSub" style="font-weight:700;margin-bottom:10px;color:#475569;"></div>
+      <div id="fbExplain" class="fb-explain"></div>
+      <div id="fbActions" style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;"></div>
+    </div>
+  </div>
+
+  <!-- POPUP TIN NHẮN QUẤY RỐI (LIÊN KẾT VÙNG 3 -> VÙNG 4, KHÔNG TÍNH ĐIỂM) -->
+  <div id="harassModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card" style="border:3px solid #ef4444;">
+      <div style="margin-bottom:8px;">
+        <span id="harassBadgePill" style="display:inline-flex;align-items:center;gap:5px;background:#fee2e2;color:#b91c1c;padding:4px 10px;border-radius:999px;font-size:0.75rem;font-weight:900;">
+          CẢNH BÁO TIN NHẮN QUẤY RỐI • KHÔNG TÍNH ĐIỂM
+        </span>
+      </div>
+      <div id="harassBubble" style="background:#1e293b;color:#fff;padding:13px 14px;border-radius:14px;margin-bottom:14px;font-weight:700;font-size:0.93rem;"></div>
+      <div id="harassOptions" class="mcq-list"></div>
+      <div id="harassFeedback" class="fb-explain" style="display:none;margin-top:12px;"></div>
+      <div id="harassDoneWrap" style="display:none;margin-top:12px;text-align:right;">
+        <button id="btnHarassContinue" class="btn btn-blue" type="button">Tiếp tục vào Vùng 4 →</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../../js/question-illustrations.js"></script>
+  <script src="data/game-data.js"></script>
+
+  <script>
+    "use strict";
+
+    /* ================= STORAGE & STATE ================= */
+    const LS_KEYS = {
+      PLAYERS: "tto_players_progress_v3",
+      SOUND: "tto_sound_enabled_v3"
+    };
+
+    const TYPE_LABELS = {
+      mcq: "Trắc nghiệm",
+      multi_select: "Chọn nhiều đáp án",
+      drag_sort: "Kéo thả phân loại",
+      fill_blank: "Kéo thả điền từ",
+      match_columns: "Nối cột",
+      order_steps: "Sắp xếp thứ tự",
+      true_false: "Đúng / Sai"
+    };
+
+    const PAIR_COLORS = ["#2563eb", "#16a34a", "#d97706", "#9333ea", "#0891b2"];
+
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) { return fallback; }
+    }
+    function saveJSON(key, val) {
+      try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+    }
+
+    const gameData = window.DEFAULT_GAME_DATA;
+    let allPlayers = loadJSON(LS_KEYS.PLAYERS, {});
+
+    const session = {
+      levelId: gameData.defaultLevel || "thcs",
+      playerKey: null,
+      classCode: "",
+      nickname: "",
+      activeRegionId: null,
+      missionIndex: 0,
+      regionScore: 0,
+      maxShields: 3,
+      shields: 3,
+      missionAttempts: 0,
+      wrongMissionsInRun: [],
+      hintUsedInRegion: false,
+      timerInterval: null,
+      timeLeft: 60
+    };
+
+    function getLevelData(lid) {
+      return gameData.levels[lid || session.levelId] || gameData.levels.thcs;
+    }
+
+    /* ================= SOUND FX ================= */
+    const Sound = (() => {
+      let enabled = loadJSON(LS_KEYS.SOUND, true);
+      let ctx = null;
+      const wavCache = {};
+
+      function buildWav(kind) {
+        if (wavCache[kind]) return wavCache[kind];
+        try {
+          const sr = 22050;
+          const isOk = kind === "ok" || kind === "win";
+          const notes = kind === "win"
+            ? [
+                { f0: 523.25, f1: 523.25, t: 0.00, d: 0.14, amp: 0.42 },
+                { f0: 659.25, f1: 659.25, t: 0.10, d: 0.14, amp: 0.44 },
+                { f0: 783.99, f1: 783.99, t: 0.20, d: 0.16, amp: 0.46 },
+                { f0: 1046.5, f1: 1046.5, t: 0.30, d: 0.32, amp: 0.50 }
+              ]
+            : isOk
+              ? [
+                  { f0: 523.25, f1: 523.25, t: 0.00, d: 0.12, amp: 0.42 },
+                  { f0: 659.25, f1: 659.25, t: 0.08, d: 0.13, amp: 0.44 },
+                  { f0: 783.99, f1: 783.99, t: 0.16, d: 0.15, amp: 0.46 },
+                  { f0: 1046.5, f1: 1046.5, t: 0.24, d: 0.26, amp: 0.48 }
+                ]
+              : [
+                  { f0: 310, f1: 230, t: 0.00, d: 0.18, amp: 0.44 },
+                  { f0: 225, f1: 150, t: 0.17, d: 0.28, amp: 0.46 }
+                ];
+          const totalSec = kind === "win" ? 0.66 : (isOk ? 0.54 : 0.48);
+          const nSamp = Math.floor(sr * totalSec);
+          const buf = new ArrayBuffer(44 + nSamp * 2);
+          const v = new DataView(buf);
+          const ws = (off, s) => { for (let i = 0; i < s.length; i++) v.setUint8(off + i, s.charCodeAt(i)); };
+          ws(0, "RIFF"); v.setUint32(4, 36 + nSamp * 2, true); ws(8, "WAVE");
+          ws(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true);
+          v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true);
+          v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+          ws(36, "data"); v.setUint32(40, nSamp * 2, true);
+          for (let i = 0; i < nSamp; i++) {
+            const t = i / sr;
+            let smp = 0;
+            for (let k = 0; k < notes.length; k++) {
+              const n = notes[k];
+              if (t >= n.t && t < n.t + n.d) {
+                const lt = t - n.t;
+                const p = lt / n.d;
+                const freq = n.f0 + (n.f1 - n.f0) * p;
+                const env = Math.min(1, lt / 0.012) * Math.pow(1 - p, isOk ? 1.5 : 1.1);
+                const ph = 2 * Math.PI * freq * lt;
+                const w = isOk
+                  ? (0.72 * Math.sin(ph) + 0.28 * Math.sin(ph * 2))
+                  : (0.6 * Math.sin(ph) + 0.25 * Math.sin(ph * 2) + 0.15 * Math.sin(ph * 3));
+                smp += w * env * n.amp;
+              }
+            }
+            smp = Math.max(-0.95, Math.min(0.95, smp));
+            v.setInt16(44 + i * 2, Math.round(smp * 32767), true);
+          }
+          wavCache[kind] = URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+          return wavCache[kind];
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function playWav(kind) {
+        try {
+          const url = buildWav(kind);
+          if (!url) return;
+          const a = new Audio(url);
+          a.volume = 0.85;
+          const pr = a.play();
+          if (pr && typeof pr.catch === "function") pr.catch(() => {});
+        } catch (e) {}
+      }
+
+      function getCtx() {
+        try {
+          if (!ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) ctx = new AC();
+          }
+          return ctx;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function withCtx(fn, fallbackKind) {
+        if (!enabled) return;
+        const c = getCtx();
+        if (!c) {
+          if (fallbackKind) playWav(fallbackKind);
+          return;
+        }
+        if (c.state === "running") {
+          try { fn(c); } catch (e) { if (fallbackKind) playWav(fallbackKind); }
+        } else if (typeof c.resume === "function") {
+          c.resume().then(() => {
+            if (c.state === "running") {
+              try { fn(c); } catch (e) { if (fallbackKind) playWav(fallbackKind); }
+            } else if (fallbackKind) {
+              playWav(fallbackKind);
+            }
+          }).catch(() => {
+            if (fallbackKind) playWav(fallbackKind);
+          });
+        } else if (fallbackKind) {
+          playWav(fallbackKind);
+        }
+      }
+
+      if (typeof document !== "undefined") {
+        const prime = () => {
+          const c = getCtx();
+          if (c && c.state === "suspended" && typeof c.resume === "function") {
+            c.resume().catch(() => {});
+          }
+        };
+        document.addEventListener("pointerdown", prime, { passive: true, once: true });
+        document.addEventListener("keydown", prime, { passive: true, once: true });
+      }
+
+      function scheduleTone(c, f, d, type = "sine", vol = 0.22, delay = 0, fEnd = null) {
+        const t0 = c.currentTime + 0.005 + delay;
+        const o = c.createOscillator();
+        const g = c.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(f, t0);
+        if (fEnd && fEnd !== f) o.frequency.exponentialRampToValueAtTime(fEnd, t0 + d);
+        g.gain.setValueAtTime(0.001, t0);
+        g.gain.linearRampToValueAtTime(vol, t0 + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.001, t0 + d);
+        o.connect(g); g.connect(c.destination);
+        o.start(t0);
+        o.stop(t0 + d + 0.03);
+      }
+
+      return {
+        isEnabled: () => enabled,
+        toggle: () => {
+          enabled = !enabled;
+          saveJSON(LS_KEYS.SOUND, enabled);
+          if (enabled) withCtx((c) => scheduleTone(c, 659, 0.12, "triangle", 0.24, 0), "ok");
+          return enabled;
+        },
+        click: () => withCtx((c) => scheduleTone(c, 520, 0.06, "sine", 0.14, 0)),
+        ok: () => withCtx((c) => {
+          scheduleTone(c, 523.25, 0.13, "triangle", 0.28, 0.00);
+          scheduleTone(c, 659.25, 0.14, "triangle", 0.30, 0.08);
+          scheduleTone(c, 783.99, 0.16, "triangle", 0.32, 0.16);
+          scheduleTone(c, 1046.5, 0.28, "triangle", 0.35, 0.24);
+        }, "ok"),
+        err: () => withCtx((c) => {
+          const flt = c.createBiquadFilter();
+          flt.type = "lowpass";
+          flt.frequency.setValueAtTime(980, c.currentTime);
+          flt.connect(c.destination);
+          [
+            { f0: 310, f1: 230, t: 0.00, d: 0.18, vol: 0.28 },
+            { f0: 225, f1: 148, t: 0.17, d: 0.28, vol: 0.30 }
+          ].forEach((s) => {
+            const t0 = c.currentTime + 0.005 + s.t;
+            const o = c.createOscillator();
+            const g = c.createGain();
+            o.type = "sawtooth";
+            o.frequency.setValueAtTime(s.f0, t0);
+            o.frequency.exponentialRampToValueAtTime(s.f1, t0 + s.d);
+            g.gain.setValueAtTime(0.001, t0);
+            g.gain.linearRampToValueAtTime(s.vol, t0 + 0.012);
+            g.gain.exponentialRampToValueAtTime(0.001, t0 + s.d);
+            o.connect(g); g.connect(flt);
+            o.start(t0); o.stop(t0 + s.d + 0.03);
+          });
+        }, "err"),
+        tick: () => withCtx((c) => scheduleTone(c, 880, 0.04, "square", 0.09, 0)),
+        win: () => withCtx((c) => {
+          [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => scheduleTone(c, n, 0.22, "triangle", 0.30, i * 0.10));
+        }, "win")
+      };
+    })();
+
+    function cleanText(str) {
+      return window.QuestionVisuals ? window.QuestionVisuals.stripKeyboardEmojis(str) : String(str ?? "");
+    }
+    const REGION_ID_TO_SLUG = { 1: "password", 2: "scam", 3: "privacy", 4: "netiquette", 5: "copyright" };
+    function uiIcon(name) {
+      return (window.QuestionVisuals && window.QuestionVisuals.icons && window.QuestionVisuals.icons[name]) || "";
+    }
+    function rewardIcon(regionId) {
+      const slug = REGION_ID_TO_SLUG[Number(regionId)] || "password";
+      const t = window.QuestionVisuals && window.QuestionVisuals.topics && window.QuestionVisuals.topics[slug];
+      return (t && t.rewardIcon) || uiIcon("award");
+    }
+
+    function updateSoundBtn() {
+      const btn = document.getElementById("btnSound");
+      if (btn) btn.innerHTML = Sound.isEnabled() ? `${uiIcon("speaker")} <span>Âm thanh</span>` : `${uiIcon("speakerOff")} <span>Tắt tiếng</span>`;
+    }
+
+    /* ================= HELPERS ================= */
+    function switchScreen(id) {
+      stopTimer();
+      document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function calcStars(score) {
+      if (score >= 40) return 3;
+      if (score >= 32) return 2;
+      if (score >= 24) return 1;
+      return 0;
+    }
+
+    function getPlayer() {
+      if (!allPlayers[session.playerKey]) {
+        allPlayers[session.playerKey] = {
+          levelId: session.levelId,
+          levelName: getLevelData(session.levelId).name,
+          classCode: session.classCode,
+          nickname: session.nickname,
+          unlockedRegion: 1,
+          regionBest: {},
+          items: [],
+          updatedAt: new Date().toISOString()
+        };
+        saveJSON(LS_KEYS.PLAYERS, allPlayers);
+      }
+      return allPlayers[session.playerKey];
+    }
+
+    function savePlayer() {
+      const p = getPlayer();
+      p.updatedAt = new Date().toISOString();
+      saveJSON(LS_KEYS.PLAYERS, allPlayers);
+    }
+
+    /* ================= SCREEN 1: START ================= */
+    function initAssets() {
+      document.getElementById("imgStartBin").src = gameData.assets.bin;
+      document.getElementById("imgStartBoss").src = gameData.assets.bongDen;
+      document.getElementById("imgMapBin").src = gameData.assets.bin;
+      document.getElementById("imgMissionBin").src = gameData.assets.bin;
+      document.getElementById("imgMissionBoss").src = gameData.assets.bongDen;
+      const bt = document.getElementById("brandTitleText");
+      if (bt) bt.innerHTML = `${uiIcon("shield")} <span>TỈNH TÁO ONLINE</span>`;
+      const vc = document.getElementById("btnViewCert");
+      if (vc) vc.innerHTML = `${uiIcon("award")} <span>Chứng nhận</span>`;
+      const pc = document.getElementById("btnPrintCert");
+      if (pc) pc.innerHTML = `${uiIcon("printer")} <span>In / Lưu chứng nhận</span>`;
+      const em = document.getElementById("btnEndToMap");
+      if (em) em.innerHTML = `${uiIcon("map")} <span>Về Bản đồ</span>`;
+      const rm = document.getElementById("btnResMap");
+      if (rm) rm.innerHTML = `${uiIcon("map")} <span>Bản đồ</span>`;
+      const hb = document.getElementById("harassBadgePill");
+      if (hb) hb.innerHTML = `${uiIcon("alert")} <span>TIN NHẮN QUẤY RỐI • KHÔNG TÍNH ĐIỂM</span>`;
+    }
+
+    let userEditedClass = false;
+    document.getElementById("inputClassCode").addEventListener("input", () => { userEditedClass = true; });
+
+    document.querySelectorAll("#startLevelPicker .level-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        Sound.click();
+        document.querySelectorAll("#startLevelPicker .level-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        session.levelId = btn.dataset.level;
+        const lv = getLevelData(session.levelId);
+        document.getElementById("brandLevelTag").textContent = lv.name.toUpperCase();
+        if (!userEditedClass) {
+          document.getElementById("inputClassCode").value = lv.sampleClass;
+        }
+      });
+    });
+
+    document.getElementById("btnStartPlay").addEventListener("click", () => {
+      Sound.click();
+      const nick = document.getElementById("inputNickname").value.trim();
+      const code = document.getElementById("inputClassCode").value.trim().toUpperCase();
+      const errEl = document.getElementById("startErrorMsg");
+      if (!nick) {
+        errEl.textContent = "Hãy nhập biệt danh của bạn để bắt đầu nhé!";
+        errEl.classList.add("show");
+        document.getElementById("inputNickname").focus();
+        return;
+      }
+      errEl.classList.remove("show");
+      session.nickname = nick;
+      session.classCode = code;
+      session.playerKey = `${session.levelId}__${code || "FREE"}__${nick.toLowerCase()}`;
+      document.getElementById("brandLevelTag").textContent = getLevelData(session.levelId).name.toUpperCase();
+      getPlayer();
+      renderMap();
+      switchScreen("screen-map");
+    });
+
+    /* ================= SCREEN 2: MAP ================= */
+    function renderMap() {
+      const p = getPlayer();
+      const lv = getLevelData(session.levelId);
+      let totalStars = 0;
+      let totalScore = 0;
+      lv.regions.forEach((r) => {
+        const rec = p.regionBest[r.id];
+        if (rec) { totalStars += rec.stars; totalScore += rec.score; }
+      });
+
+      const classSuffix = p.classCode ? ` • Lớp ${p.classCode}` : "";
+      document.getElementById("mapPlayerInfo").textContent = `${p.nickname}${classSuffix}`;
+      document.getElementById("mapTotalSummary").textContent = `Cấp ${lv.name} • ${totalStars}/15 ★ • ${totalScore}/200 điểm`;
+
+      document.getElementById("mapInventory").innerHTML = lv.regions.map((r) => {
+        const owned = p.items.includes(r.reward.id);
+        return `<span class="inv-badge ${owned ? "owned" : ""}" title="${escapeHtml(r.reward.desc)}">${rewardIcon(r.id)} ${escapeHtml(cleanText(r.reward.name))}</span>`;
+      }).join("");
+
+      const allPassed = p.regionBest[5] && p.regionBest[5].passed;
+      document.getElementById("btnViewCert").style.display = allPassed ? "inline-flex" : "none";
+
+      const grid = document.getElementById("mapGrid");
+      grid.innerHTML = "";
+      lv.regions.forEach((r) => {
+        const unlocked = r.id <= p.unlockedRegion;
+        const rec = p.regionBest[r.id] || { score: 0, stars: 0, passed: false };
+        const starStr = "★".repeat(rec.stars) + "☆".repeat(3 - rec.stars);
+
+        let linkageHtml = "";
+        if (r.id === 2 && p.regionBest[1] && p.regionBest[1].passed && p.regionBest[1].score < 32) {
+          linkageHtml = `<div class="linkage-chip">${uiIcon("alert")} Vùng 1 dưới 32đ: Vùng 2 chỉ có 2 khiên</div>`;
+        } else if (r.id === 3 && p.items.includes("kinh_soi")) {
+          linkageHtml = `<div class="linkage-chip bonus">${uiIcon("search")} Có Kính soi: dùng gợi ý 1 lần</div>`;
+        } else if (r.id === 4 && p.regionBest[3] && p.regionBest[3].passed && p.regionBest[3].score < 32) {
+          linkageHtml = `<div class="linkage-chip">${uiIcon("alert")} Vùng 3 dưới 32đ: thêm 1 tin nhắn quấy rối</div>`;
+        } else if (r.id === 5 && p.items.includes("dong_minh")) {
+          linkageHtml = `<div class="linkage-chip bonus">${uiIcon("users")} Có Đồng minh: dùng gợi ý 1 lần</div>`;
+        }
+
+        const card = document.createElement("div");
+        card.className = `region-card ${unlocked ? "unlocked" : "locked"}`;
+        card.innerHTML = `
+          <div class="region-banner" style="background-image:url('${r.background}')">
+            <span class="banner-pill">${unlocked ? (rec.passed ? `${uiIcon("check")} Đã qua` : `${uiIcon("unlock")} Đang mở`) : `${uiIcon("lock")} Khóa`}</span>
+            <span class="banner-stars">${starStr}</span>
+          </div>
+          <div class="region-body">
+            <div class="region-title">${escapeHtml(cleanText(r.name))}</div>
+            <div class="region-topic">${escapeHtml(cleanText(r.topic))}</div>
+            <div class="region-row">
+              <span>Điểm: <strong>${rec.score}/40</strong></span>
+              <span>${rewardIcon(r.id)} ${escapeHtml(cleanText(r.reward.name))}</span>
+            </div>
+            ${linkageHtml}
+            <div style="margin-top:auto;padding-top:6px;">
+              <button class="btn ${unlocked ? "btn-blue" : "btn-light"}" style="width:100%;" ${unlocked ? "" : "disabled"} data-play-region="${r.id}">
+                ${unlocked ? (rec.passed ? "Chơi lại nâng sao" : "Vào vùng →") : "Hoàn thành vùng trước"}
+              </button>
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      grid.querySelectorAll("[data-play-region]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          Sound.click();
+          startRegion(Number(btn.dataset.playRegion));
+        });
+      });
+    }
+
+    document.getElementById("btnChangePlayer").addEventListener("click", () => {
+      Sound.click();
+      switchScreen("screen-start");
+    });
+    document.getElementById("btnViewCert").addEventListener("click", () => {
+      Sound.click();
+      renderEndCertificate();
+      switchScreen("screen-end");
+    });
+
+    /* ================= SCREEN 3: MISSION ENGINE ================= */
+    function startRegion(regionId) {
+      const p = getPlayer();
+      const lv = getLevelData(session.levelId);
+      const region = lv.regions.find((r) => r.id === regionId);
+      session.activeRegionId = regionId;
+      session.missionIndex = 0;
+      session.regionScore = 0;
+      session.wrongMissionsInRun = [];
+      session.hintUsedInRegion = false;
+
+      session.maxShields = (regionId === 2 && p.regionBest[1] && p.regionBest[1].score < 32) ? 2 : 3;
+      session.shields = session.maxShields;
+
+      document.getElementById("missionBgLayer").style.backgroundImage = `url('${region.background}')`;
+      switchScreen("screen-mission");
+
+      if (regionId === 4 && p.regionBest[3] && p.regionBest[3].score < 32 && region.harassmentEvent) {
+        openHarassmentEvent(region.harassmentEvent, () => loadMission(0));
+      } else {
+        loadMission(0);
+      }
+    }
+
+    function openHarassmentEvent(ev, onDone) {
+      document.getElementById("harassBubble").textContent = `${ev.sender}: "${ev.message}"`;
+      const optBox = document.getElementById("harassOptions");
+      const fbBox = document.getElementById("harassFeedback");
+      const doneWrap = document.getElementById("harassDoneWrap");
+      fbBox.style.display = "none";
+      doneWrap.style.display = "none";
+      optBox.innerHTML = "";
+
+      shuffle(ev.options).forEach((o, i) => {
+        const b = document.createElement("button");
+        b.className = "mcq-btn";
+        b.type = "button";
+        b.innerHTML = `<span class="mcq-letter">${i + 1}</span><span>${escapeHtml(o.text)}</span>`;
+        b.addEventListener("click", () => {
+          optBox.querySelectorAll("button").forEach((x) => (x.disabled = true));
+          fbBox.style.display = "block";
+          fbBox.textContent = o.safe ? ev.feedbackSafe : ev.feedbackUnsafe;
+          if (o.safe) Sound.ok(); else Sound.err();
+          doneWrap.style.display = "block";
+        });
+        optBox.appendChild(b);
+      });
+
+      document.getElementById("btnHarassContinue").onclick = () => {
+        Sound.click();
+        document.getElementById("harassModal").classList.remove("open");
+        onDone();
+      };
+      document.getElementById("harassModal").classList.add("open");
+    }
+
+    function stopTimer() {
+      if (session.timerInterval) {
+        clearInterval(session.timerInterval);
+        session.timerInterval = null;
+      }
+    }
+
+
+    /* ================= VIETNAMESE VOICE TTS ================= */
+    const VoiceTTS = (() => {
+      let currentMode = "";
+      function pickVoice() {
+        try {
+          const list = window.speechSynthesis.getVoices() || [];
+          return list.find((v) => /^vi[-_]?VN$/i.test(v.lang) && /google|hoaimy|linh|natural/i.test(v.name))
+            || list.find((v) => /^vi/i.test(v.lang))
+            || null;
+        } catch (_) { return null; }
+      }
+      function syncBtns() {
+        const b1 = document.getElementById("btnReadMission");
+        if (b1) {
+          b1.innerHTML = currentMode === "mission" ? `${uiIcon("stop")} <span>Dừng đọc</span>` : `${uiIcon("speaker")} <span>Đọc câu hỏi &amp; đáp án</span>`;
+          b1.classList.toggle("speaking", currentMode === "mission");
+        }
+        const b2 = document.getElementById("btnFbRead");
+        if (b2) {
+          b2.innerHTML = currentMode === "fb" ? `${uiIcon("stop")} <span>Dừng nghe</span>` : `${uiIcon("speaker")} <span>Nghe giải thích</span>`;
+          b2.classList.toggle("speaking", currentMode === "fb");
+        }
+      }
+      function stop() {
+        currentMode = "";
+        try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (_) {}
+        syncBtns();
+      }
+      function speak(text, mode) {
+        try {
+          if (!("speechSynthesis" in window)) return;
+          if (currentMode === mode && window.speechSynthesis.speaking) {
+            stop();
+            return;
+          }
+          window.speechSynthesis.cancel();
+          currentMode = mode || "any";
+          syncBtns();
+          const utt = new SpeechSynthesisUtterance(String(text || ""));
+          utt.lang = "vi-VN";
+          utt.rate = 0.95;
+          const v = pickVoice();
+          if (v) utt.voice = v;
+          utt.onend = () => { if (currentMode === mode) { currentMode = ""; syncBtns(); } };
+          utt.onerror = () => { if (currentMode === mode) { currentMode = ""; syncBtns(); } };
+          window.speechSynthesis.speak(utt);
+        } catch (_) {}
+      }
+      function isAutoOn() {
+        try { return localStorage.getItem("tt_map_auto_tts") === "1"; } catch (_) { return false; }
+      }
+      function toggleAuto() {
+        const next = !isAutoOn();
+        try { localStorage.setItem("tt_map_auto_tts", next ? "1" : "0"); } catch (_) {}
+        syncAutoBtn();
+        return next;
+      }
+      function syncAutoBtn() {
+        const b = document.getElementById("btnAutoReadMission");
+        const on = isAutoOn();
+        if (b) {
+          b.innerHTML = on ? `${uiIcon("speaker")} <span>Tự đọc: Bật</span>` : `${uiIcon("speakerOff")} <span>Tự đọc: Tắt</span>`;
+          b.classList.toggle("auto-on", on);
+        }
+      }
+      function buildMissionText(mission, area) {
+        const parts = [`Câu hỏi: ${mission.scenario || ""}`];
+        const letters = ["A", "B", "C", "D", "E"];
+        if (mission.type === "mcq" || mission.type === "multi_select" || !mission.type) {
+          const btns = area ? Array.from(area.querySelectorAll(".mcq-btn")) : [];
+          if (btns.length) {
+            btns.forEach((btn, i) => {
+              const txtSpan = btn.querySelector("span:last-child");
+              if (txtSpan) parts.push(`Đáp án ${letters[i] || (i + 1)}: ${txtSpan.textContent.trim()}`);
+            });
+          } else if (Array.isArray(mission.options)) {
+            mission.options.forEach((o, i) => parts.push(`Đáp án ${letters[i] || (i + 1)}: ${o.text}`));
+          }
+        } else if (mission.type === "true_false" && Array.isArray(mission.statements)) {
+          mission.statements.forEach((s, i) => parts.push(`Nhận định ${i + 1}: ${s.text}. Đúng hay Sai?`));
+        } else if (mission.type === "drag_sort") {
+          if (Array.isArray(mission.zones)) parts.push(`Các nhóm phân loại: ${mission.zones.map(z => z.label).join(", ")}.`);
+          if (Array.isArray(mission.items)) parts.push(`Các thẻ cần xếp: ${mission.items.map(it => it.text).join("; ")}.`);
+        } else if (mission.type === "fill_blank") {
+          if (mission.template) parts.push(`Câu cần điền: ${mission.template.replace(/\{\{\d+\}\}/g, "chỗ trống")}.`);
+          if (Array.isArray(mission.wordBank)) parts.push(`Các từ gợi ý: ${mission.wordBank.join(", ")}.`);
+        } else if (mission.type === "match_columns") {
+          if (Array.isArray(mission.left)) parts.push(`Cột trái: ${mission.left.map((l, i) => `${i + 1}: ${l.text}`).join(". ")}.`);
+          if (Array.isArray(mission.right)) parts.push(`Cột phải: ${mission.right.map((r, i) => `${letters[i] || (i + 1)}: ${r.text}`).join(". ")}.`);
+        } else if (mission.type === "order_steps") {
+          const items = area ? Array.from(area.querySelectorAll(".order-text")) : [];
+          if (items.length) parts.push(`Các bước cần sắp xếp: ${items.map((el, i) => `Bước ${i + 1}: ${el.textContent.trim()}`).join(". ")}.`);
+        }
+        return parts.join(". ");
+      }
+      return { speak, stop, isAutoOn, toggleAuto, syncAutoBtn, buildMissionText };
+    })();
+
+    function loadMission(idx, isRetry = false) {
+      stopTimer();
+      const lv = getLevelData(session.levelId);
+      const region = lv.regions.find((r) => r.id === session.activeRegionId);
+      const mission = region.missions[idx];
+      if (!isRetry) session.missionAttempts = 0;
+
+      updateMissionHUD(region, mission);
+
+      document.getElementById("missionBadges").innerHTML = `
+        <span class="pill-tag pill-purple">${TYPE_LABELS[mission.type] || "Thử thách"}</span>
+        ${mission.isBoss ? `<span class="pill-tag pill-boss">${uiIcon("boss")} TRÙM 60 GIÂY</span>` : ""}
+        ${session.missionAttempts > 0 ? `<span class="pill-tag pill-amber">Thử lại (+5đ)</span>` : `<span class="pill-tag pill-blue">Đúng ngay +10đ</span>`}
+      `;
+
+      const visWrap = document.getElementById("missionVisualWrap");
+      if (visWrap && window.QuestionVisuals) {
+        const rSlug = REGION_ID_TO_SLUG[Number(region.id)] || "password";
+        visWrap.innerHTML = window.QuestionVisuals.renderQuestionVisualCard(rSlug, mission.scenario, "", "../../");
+      }
+
+      document.getElementById("missionScenario").textContent = cleanText(mission.scenario);
+      const hintBox = document.getElementById("missionHintBox");
+      hintBox.classList.remove("show");
+      hintBox.textContent = "";
+
+      document.getElementById("bossSpriteWrap").classList.toggle("show", Boolean(mission.isBoss));
+      document.getElementById("binSpeech").textContent = mission.isBoss
+        ? "Trùm Bóng Đen chỉ cho 60 giây! Bình tĩnh xử lý nhé!"
+        : (session.missionAttempts > 0 ? "Thử lại lần này để ghi 5 điểm nhé!" : "Đọc kỹ tình huống và chọn thật tỉnh táo!");
+
+      const area = document.getElementById("missionInteractionArea");
+      area.innerHTML = "";
+
+      switch (mission.type) {
+        case "multi_select": renderMultiSelectMission(mission, area); break;
+        case "drag_sort": renderDragSortMission(mission, area); break;
+        case "fill_blank": renderFillBlankMission(mission, area); break;
+        case "match_columns": renderMatchColumnsMission(mission, area); break;
+        case "order_steps": renderOrderStepsMission(mission, area); break;
+        case "true_false": renderTrueFalseMission(mission, area); break;
+        default: renderMcqMission(mission, area); break;
+      }
+
+      VoiceTTS.stop();
+      VoiceTTS.syncAutoBtn();
+      const btnReadM = document.getElementById("btnReadMission");
+      if (btnReadM) btnReadM.onclick = () => VoiceTTS.speak(VoiceTTS.buildMissionText(mission, area), "mission");
+      const btnAutoM = document.getElementById("btnAutoReadMission");
+      if (btnAutoM) {
+        btnAutoM.onclick = () => {
+          const turnedOn = VoiceTTS.toggleAuto();
+          if (turnedOn) VoiceTTS.speak(VoiceTTS.buildMissionText(mission, area), "mission");
+          else VoiceTTS.stop();
+        };
+      }
+      if (VoiceTTS.isAutoOn() && Sound.isEnabled()) {
+        setTimeout(() => VoiceTTS.speak(VoiceTTS.buildMissionText(mission, area), "mission"), 220);
+      }
+
+      if (mission.isBoss) {
+        session.timeLeft = mission.timeLimit || 60;
+        const timerEl = document.getElementById("hudTimer");
+        timerEl.style.display = "inline-flex";
+        timerEl.innerHTML = `${uiIcon("clock")} <span>${session.timeLeft}s</span>`;
+        session.timerInterval = setInterval(() => {
+          session.timeLeft -= 1;
+          timerEl.innerHTML = `${uiIcon("clock")} <span>${session.timeLeft}s</span>`;
+          if (session.timeLeft <= 10 && session.timeLeft > 0) Sound.tick();
+          if (session.timeLeft <= 0) {
+            stopTimer();
+            handleMissionAnswer(false, mission, true);
+          }
+        }, 1000);
+      } else {
+        document.getElementById("hudTimer").style.display = "none";
+      }
+    }
+
+    function updateMissionHUD(region, mission) {
+      const p = getPlayer();
+      document.getElementById("hudRegionName").textContent = cleanText(region.shortName);
+      document.getElementById("hudProgress").textContent = `NV ${mission.order}/4`;
+      document.getElementById("hudScore").innerHTML = `${uiIcon("star")} <span>${session.regionScore}/40</span>`;
+      const shieldHtml = uiIcon("shieldFilled").repeat(Math.max(0, session.shields)) + uiIcon("shieldEmpty").repeat(Math.max(0, session.maxShields - session.shields));
+      document.getElementById("hudShields").innerHTML = shieldHtml;
+
+      const hintBtn = document.getElementById("btnUseHintItem");
+      let hintItem = null;
+      if (region.id === 3 && p.items.includes("kinh_soi")) hintItem = { icon: uiIcon("search"), name: "Kính soi" };
+      if (region.id === 5 && p.items.includes("dong_minh")) hintItem = { icon: uiIcon("users"), name: "Đồng minh" };
+
+      if (hintItem) {
+        hintBtn.style.display = "inline-flex";
+        hintBtn.disabled = session.hintUsedInRegion;
+        hintBtn.innerHTML = session.hintUsedInRegion ? `${hintItem.icon} <span>Đã dùng</span>` : `${hintItem.icon} <span>Gợi ý (${hintItem.name})</span>`;
+        hintBtn.onclick = () => {
+          if (session.hintUsedInRegion) return;
+          Sound.click();
+          session.hintUsedInRegion = true;
+          hintBtn.disabled = true;
+          hintBtn.innerHTML = `${hintItem.icon} <span>Đã dùng</span>`;
+          const hb = document.getElementById("missionHintBox");
+          hb.innerHTML = `${uiIcon("bulb")} <strong>Gợi ý từ ${hintItem.name}:</strong> ${escapeHtml(cleanText(mission.hint || "Hãy loại trừ phương án thiếu an toàn!"))}`;
+          hb.classList.add("show");
+        };
+      } else {
+        hintBtn.style.display = "none";
+      }
+    }
+
+    /* -------- ENGINE 1: MCQ -------- */
+    function renderMcqMission(mission, container) {
+      const letters = ["A", "B", "C", "D", "E"];
+      const list = document.createElement("div");
+      list.className = "mcq-list";
+      shuffle(mission.options).forEach((opt, i) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "mcq-btn";
+        btn.innerHTML = `<span class="mcq-letter">${letters[i]}</span><span>${escapeHtml(cleanText(opt.text))}</span>`;
+        btn.addEventListener("click", () => {
+          list.querySelectorAll("button").forEach((b) => (b.disabled = true));
+          handleMissionAnswer(Boolean(opt.correct), mission, false);
+        });
+        const wrap = document.createElement("div");
+        wrap.className = "mcq-wrap";
+        const sp = document.createElement("button");
+        sp.type = "button";
+        sp.className = "opt-speak-btn";
+        sp.title = `Nghe đọc đáp án ${letters[i]}`;
+        sp.innerHTML = uiIcon("speaker");
+        sp.addEventListener("click", (e) => {
+          e.stopPropagation();
+          VoiceTTS.speak(`Đáp án ${letters[i]}: ${opt.text}`, `opt-${i}`);
+        });
+        wrap.appendChild(btn);
+        wrap.appendChild(sp);
+        list.appendChild(wrap);
+      });
+      container.appendChild(list);
+    }
+
+    /* -------- ENGINE 2: MULTI-SELECT -------- */
+    function renderMultiSelectMission(mission, container) {
+      const selectedIds = new Set();
+      container.innerHTML = `
+        <div class="helper-bar">${uiIcon("checkSquare")} Chọn <strong>TẤT CẢ</strong> các đáp án đúng rồi nhấn <strong>Kiểm tra</strong>.</div>
+        <div class="mcq-list" id="msList"></div>
+        <button id="btnCheckMs" class="btn btn-green" type="button" disabled style="width:100%;margin-top:12px;">Kiểm tra kết quả</button>
+      `;
+      const list = container.querySelector("#msList");
+      const checkBtn = container.querySelector("#btnCheckMs");
+
+      shuffle(mission.options).forEach((opt, msIdx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "mcq-btn";
+        btn.innerHTML = `<span class="mcq-letter">☐</span><span>${escapeHtml(cleanText(opt.text))}</span>`;
+        btn.addEventListener("click", () => {
+          Sound.click();
+          if (selectedIds.has(opt.id)) {
+            selectedIds.delete(opt.id);
+            btn.classList.remove("checked");
+            btn.querySelector(".mcq-letter").textContent = "☐";
+          } else {
+            selectedIds.add(opt.id);
+            btn.classList.add("checked");
+            btn.querySelector(".mcq-letter").textContent = "✓";
+          }
+          checkBtn.disabled = selectedIds.size === 0;
+        });
+        const wrap = document.createElement("div");
+        wrap.className = "mcq-wrap";
+        const sp = document.createElement("button");
+        sp.type = "button";
+        sp.className = "opt-speak-btn";
+        sp.title = `Nghe đọc lựa chọn ${msIdx + 1}`;
+        sp.innerHTML = uiIcon("speaker");
+        sp.addEventListener("click", (e) => {
+          e.stopPropagation();
+          VoiceTTS.speak(`Lựa chọn ${msIdx + 1}: ${opt.text}`, `ms-${msIdx}`);
+        });
+        wrap.appendChild(btn);
+        wrap.appendChild(sp);
+        list.appendChild(wrap);
+      });
+
+      checkBtn.addEventListener("click", () => {
+        const correctIds = mission.options.filter((o) => o.correct).map((o) => o.id);
+        const allCorrect = correctIds.length === selectedIds.size && correctIds.every((id) => selectedIds.has(id));
+        handleMissionAnswer(allCorrect, mission, false);
+      });
+    }
+
+    /* -------- ENGINE 3: DRAG & DROP SORT -------- */
+    function renderDragSortMission(mission, container) {
+      let selectedItemId = null;
+      const placements = {};
+      const shuffledItems = shuffle(mission.items);
+
+      container.innerHTML = `
+        <div class="helper-bar">${uiIcon("move")} Kéo thẻ vào ô phù hợp — hoặc <strong>chạm thẻ rồi chạm ô đích</strong>.</div>
+        <div id="dndPool" class="dnd-pool"></div>
+        <div id="dndZones" class="dnd-zones"></div>
+        <button id="btnCheckDnd" class="btn btn-green" type="button" disabled style="width:100%;">Kiểm tra kết quả</button>
+      `;
+      const poolEl = container.querySelector("#dndPool");
+      const zonesEl = container.querySelector("#dndZones");
+      const checkBtn = container.querySelector("#btnCheckDnd");
+
+      function makeChip(item) {
+        const el = document.createElement("div");
+        el.className = "dnd-chip" + (selectedItemId === item.id ? " selected" : "");
+        el.textContent = item.text;
+        el.draggable = true;
+        el.addEventListener("dragstart", (e) => e.dataTransfer.setData("text/plain", item.id));
+        el.addEventListener("click", (e) => {
+          e.stopPropagation();
+          Sound.click();
+          selectedItemId = selectedItemId === item.id ? null : item.id;
+          renderState();
+        });
+        return el;
+      }
+
+      function renderState() {
+        poolEl.innerHTML = "";
+        zonesEl.innerHTML = "";
+        shuffledItems.forEach((item) => {
+          if (!placements[item.id]) poolEl.appendChild(makeChip(item));
+        });
+        if (!poolEl.children.length) {
+          poolEl.innerHTML = `<span style="font-size:0.82rem;color:var(--muted);">Đã xếp hết thẻ. Nhấn Kiểm tra hoặc chạm thẻ để đổi ô.</span>`;
+        }
+
+        mission.zones.forEach((z) => {
+          const zDiv = document.createElement("div");
+          zDiv.className = "dnd-zone" + (selectedItemId ? " ready-tap" : "");
+          zDiv.innerHTML = `<div class="dnd-zone-title">${escapeHtml(z.label)}</div>`;
+          shuffledItems.forEach((item) => {
+            if (placements[item.id] === z.id) zDiv.appendChild(makeChip(item));
+          });
+          zDiv.addEventListener("dragover", (e) => { e.preventDefault(); zDiv.classList.add("over"); });
+          zDiv.addEventListener("dragleave", () => zDiv.classList.remove("over"));
+          zDiv.addEventListener("drop", (e) => {
+            e.preventDefault();
+            zDiv.classList.remove("over");
+            const id = e.dataTransfer.getData("text/plain");
+            if (id) { placements[id] = z.id; selectedItemId = null; Sound.click(); renderState(); }
+          });
+          zDiv.addEventListener("click", () => {
+            if (selectedItemId) {
+              placements[selectedItemId] = z.id;
+              selectedItemId = null;
+              Sound.click();
+              renderState();
+            }
+          });
+          zonesEl.appendChild(zDiv);
+        });
+        checkBtn.disabled = Object.keys(placements).length < mission.items.length;
+      }
+
+      checkBtn.addEventListener("click", () => {
+        const allRight = mission.items.every((item) => placements[item.id] === item.zone);
+        handleMissionAnswer(allRight, mission, false);
+      });
+      renderState();
+    }
+
+    /* -------- ENGINE 4: FILL IN THE BLANK -------- */
+    function renderFillBlankMission(mission, container) {
+      const filled = new Array(mission.blanks.length).fill(null);
+      let activeBlankIdx = 0;
+      const bankWords = shuffle(mission.wordBank);
+
+      container.innerHTML = `
+        <div class="helper-bar">${uiIcon("edit")} Kéo từ thả vào ô trống — hoặc <strong>chạm từ để điền</strong>. Chạm ô đã điền để gỡ ra.</div>
+        <div id="fbSentence" class="fb-sentence"></div>
+        <div id="fbBank" class="dnd-pool"></div>
+        <button id="btnCheckFb" class="btn btn-green" type="button" disabled style="width:100%;">Kiểm tra kết quả</button>
+      `;
+      const sentEl = container.querySelector("#fbSentence");
+      const bankEl = container.querySelector("#fbBank");
+      const checkBtn = container.querySelector("#btnCheckFb");
+
+      function nextEmptyBlank() {
+        const idx = filled.findIndex((v) => v === null);
+        return idx === -1 ? 0 : idx;
+      }
+
+      function renderState() {
+        const parts = mission.template.split(/(\{\{\d+\}\})/g);
+        sentEl.innerHTML = "";
+        parts.forEach((part) => {
+          const m = part.match(/^\{\{(\d+)\}\}$/);
+          if (m) {
+            const bIdx = Number(m[1]);
+            const slot = document.createElement("span");
+            slot.className = "blank-slot" + (filled[bIdx] !== null ? " filled" : "") + (activeBlankIdx === bIdx ? " active-slot" : "");
+            slot.textContent = filled[bIdx] !== null ? filled[bIdx] : `(${bIdx + 1}) ___`;
+            slot.addEventListener("click", () => {
+              Sound.click();
+              if (filled[bIdx] !== null) filled[bIdx] = null;
+              activeBlankIdx = bIdx;
+              renderState();
+            });
+            slot.addEventListener("dragover", (e) => { e.preventDefault(); slot.classList.add("active-slot"); });
+            slot.addEventListener("dragleave", () => renderState());
+            slot.addEventListener("drop", (e) => {
+              e.preventDefault();
+              const word = e.dataTransfer.getData("text/plain");
+              if (word) {
+                const oldIdx = filled.indexOf(word);
+                if (oldIdx !== -1) filled[oldIdx] = null;
+                filled[bIdx] = word;
+                activeBlankIdx = nextEmptyBlank();
+                Sound.click();
+                renderState();
+              }
+            });
+            sentEl.appendChild(slot);
+          } else {
+            sentEl.appendChild(document.createTextNode(part));
+          }
+        });
+
+        bankEl.innerHTML = "";
+        const usedSet = new Set(filled.filter((w) => w !== null));
+        bankWords.forEach((word) => {
+          if (usedSet.has(word)) return;
+          const chip = document.createElement("div");
+          chip.className = "dnd-chip";
+          chip.textContent = word;
+          chip.draggable = true;
+          chip.addEventListener("dragstart", (e) => e.dataTransfer.setData("text/plain", word));
+          chip.addEventListener("click", () => {
+            Sound.click();
+            const target = filled[activeBlankIdx] === null ? activeBlankIdx : filled.findIndex((v) => v === null);
+            if (target !== -1) {
+              filled[target] = word;
+              activeBlankIdx = nextEmptyBlank();
+              renderState();
+            }
+          });
+          bankEl.appendChild(chip);
+        });
+        if (!bankEl.children.length) {
+          bankEl.innerHTML = `<span style="font-size:0.82rem;color:var(--muted);">Đã điền xong. Chạm vào ô trống nếu muốn đổi từ.</span>`;
+        }
+        checkBtn.disabled = filled.some((v) => v === null);
+      }
+
+      checkBtn.addEventListener("click", () => {
+        const allRight = mission.blanks.every((ans, i) => filled[i] === ans);
+        handleMissionAnswer(allRight, mission, false);
+      });
+      renderState();
+    }
+
+    /* -------- ENGINE 5: MATCH COLUMNS -------- */
+    function renderMatchColumnsMission(mission, container) {
+      let selectedLeftId = null;
+      const matches = {};
+      const shuffledRight = shuffle(mission.rightItems);
+
+      container.innerHTML = `
+        <div class="helper-bar">${uiIcon("link")} Chạm một mục ở <strong>Cột A</strong> rồi chạm mục tương ứng ở <strong>Cột B</strong>.</div>
+        <div class="match-grid">
+          <div><div class="match-col-title">Cột A</div><div id="matchLeftCol" class="match-col"></div></div>
+          <div><div class="match-col-title">Cột B</div><div id="matchRightCol" class="match-col"></div></div>
+        </div>
+        <button id="btnCheckMatch" class="btn btn-green" type="button" disabled style="width:100%;">Kiểm tra kết quả</button>
+      `;
+      const leftCol = container.querySelector("#matchLeftCol");
+      const rightCol = container.querySelector("#matchRightCol");
+      const checkBtn = container.querySelector("#btnCheckMatch");
+
+      function assignPair(lId, rId) {
+        if (!mission.allowReuseB) {
+          Object.keys(matches).forEach((k) => { if (matches[k] === rId) delete matches[k]; });
+        }
+        matches[lId] = rId;
+        selectedLeftId = null;
+        Sound.click();
+        renderState();
+      }
+
+      function renderState() {
+        leftCol.innerHTML = "";
+        rightCol.innerHTML = "";
+        mission.leftItems.forEach((item, idx) => {
+          const color = PAIR_COLORS[idx % PAIR_COLORS.length];
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "match-item" + (selectedLeftId === item.id ? " selected-left" : "");
+          if (matches[item.id]) btn.style.borderColor = color;
+          btn.draggable = true;
+          btn.innerHTML = `<span class="match-badge" style="background:${color};">${idx + 1}</span><span>${escapeHtml(item.text)}</span>`;
+          btn.addEventListener("dragstart", (e) => e.dataTransfer.setData("text/plain", item.id));
+          btn.addEventListener("click", () => {
+            Sound.click();
+            selectedLeftId = selectedLeftId === item.id ? null : item.id;
+            renderState();
+          });
+          leftCol.appendChild(btn);
+        });
+
+        shuffledRight.forEach((item) => {
+          const matchedLeftIndices = mission.leftItems
+            .map((l, i) => (matches[l.id] === item.id ? i : -1))
+            .filter((i) => i !== -1);
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "match-item";
+          if (matchedLeftIndices.length === 1) btn.style.borderColor = PAIR_COLORS[matchedLeftIndices[0] % PAIR_COLORS.length];
+          else if (matchedLeftIndices.length > 1) btn.style.borderColor = "#2563eb";
+
+          const badgesHtml = matchedLeftIndices.length
+            ? matchedLeftIndices.map((i) => `<span class="match-badge" style="background:${PAIR_COLORS[i % PAIR_COLORS.length]};">${i + 1}</span>`).join("")
+            : `<span class="match-badge" style="background:#cbd5e1;color:#334155;">?</span>`;
+          btn.innerHTML = `<div style="display:flex;gap:4px;flex-wrap:wrap;flex-shrink:0;">${badgesHtml}</div><span>${escapeHtml(item.text)}</span>`;
+          btn.addEventListener("click", () => { if (selectedLeftId) assignPair(selectedLeftId, item.id); });
+          btn.addEventListener("dragover", (e) => { e.preventDefault(); btn.style.background = "#eff6ff"; });
+          btn.addEventListener("dragleave", () => { btn.style.background = "#fff"; });
+          btn.addEventListener("drop", (e) => {
+            e.preventDefault();
+            const lId = e.dataTransfer.getData("text/plain");
+            if (lId) assignPair(lId, item.id);
+          });
+          rightCol.appendChild(btn);
+        });
+        checkBtn.disabled = Object.keys(matches).length < mission.leftItems.length;
+      }
+
+      checkBtn.addEventListener("click", () => {
+        const allRight = mission.leftItems.every((l) => matches[l.id] === l.matchId);
+        handleMissionAnswer(allRight, mission, false);
+      });
+      renderState();
+    }
+
+    /* -------- ENGINE 6: ORDER STEPS -------- */
+    function renderOrderStepsMission(mission, container) {
+      let current = shuffle(mission.steps);
+      if (current.length > 1 && current.every((s, i) => s.id === mission.steps[i].id)) {
+        [current[0], current[1]] = [current[1], current[0]];
+      }
+      container.innerHTML = `
+        <div class="helper-bar">${uiIcon("list")} Kéo thả hoặc nhấn nút <strong>▲ / ▼</strong> để sắp xếp đúng thứ tự từ trên xuống.</div>
+        <div id="orderList" class="order-list"></div>
+        <button id="btnCheckOrder" class="btn btn-green" type="button" style="width:100%;">Kiểm tra thứ tự</button>
+      `;
+      const listEl = container.querySelector("#orderList");
+      const checkBtn = container.querySelector("#btnCheckOrder");
+
+      function renderState() {
+        listEl.innerHTML = "";
+        current.forEach((step, idx) => {
+          const row = document.createElement("div");
+          row.className = "order-item";
+          row.draggable = true;
+          row.innerHTML = `
+            <span class="order-num">${idx + 1}</span>
+            <span class="order-text">${escapeHtml(step.text)}</span>
+            <div class="order-controls">
+              <button type="button" class="order-arrow" data-dir="-1" ${idx === 0 ? "disabled" : ""} aria-label="Lên">▲</button>
+              <button type="button" class="order-arrow" data-dir="1" ${idx === current.length - 1 ? "disabled" : ""} aria-label="Xuống">▼</button>
+            </div>
+          `;
+          row.querySelectorAll(".order-arrow").forEach((arrowBtn) => {
+            arrowBtn.addEventListener("click", () => {
+              const target = idx + Number(arrowBtn.dataset.dir);
+              if (target >= 0 && target < current.length) {
+                Sound.click();
+                [current[idx], current[target]] = [current[target], current[idx]];
+                renderState();
+              }
+            });
+          });
+          row.addEventListener("dragstart", (e) => e.dataTransfer.setData("text/plain", String(idx)));
+          row.addEventListener("dragover", (e) => { e.preventDefault(); row.classList.add("over"); });
+          row.addEventListener("dragleave", () => row.classList.remove("over"));
+          row.addEventListener("drop", (e) => {
+            e.preventDefault();
+            row.classList.remove("over");
+            const fromIdx = Number(e.dataTransfer.getData("text/plain"));
+            if (!Number.isNaN(fromIdx) && fromIdx !== idx) {
+              const [moved] = current.splice(fromIdx, 1);
+              current.splice(idx, 0, moved);
+              Sound.click();
+              renderState();
+            }
+          });
+          listEl.appendChild(row);
+        });
+      }
+
+      checkBtn.addEventListener("click", () => {
+        const allRight = current.every((s, i) => s.id === mission.steps[i].id);
+        handleMissionAnswer(allRight, mission, false);
+      });
+      renderState();
+    }
+
+    /* -------- ENGINE 7: TRUE / FALSE -------- */
+    function renderTrueFalseMission(mission, container) {
+      const answers = {};
+      const shuffledStmts = shuffle(mission.statements);
+      container.innerHTML = `
+        <div class="helper-bar">${uiIcon("scale")} Chọn <strong>Đúng</strong> hoặc <strong>Sai</strong> cho từng nhận định.</div>
+        <div id="tfList" class="tf-list"></div>
+        <button id="btnCheckTf" class="btn btn-green" type="button" disabled style="width:100%;">Kiểm tra kết quả</button>
+      `;
+      const listEl = container.querySelector("#tfList");
+      const checkBtn = container.querySelector("#btnCheckTf");
+
+      function renderState() {
+        listEl.innerHTML = "";
+        shuffledStmts.forEach((st) => {
+          const val = answers[st.id];
+          const row = document.createElement("div");
+          row.className = "tf-row";
+          row.innerHTML = `
+            <div class="tf-text">${escapeHtml(st.text)}</div>
+            <div class="tf-btns">
+              <button type="button" class="tf-pill ${val === true ? "active-true" : ""}" data-val="true">✓ Đúng</button>
+              <button type="button" class="tf-pill ${val === false ? "active-false" : ""}" data-val="false">✕ Sai</button>
+            </div>
+          `;
+          row.querySelectorAll(".tf-pill").forEach((pBtn) => {
+            pBtn.addEventListener("click", () => {
+              Sound.click();
+              answers[st.id] = pBtn.dataset.val === "true";
+              renderState();
+            });
+          });
+          listEl.appendChild(row);
+        });
+        checkBtn.disabled = Object.keys(answers).length < mission.statements.length;
+      }
+
+      checkBtn.addEventListener("click", () => {
+        const allRight = mission.statements.every((st) => answers[st.id] === st.correct);
+        handleMissionAnswer(allRight, mission, false);
+      });
+      renderState();
+    }
+
+    /* ================= SCREEN 4: FEEDBACK ================= */
+    function handleMissionAnswer(isCorrect, mission, isTimeout) {
+      stopTimer();
+      VoiceTTS.stop();
+      const lv = getLevelData(session.levelId);
+      const region = lv.regions.find((r) => r.id === session.activeRegionId);
+      const modal = document.getElementById("feedbackModal");
+      const modalCard = modal ? modal.querySelector(".modal-card") : null;
+      const header = document.getElementById("fbHeader");
+      if (modalCard) {
+        modalCard.classList.remove("fx-ok", "fx-err");
+        void modalCard.offsetWidth;
+        modalCard.classList.add(isCorrect ? "fx-ok" : "fx-err");
+      }
+      if (isCorrect && !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) {
+        const cx = window.innerWidth * 0.5;
+        const cy = window.innerHeight * 0.42;
+        const cols = ["#22c55e", "#facc15", "#38bdf8", "#a855f7", "#fb7185", "#34d399"];
+        for (let k = 0; k < 18; k++) {
+          const dot = document.createElement("span");
+          dot.className = "map-confetti";
+          const ang = (Math.PI * 2 * k) / 18 + (Math.random() - 0.5) * 0.3;
+          const dist = 60 + Math.random() * 85;
+          dot.style.left = `${cx}px`;
+          dot.style.top = `${cy}px`;
+          dot.style.background = cols[k % cols.length];
+          dot.style.setProperty("--dx", `${Math.round(Math.cos(ang) * dist)}px`);
+          dot.style.setProperty("--dy", `${Math.round(Math.sin(ang) * dist - 24)}px`);
+          dot.style.setProperty("--rot", `${Math.round((Math.random() - 0.5) * 360)}deg`);
+          document.body.appendChild(dot);
+          setTimeout(() => dot.remove(), 820);
+        }
+      }
+      const sub = document.getElementById("fbSub");
+      const explain = document.getElementById("fbExplain");
+      const actions = document.getElementById("fbActions");
+
+      if (isCorrect) {
+        Sound.ok();
+        const gained = session.missionAttempts === 0 ? 10 : 5;
+        session.regionScore += gained;
+        header.className = "fb-header ok";
+        header.textContent = `✓ CHÍNH XÁC! (+${gained} điểm)`;
+        sub.textContent = session.missionAttempts === 0
+          ? "Tuyệt vời! Bạn vượt qua ngay lần đầu tiên."
+          : "Bạn đã sửa sai thành công ở lần thử lại!";
+        explain.innerHTML = `<strong>Giải thích:</strong> ${escapeHtml(mission.explanation)}`;
+        actions.innerHTML = `<button id="btnFbNext" class="btn btn-green" type="button">Tiếp tục →</button>`;
+        document.getElementById("btnFbNext").onclick = () => {
+          Sound.click();
+          VoiceTTS.stop(); modal.classList.remove("open");
+          if (session.missionIndex + 1 < region.missions.length) {
+            session.missionIndex += 1;
+            loadMission(session.missionIndex, false);
+          } else {
+            finishRegion();
+          }
+        };
+      } else {
+        Sound.err();
+        session.shields -= 1;
+        session.missionAttempts += 1;
+        if (!session.wrongMissionsInRun.some((m) => m.id === mission.id)) {
+          session.wrongMissionsInRun.push({ id: mission.id, title: mission.title, explanation: mission.explanation });
+        }
+
+        header.className = "fb-header err";
+        header.innerHTML = isTimeout ? `${uiIcon("clock")} HẾT GIỜ! (-1 Khiên)` : `${uiIcon("cross")} CHƯA CHÍNH XÁC! (-1 Khiên)`;
+
+        if (session.shields <= 0) {
+          sub.textContent = "Bạn đã hết khiên! Hãy chơi lại vùng này để vượt qua Bóng Đen nhé.";
+          explain.innerHTML = `<strong>Gợi ý kiến thức:</strong> ${escapeHtml(mission.explanation)}`;
+          actions.innerHTML = `
+            <button id="btnFbMap" class="btn btn-light" type="button">Bản đồ</button>
+            <button id="btnFbRestartRegion" class="btn btn-red" type="button">↻ Chơi lại vùng</button>
+          `;
+          document.getElementById("btnFbMap").onclick = () => {
+            VoiceTTS.stop(); modal.classList.remove("open"); renderMap(); switchScreen("screen-map");
+          };
+          document.getElementById("btnFbRestartRegion").onclick = () => {
+            VoiceTTS.stop(); modal.classList.remove("open"); startRegion(session.activeRegionId);
+          };
+        } else {
+          sub.textContent = `Còn ${session.shields} khiên. Thử lại câu này để ghi 5 điểm!`;
+          explain.innerHTML = `<strong>Giải thích:</strong> ${escapeHtml(mission.explanation)}`;
+          actions.innerHTML = `<button id="btnFbRetry" class="btn btn-primary" type="button">Thử lại (+5đ)</button>`;
+          document.getElementById("btnFbRetry").onclick = () => {
+            Sound.click();
+            VoiceTTS.stop(); modal.classList.remove("open");
+            loadMission(session.missionIndex, true);
+          };
+        }
+      }
+
+      updateMissionHUD(region, mission);
+      if (actions && !actions.querySelector("#btnFbRead")) {
+        const readBtn = document.createElement("button");
+        readBtn.id = "btnFbRead";
+        readBtn.type = "button";
+        readBtn.className = "voice-btn";
+        readBtn.style.marginRight = "auto";
+        readBtn.innerHTML = `${uiIcon("speaker")} <span>Nghe giải thích</span>`;
+        readBtn.onclick = () => {
+          const prefix = isCorrect ? "Chính xác! " : (isTimeout ? "Hết giờ! " : "Chưa chính xác! ");
+          VoiceTTS.speak(prefix + "Giải thích: " + (mission.explanation || ""), "fb");
+        };
+        actions.insertBefore(readBtn, actions.firstChild);
+      }
+      modal.classList.add("open");
+    }
+
+    document.getElementById("btnBackToMap").addEventListener("click", () => {
+      VoiceTTS.stop();
+      Sound.click();
+      renderMap();
+      switchScreen("screen-map");
+    });
+
+    /* ================= SCREEN 5: REGION RESULT ================= */
+    function finishRegion() {
+      const p = getPlayer();
+      const lv = getLevelData(session.levelId);
+      const region = lv.regions.find((r) => r.id === session.activeRegionId);
+      const stars = calcStars(session.regionScore);
+      const passed = session.regionScore >= 24;
+
+      const prev = p.regionBest[region.id];
+      if (!prev || session.regionScore >= prev.score) {
+        p.regionBest[region.id] = { score: session.regionScore, stars, passed };
+      }
+      if (passed) {
+        if (!p.items.includes(region.reward.id)) p.items.push(region.reward.id);
+        if (region.id < 5 && p.unlockedRegion < region.id + 1) {
+          p.unlockedRegion = region.id + 1;
+        }
+        Sound.win();
+      }
+      savePlayer();
+
+      document.getElementById("resRegionTitle").textContent = cleanText(region.name).toUpperCase();
+      document.getElementById("resStars").textContent = "★".repeat(stars) + "☆".repeat(3 - stars);
+      document.getElementById("resStatusText").textContent = passed
+        ? "Chúc mừng! Bạn đã vượt qua vùng này!"
+        : "Cần tối thiểu 24 điểm để qua vùng. Hãy thử lại nhé!";
+      document.getElementById("resScore").textContent = `${session.regionScore}/40`;
+      document.getElementById("resStarNum").textContent = `${stars}/3 ★`;
+      document.getElementById("resReward").innerHTML = passed ? `${rewardIcon(region.id)} ${escapeHtml(cleanText(region.reward.name))}` : "Chưa mở khóa";
+
+      let note = cleanText(region.linkageRule);
+      if (region.id === 1 && passed && session.regionScore < 32) {
+        note = "Đạt dưới 32 điểm ở Vùng 1: Khi sang Vùng 2, bạn sẽ chỉ có 2 khiên.";
+      } else if (region.id === 3 && passed && session.regionScore < 32) {
+        note = "Đạt dưới 32 điểm ở Vùng 3: Khi vào Vùng 4 sẽ xuất hiện thêm 1 tin nhắn quấy rối (không tính điểm).";
+      }
+      document.getElementById("resLinkageNote").innerHTML = `${uiIcon("alert")} <span>${escapeHtml(note)}</span>`;
+
+      const wrongEl = document.getElementById("resWrongList");
+      if (session.wrongMissionsInRun.length > 0) {
+        wrongEl.style.display = "block";
+        wrongEl.innerHTML = `<strong>Câu từng chọn sai (${session.wrongMissionsInRun.length}):</strong><ul style="padding-left:18px;margin-top:6px;">` +
+          session.wrongMissionsInRun.map((w) => `<li><strong>${escapeHtml(w.title)}:</strong> ${escapeHtml(w.explanation)}</li>`).join("") +
+          `</ul>`;
+      } else {
+        wrongEl.style.display = "none";
+      }
+
+      const nextBtn = document.getElementById("btnResNext");
+      if (passed && region.id < 5) {
+        nextBtn.style.display = "inline-flex";
+        nextBtn.textContent = `Sang Vùng ${region.id + 1} →`;
+        nextBtn.onclick = () => { Sound.click(); startRegion(region.id + 1); };
+      } else if (passed && region.id === 5) {
+        nextBtn.style.display = "inline-flex";
+        nextBtn.innerHTML = `${uiIcon("award")} <span>Xem Chứng nhận →</span>`;
+        nextBtn.onclick = () => { Sound.click(); renderEndCertificate(); switchScreen("screen-end"); };
+      } else {
+        nextBtn.style.display = "none";
+      }
+
+      document.getElementById("btnResReplay").onclick = () => { Sound.click(); startRegion(region.id); };
+      document.getElementById("btnResMap").onclick = () => { Sound.click(); renderMap(); switchScreen("screen-map"); };
+
+      switchScreen("screen-region-result");
+    }
+
+    /* ================= SCREEN 6: CERTIFICATE ================= */
+    function renderEndCertificate() {
+      const p = getPlayer();
+      const lv = getLevelData(session.levelId);
+      let totalStars = 0, totalScore = 0;
+      const rows = lv.regions.map((r) => {
+        const rec = p.regionBest[r.id] || { score: 0, stars: 0, passed: false };
+        totalStars += rec.stars;
+        totalScore += rec.score;
+        return `<tr>
+          <td><strong>${escapeHtml(r.name)}</strong></td>
+          <td>${rec.score}/40</td>
+          <td style="color:#d97706;">${"★".repeat(rec.stars)}${"☆".repeat(3 - rec.stars)}</td>
+          <td>${rec.passed ? `${rewardIcon(r.id)} ${escapeHtml(cleanText(r.reward.name))}` : "Chưa đạt"}</td>
+        </tr>`;
+      }).join("");
+
+      document.getElementById("certHeaderLine").textContent = lv.certHeader;
+      document.getElementById("certNickname").textContent = p.nickname;
+      document.getElementById("certClassMeta").textContent = p.classCode ? `Lớp ${p.classCode} • Cấp ${lv.name}` : `Cấp ${lv.name}`;
+      document.getElementById("certStatsLine").textContent = `Tổng điểm: ${totalScore}/200 • Tổng sao: ${totalStars}/15 ★`;
+      document.getElementById("certItemsLine").innerHTML = lv.regions.map((r) =>
+        `<span class="inv-badge ${p.items.includes(r.reward.id) ? "owned" : ""}">${rewardIcon(r.id)} ${escapeHtml(cleanText(r.reward.name))}</span>`
+      ).join("");
+      document.getElementById("certDateLine").textContent = `Ngày hoàn thành: ${new Date().toLocaleDateString("vi-VN")}`;
+      document.getElementById("endJourneyTableWrap").innerHTML = `
+        <table><thead><tr><th>Vùng</th><th>Điểm</th><th>Sao</th><th>Vật phẩm</th></tr></thead><tbody>${rows}</tbody></table>
+      `;
+    }
+
+    document.getElementById("btnPrintCert").addEventListener("click", () => window.print());
+    document.getElementById("btnEndToMap").addEventListener("click", () => { Sound.click(); renderMap(); switchScreen("screen-map"); });
+
+    document.getElementById("btnSound").addEventListener("click", () => {
+      VoiceTTS.stop();
+      Sound.toggle();
+      updateSoundBtn();
+      if (Sound.isEnabled()) Sound.click();
+    });
+
+    updateSoundBtn();
+    initAssets();
+
+    /* ================= EMBED / SINGLE-REGION INTEGRATION ================= */
+    const __EMBED_CFG = (() => {
+      if (window.__EMBED_CONFIG__ && window.__EMBED_CONFIG__.embed) return window.__EMBED_CONFIG__;
+      try {
+        const sp = new URLSearchParams(window.location.search);
+        if (sp.get("embed") === "1") {
+          return {
+            embed: true,
+            region: Math.min(5, Math.max(1, Number(sp.get("region") || 1))),
+            level: sp.get("level") || "thcs",
+            nick: sp.get("nick") || "AnhHungSo",
+            cls: sp.get("cls") || ""
+          };
+        }
+      } catch (_) {}
+      return null;
+    })();
+
+    if (__EMBED_CFG && __EMBED_CFG.embed) {
+      document.body.classList.add("embed-mode");
+      const validLevels = ["tieuhoc", "thcs", "thpt"];
+      session.levelId = validLevels.includes(__EMBED_CFG.level) ? __EMBED_CFG.level : "thcs";
+      session.nickname = String(__EMBED_CFG.nick || "AnhHungSo").trim() || "AnhHungSo";
+      session.classCode = String(__EMBED_CFG.cls || "").trim().toUpperCase();
+      session.playerKey = `${session.levelId}__${session.nickname}`.toLowerCase();
+
+      const pInit = getPlayer();
+      pInit.nickname = session.nickname;
+      pInit.classCode = session.classCode;
+      pInit.unlockedRegion = Math.max(pInit.unlockedRegion || 1, __EMBED_CFG.region || 1);
+      savePlayer();
+
+      const notifyBack = () => {
+        stopTimer();
+        try { window.parent.postMessage({ type: "MAP_GAME_BACK" }, "*"); } catch (_) {}
+      };
+
+      // Replace map-return buttons so they return cleanly to the main site's 5-region map
+      const btnBack = document.getElementById("btnBackToMap");
+      if (btnBack) {
+        const clone = btnBack.cloneNode(true);
+        btnBack.parentNode.replaceChild(clone, btnBack);
+        clone.addEventListener("click", () => { Sound.click(); notifyBack(); });
+      }
+      const btnEndMap = document.getElementById("btnEndToMap");
+      if (btnEndMap) {
+        const clone = btnEndMap.cloneNode(true);
+        btnEndMap.parentNode.replaceChild(clone, btnEndMap);
+        clone.addEventListener("click", () => { Sound.click(); notifyBack(); });
+      }
+
+      // Wrap finishRegion to notify parent & handle next-region navigation seamlessly
+      const _origFinishRegion = finishRegion;
+      finishRegion = function () {
+        _origFinishRegion();
+        const lv = getLevelData(session.levelId);
+        const region = lv.regions.find((r) => r.id === session.activeRegionId);
+        const stars = calcStars(session.regionScore);
+        const passed = session.regionScore >= 24;
+        try {
+          window.parent.postMessage({
+            type: "MAP_GAME_COMPLETE",
+            regionId: region ? region.id : session.activeRegionId,
+            regionName: region ? region.name : "",
+            score: session.regionScore,
+            stars,
+            passed
+          }, "*");
+        } catch (_) {}
+
+        const btnResMapEl = document.getElementById("btnResMap");
+        if (btnResMapEl) {
+          btnResMapEl.onclick = () => { Sound.click(); notifyBack(); };
+        }
+        const btnResNextEl = document.getElementById("btnResNext");
+        if (btnResNextEl && passed && region && region.id < 5) {
+          btnResNextEl.onclick = () => {
+            Sound.click();
+            try { window.parent.postMessage({ type: "MAP_GAME_NEXT_REGION", nextRegionId: region.id + 1 }, "*"); } catch (_) {}
+          };
+        }
+      };
+
+      // Launch the exact requested region immediately
+      startRegion(__EMBED_CFG.region || 1);
+    }
+
+  </script>
+</body>
+</html>

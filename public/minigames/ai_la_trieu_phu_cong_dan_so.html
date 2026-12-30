@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ai là triệu phú – Công dân số thông thái</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Segoe UI",Roboto,Arial,sans-serif;color:#fff;min-height:100vh;line-height:1.45;background:repeating-radial-gradient(ellipse 100% 36% at 50% 8%,transparent 0 70px,#8fa8ff22 72px 76px,transparent 78px 110px),conic-gradient(from 150deg at 50% -5%,transparent,#7b8cff30 8deg,transparent 16deg 25deg,#7b8cff30 33deg,transparent 41deg 60deg),radial-gradient(ellipse at 50% 70%,#242a80,#0a0d36 50%,#03040f) fixed}
+main{max-width:520px;margin:auto;padding:16px}
+section{display:none;text-align:center}section.on{display:block;animation:in .35s}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+button{font:inherit;font-weight:700;color:#fff;cursor:pointer;border:0;background:none}
+button:focus-visible{outline:3px solid #fff;outline-offset:-5px}
+button:disabled{cursor:default}
+.hex{--e:#8b9ac4;--f:linear-gradient(#1d2546,#0b1026);--h:polygon(24px 0,calc(100% - 24px) 0,100% 50%,calc(100% - 24px) 100%,24px 100%,0 50%);position:relative;isolation:isolate;background:var(--e);clip-path:var(--h)}
+.hex::before{content:"";position:absolute;inset:2px;background:var(--f);clip-path:var(--h);z-index:-1}
+.hex:hover:not(:disabled){filter:brightness(1.2)}
+.btn{display:block;width:100%;min-height:58px;margin:12px 0;font-size:1.1rem}
+.gold{--e:#ffe9a0;--f:linear-gradient(#ffd23f,#f5a300 55%,#b86800);color:#1a1020}
+h1{color:#ffd23f;font-size:1.7rem;margin:10px 0}
+.logo{width:min(78%,300px);margin:8px auto;display:block}
+.pill{display:inline-block;border:2px solid #ffd87a;border-radius:30px;padding:6px 22px;color:#ffe9b0;font-weight:700;background:#0b1026}
+.panel{background:#110b33e6;border:2px solid #6d5a2c;border-radius:22px;padding:16px;margin:14px 0}
+.ladder{list-style:none;display:flex;flex-direction:column-reverse;font-weight:700;color:#e5d09a}
+.ladder li{display:flex;justify-content:space-between;padding:2px 18px;border:1px solid transparent}
+.ladder .mile{color:#fff}.ladder .won{color:#2ee67a}.ladder .lost{color:#ff6b7d}
+.ladder .now{color:#ffd23f;border-color:#ffd23f;background:#5a461266;border-radius:20px}
+.top{display:flex;align-items:center;gap:6px}.top>button{font-size:1.5rem;padding:6px}
+#head{flex:1;--e:#d9b44a;padding:8px 28px}
+.row{display:flex;justify-content:space-between}
+#dots{display:grid;grid-template-columns:repeat(20,1fr);gap:2px;margin-top:5px}
+#dots i{height:6px;border-radius:3px;background:#3b4466}#dots .ok{background:#2ee67a}#dots .no{background:#ff4d63}#dots .now{background:#ffe9a0}
+.lifes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0;font-size:.85rem}
+.lifes i{display:grid;place-items:center;height:58px;margin-bottom:4px;border:3px solid #19e3ff;border-radius:50%;background:#0b1438;box-shadow:0 0 12px #19e3ff88;font-style:normal;font-size:1.3rem;color:#19e3ff}
+.lifes button:disabled{opacity:.3}
+#clock{width:88px;height:88px;margin:8px auto;border-radius:50%;display:grid;place-items:center;border:2px solid #d9b44a;font-size:1.7rem;font-weight:700;background:radial-gradient(#0b1438 58%,transparent 60%),conic-gradient(var(--c,#19e3ff) calc(var(--p)*1%),#26304f 0)}
+#read{display:block;border:2px solid #ffd23f;border-radius:30px;padding:4px 18px;color:#ffd23f}
+#q{--e:#e6bd4b;min-height:130px;display:grid;place-items:center;padding:18px 34px;margin:10px 0;font-size:1.15rem;font-weight:700}
+#opts .hex{display:block;width:100%;--e:#19c8ee;text-align:left;padding:14px 32px;min-height:62px;margin:10px 0}
+#opts b{color:#ffd23f;margin-right:12px}
+#opts .pick{--f:linear-gradient(#f5a300,#8a4b00)}
+#opts .ok{--f:linear-gradient(#1ca653,#06471f)}#opts .no{--f:linear-gradient(#b51f30,#4d030c)}
+.note{text-align:left}.note p{margin:8px 0}
+.veil{position:fixed;inset:0;background:#000b;display:grid;place-items:center;padding:20px;z-index:9;overflow:auto}
+.veil>div{width:100%;max-width:420px;max-height:94vh;overflow:auto;margin:0;background:#111a36}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:left;color:#9aa6c4}.stats b{display:block;color:#fff;font-size:1.3rem}
+table{width:100%;border-collapse:collapse;text-align:left}td{padding:5px;border-top:1px solid #35407a}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.lifes button:disabled i{background:linear-gradient(35deg,transparent 47%,#e3384d 48% 52%,transparent 53%),linear-gradient(-35deg,transparent 47%,#e3384d 48% 52%,transparent 53%),#0b1438}
+.who{border:1px solid #19c8ee;border-radius:18px;padding:14px;margin:12px 0;background:#1a2450}
+.who b{color:#ffd23f}.who span{display:block;color:#2ee67a}
+.wave{display:flex;justify-content:center;align-items:center;gap:6px;height:46px}
+.wave i{width:5px;height:8px;border-radius:3px;background:#19e3ff}
+.live .wave i{animation:w .7s ease-in-out infinite alternate}@keyframes w{to{height:42px}}
+#music{position:fixed;right:10px;bottom:10px;z-index:8;border:2px solid #d9b44a;border-radius:30px;background:#0b1026;padding:6px 12px}
+.board{display:flex;gap:8px;align-items:center}.board>.panel{flex:1;padding:10px}
+#helps{width:84px;font-size:.75rem;color:#ffd23f}#helps div{opacity:0;transition:.4s;margin:10px 0;color:#fff}#helps div.on{opacity:1}
+#helps i{display:block;border:2px solid #19e3ff;border-radius:50%;padding:10px 0;font-style:normal;font-size:1.1rem;color:#19e3ff}
+.bars{display:flex;justify-content:space-around;align-items:flex-end;height:210px;margin:12px 0}
+.bars div{width:18%;font-weight:700}.bars i{display:block;border-radius:8px 8px 0 0;transition:height .8s;margin:4px 0;background:linear-gradient(#5fdcff,#1668c9)}
+#opts .say,#q.say{filter:brightness(1.6);--e:#fff}
+#help .panel{position:relative;max-width:620px;padding:26px 24px;font-size:1.3rem;border-color:#ffd23f}
+#help h1{text-align:center}#help ul{padding-left:22px}#help li{margin:14px 0}
+#closeHelp{position:absolute;top:10px;right:10px;width:46px;height:46px;border:2px solid #ffd23f;border-radius:50%;font-size:1.4rem}
+</style></head><body><main>
+<section id="home" class="on">
+<svg class="logo" viewBox="0 0 200 200" role="img" aria-label="Biểu tượng khiên bảo mật và địa cầu">
+<circle cx="100" cy="100" r="96" fill="#101a66" stroke="#e6bd4b" stroke-width="6"/><circle cx="100" cy="100" r="82" fill="none" stroke="#3f7bff" stroke-width="2" stroke-dasharray="3 6"/>
+<path d="M100 30 152 48v44c0 37-24 62-52 76-28-14-52-39-52-76V48z" fill="#0b1438" stroke="#ffd23f" stroke-width="5"/>
+<g fill="none" stroke="#19e3ff" stroke-width="3"><circle cx="100" cy="88" r="32"/><ellipse cx="100" cy="88" rx="14" ry="32"/><path d="M68 88h64M73 70h54M73 106h54"/></g></svg>
+<h1>AI LÀ TRIỆU PHÚ</h1><div class="pill">◆ CÔNG DÂN SỐ THÔNG THÁI ◆</div>
+<p style="margin:14px 0">Nhận diện nguy cơ, tự bảo vệ mình và cư xử văn minh trên mạng.</p>
+<button class="hex gold btn" onclick="intro()">▶ CHƠI NGAY</button>
+<button class="hex btn" onclick="el('help').hidden=false">ℹ HƯỚNG DẪN</button>
+<button class="hex btn" id="snd" onclick="toggleSound()">🔊 ÂM THANH: BẬT</button>
+<label>Âm lượng nhạc <input type="range" min="0" max="100" value="60" oninput="setVolume(this.value)"></label>
+</section>
+<section id="intro"><h1>Chinh phục 20 câu hỏi</h1><p>4 mốc quan trọng: câu 5, 10, 15 và 20.</p>
+<div class="board"><div class="panel"><h1>THANG ĐIỂM</h1><ol class="ladder" id="ladder0"></ol></div>
+<div id="helps">Trợ giúp<div id="h0"><i>50:50</i>50:50</div><div id="h1"><i>📞</i>Gọi người thân</div><div id="h2"><i>👥</i>Khán giả</div><div id="h3"><i>🔄</i>Đổi câu</div></div></div>
+<button class="hex gold btn" onclick="startGame()">▶ BẮT ĐẦU</button><button class="hex btn" onclick="goHome()">VỀ TRANG CHỦ</button></section>
+<section id="game">
+<div class="top"><button onclick="goHome()" aria-label="Về trang chủ">←</button>
+<div id="head" class="hex"><div class="row"><b id="num"></b><b id="score"></b></div><div id="dots"></div></div>
+<button onclick="drawer(true)" aria-label="Xem thang điểm">☰</button></div>
+<div class="lifes">
+<button id="l0" onclick="fifty()"><i>50:50</i>50:50</button><button id="l1" onclick="hint()"><i>📞</i>Gọi người thân</button>
+<button id="l2" onclick="crowd()"><i>👥</i>Khán giả</button><button id="l3" onclick="swap()"><i>🔄</i>Đổi câu</button></div>
+<div id="clock"></div><p id="info"></p>
+<button id="read" onclick="speak()">🔈 Nghe MC đọc</button>
+<div id="q" class="hex"></div><div id="help2" class="panel" aria-live="polite" hidden></div>
+<div id="opts"></div>
+<div id="fb" class="panel note" aria-live="polite" hidden></div>
+<button id="next" class="hex gold btn" onclick="nextQ()" hidden></button></section>
+<section id="end"><h1>Kết quả ván chơi</h1>
+<div class="panel"><h1 id="final"></h1><h1 id="title"></h1><p id="remark"></p></div>
+<div class="panel"><h1>📈 THỐNG KÊ VÁN ĐẤU</h1><div class="stats" id="stats"></div></div><div class="panel"><table id="table"></table></div>
+<p>Mỗi lần dừng lại suy nghĩ trước khi bấm là một lần em bảo vệ được mình và người khác.</p>
+<button class="hex gold btn" onclick="startGame()">▶ CHƠI LẠI</button><button class="hex btn" onclick="show('home')">VỀ TRANG CHỦ</button></section>
+</main>
+<div id="drawer" class="veil" hidden><div class="panel"><h1>THANG ĐIỂM</h1><ol class="ladder" id="ladder1"></ol><button class="hex btn" onclick="drawer(false)">ĐÓNG</button></div></div>
+<div id="call" class="veil" hidden><div class="panel" style="text-align:center"><h1>Gọi điện thoại cho người thân</h1>
+<div class="who" id="who"><b id="name"></b><span id="state"></span><div class="wave"></div></div><div id="people"></div>
+<p id="advice"></p><button class="hex btn" onclick="endCall()">KẾT THÚC CUỘC GỌI</button></div></div>
+<button id="music" onclick="toggleMusic()">🎵 Nhạc: Bật</button>
+<div id="poll" class="veil" hidden><div class="panel" style="text-align:center"><h1>Khán giả chọn gì?</h1><p id="pollState"></p><div class="bars" id="bars"></div><button class="hex btn" onclick="endCall()">ĐÓNG</button></div></div>
+<div id="help" class="veil" role="dialog" aria-modal="true" aria-label="Hướng dẫn" hidden><div class="panel note">
+<button id="closeHelp" onclick="el('help').hidden=true" aria-label="Đóng">✕</button>
+<h1>HƯỚNG DẪN</h1><ul>
+<li>Có <b>20 câu hỏi</b> tình huống, độ khó tăng dần.</li>
+<li>Mỗi câu chọn 1 trong 4 đáp án. Đúng được <b>100 điểm</b>, sai 0 điểm.</li>
+<li>Mỗi câu có <b>30 giây</b>. Trả lời sai hoặc hết giờ thì ván chơi kết thúc.</li>
+<li>Trả lời đúng: đọc giải thích rồi bấm <b>Câu tiếp theo</b>.</li>
+<li>4 quyền trợ giúp, mỗi quyền dùng 1 lần: <b>50:50, Gọi người thân, Khán giả, Đổi câu</b>.</li>
+<li>Mọi tình huống đều là giả định. Không nhập thông tin cá nhân thật.</li></ul></div></div>
+<div id="over" class="veil" role="dialog" aria-modal="true" hidden><div class="panel" style="text-align:center"><h1>✦ ✦ ✦</h1><h1 style="color:#ffe9b0">Ván chơi khép lại</h1><p id="msg"></p>
+<div class="who"><p>ĐIỂM MANG VỀ</p><h1 id="got" style="font-size:2.6rem"></h1><p id="passed"></p></div><div id="why" class="note"></div>
+<button class="hex gold btn" onclick="finish()">XEM KẾT QUẢ</button><button class="hex btn" onclick="startGame()">CHƠI VÁN MỚI</button></div></div>
+<script>
+const TOPICS=["An toàn mật khẩu và tài khoản","Nhận diện lừa đảo trực tuyến","Bảo vệ dữ liệu cá nhân","Văn hóa ứng xử trên mạng","Bản quyền và trách nhiệm số"];
+const LEVELS=["Dễ","Trung bình","Khó","Nâng cao"];
+/* [tình huống, [đáp án đúng, 3 đáp án sai], giải thích và bài học, hậu quả khi làm sai, gợi ý] */
+const DATA=[
+["Em lập tài khoản học trực tuyến. Mật khẩu nào mạnh nhất?",["Meo!Xanh7-Cay#Bay","nguyenan2012","12345678910","Password123"],"Mật khẩu mạnh dài, khó đoán, trộn chữ hoa, chữ thường, số, ký hiệu. Mỗi tài khoản nên có mật khẩu riêng (đừng dùng lại ví dụ trong trò chơi).","Tên, năm sinh, dãy số hay từ phổ biến bị dò ra rất nhanh, kẻ xấu có thể chiếm tài khoản.","Tránh thông tin cá nhân và dãy dễ đoán."],
+["Một bạn trong nhóm nhắn: “Cho mình mật khẩu tài khoản học của cậu để xem bài nhé”. Em làm gì?",["Từ chối lịch sự và gửi riêng bài cần xem","Gửi mật khẩu vì là bạn cùng lớp","Gửi mật khẩu rồi dặn bạn đừng kể ai","Gửi một nửa mật khẩu, nửa còn lại nói sau"],"Mật khẩu là của riêng em. Vẫn giúp bạn được mà không cần trao quyền vào tài khoản.","Bạn có thể vô tình làm lộ, sửa bài hoặc đổi mật khẩu; người hỏi cũng có thể đang giả danh bạn.","Có cách nào giúp bạn mà không đưa “chìa khóa”?"],
+["Em nhận thông báo tài khoản vừa đăng nhập từ một thiết bị lạ. Việc nên làm ngay là gì?",["Tự mở ứng dụng, đổi mật khẩu, đăng xuất thiết bị lạ và báo người lớn","Bỏ qua vì vẫn đang dùng được tài khoản","Bấm ngay đường link bất kỳ trong tin nhắn cảnh báo","Đăng bài thách kẻ lạ lộ mặt"],"Hành động sớm qua ứng dụng hoặc trang chính thức giúp lấy lại quyền kiểm soát. Kiểm tra cả email, số khôi phục.","Chậm trễ hoặc bấm link giả có thể khiến em mất hẳn tài khoản.","Đi vào bằng “cửa chính” và khóa cửa lại."],
+["Cách nào bảo vệ tài khoản tốt bằng xác thực hai yếu tố (2FA)?",["Bật 2FA, giữ kín mã và cất mã dự phòng an toàn","Bật 2FA rồi đọc mã cho ai tự xưng là hỗ trợ","Bật 2FA nên có thể đặt mật khẩu 123456","Đăng ảnh mã dự phòng lên trang cá nhân để khỏi quên"],"2FA thêm một lớp khóa: biết mật khẩu vẫn chưa đủ. Nó chỉ hiệu quả khi mã được giữ bí mật.","Lộ mã hoặc dùng mật khẩu yếu làm lớp bảo vệ gần như vô dụng.","Hai lớp khóa đều phải chắc."],
+["Tin nhắn: “Chúc mừng! Bạn trúng điện thoại, bấm link trong 10 phút để nhận”. Em chưa hề tham gia. Em làm gì?",["Không bấm, chặn và báo cáo tin nhắn","Bấm thử xem phần thưởng có thật không","Chuyển cho nhóm lớp cùng nhận","Điền thông tin giả để thử trang đó"],"Không tham gia mà trúng thưởng, lại bị hối thúc là dấu hiệu lừa đảo.","Chỉ mở link cũng có thể dẫn tới trang đánh cắp thông tin hoặc tải mã độc.","Em có tham gia cuộc thi nào không?"],
+["Người gọi xưng là nhân viên ngân hàng, nói thẻ của mẹ em sắp bị khóa và cần mã OTP vừa gửi tới. Em làm gì?",["Không đọc mã, cúp máy, báo mẹ gọi tổng đài chính thức","Đọc mã ngay để thẻ không bị khóa","Hỏi tên người gọi, nếu trả lời trôi chảy thì đọc mã","Chụp mã gửi qua tin nhắn thay vì đọc"],"Ngân hàng không yêu cầu khách đọc OTP. Hãy xác minh bằng số trên thẻ hoặc trang chính thức.","Có OTP, kẻ gian có thể chuyển hết tiền; giao dịch rất khó lấy lại.","OTP được làm ra cho riêng ai?"],
+["Em bấm vào link “xem ảnh của bạn” và thấy trang đăng nhập giống mạng xã hội, nhưng tên miền lạ. Em nên làm gì?",["Đóng trang, tự mở ứng dụng chính thức và báo cáo link","Đăng nhập vì giao diện giống hệt","Nhập mật khẩu sai trước, nếu báo lỗi thì nhập đúng","Đăng nhập rồi đổi mật khẩu sau vài ngày"],"Giao diện dễ sao chép; địa chỉ trang mới là điều cần kiểm tra. Nếu lỡ nhập, đổi mật khẩu ngay và báo người lớn.","Trang giả ghi lại mật khẩu và dùng nó chiếm tài khoản, lừa tiếp bạn bè.","Nhìn kỹ thanh địa chỉ."],
+["Tài khoản của bạn thân nhắn: “Cho tớ vay 200 nghìn, chuyển vào số này, gấp!”. Cách xử lý đúng nhất?",["Gọi trực tiếp cho bạn hoặc người nhà bạn để xác minh và cảnh báo","Chuyển một ít trước cho bạn đỡ lo","Nhắn hỏi ngay trên đoạn chat đó rồi tin câu trả lời","Xóa đoạn chat và không nói với ai"],"Xác minh qua kênh khác, rồi giúp bạn báo tài khoản bị chiếm và cảnh báo mọi người.","Em mất tiền; nếu im lặng, người khác tiếp tục bị lừa. Kẻ gian trong đoạn chat luôn tự nhận là bạn em.","Đoạn chat có thể không do bạn em cầm."],
+["Một người quen qua game muốn “gửi quà” và xin địa chỉ nhà, số điện thoại của em. Em làm gì?",["Không cung cấp, từ chối và kể với người lớn","Chỉ cho số điện thoại, không cho địa chỉ","Cho địa chỉ trường để an toàn hơn","Yêu cầu họ cho địa chỉ trước rồi mới đưa"],"Quen trên mạng chưa chắc là người như họ nói. Số điện thoại, địa chỉ, trường học đều cần bảo vệ.","Thông tin có thể bị dùng để quấy rối, lừa đảo hoặc tìm đến em ngoài đời.","Em thật sự biết người này là ai không?"],
+["Em vui vì được nhận thẻ học sinh và muốn khoe lên mạng. Lựa chọn an toàn nhất?",["Không đăng thẻ; khoe bằng một ảnh không lộ thông tin","Đăng công khai vì thẻ không phải tiền","Đăng rồi xóa sau một giờ","Che mỗi ảnh mặt, giữ họ tên, lớp, mã vạch"],"Thẻ và giấy tờ chứa nhiều dữ liệu ghép lại được thành hồ sơ về em.","Người khác có thể lưu ảnh ngay, giả mạo danh tính hoặc tìm ra nơi em học.","Ảnh đã đăng có thu hồi được hoàn toàn không?"],
+["Em phát hiện một trang đăng số điện thoại và địa chỉ của mình mà chưa được phép. Cách xử lý phù hợp nhất?",["Lưu bằng chứng, báo người lớn, yêu cầu gỡ và báo cáo nền tảng","Đăng thông tin của chủ trang để trả đũa","Bình luận cãi nhau dưới bài","Đổi ảnh đại diện và chờ bài tự trôi"],"Bằng chứng giúp xử lý; người lớn và nhà trường hỗ trợ. Nếu bị đe dọa, cần báo công an.","Trả đũa có thể khiến em vi phạm; cãi nhau làm bài lan rộng; chờ đợi làm rủi ro kéo dài.","Giữ chứng cứ trước khi nó bị xóa."],
+["Ứng dụng đèn pin đòi quyền truy cập danh bạ, micro và vị trí. Em chọn gì?",["Từ chối quyền không cần thiết, tìm ứng dụng đáng tin hơn hoặc dùng đèn pin sẵn có","Cho phép hết để ứng dụng chạy mượt","Cho phép rồi để chế độ tài khoản riêng tư là đủ","Cho phép vì ứng dụng có nhiều lượt tải"],"Chỉ cấp quyền phù hợp với chức năng, và thường xuyên xem lại quyền, chế độ riêng tư.","Danh bạ, giọng nói, vị trí của em và người thân có thể bị thu thập.","Đèn pin cần gì để phát sáng?"],
+["Ai đó bình luận xúc phạm dưới bài của em. Em nên làm gì?",["Không đáp trả bằng lời xấu; lưu bằng chứng, chặn, báo cáo, nhờ hỗ trợ nếu tiếp diễn","Chửi lại nặng hơn để họ sợ","Rủ bạn bè vào công kích người đó","Tìm và công khai thông tin cá nhân của họ"],"Bình tĩnh giúp em giữ an toàn và thế chủ động. Buồn hay sợ thì hãy nói với người em tin.","Đáp trả dễ làm xung đột leo thang và khiến em cũng vi phạm.","Đừng tiếp thêm lửa."],
+["Nhóm chat lớp liên tục chế ảnh, chế giễu một bạn. Cách giúp tốt nhất?",["Không hùa theo, hỏi thăm bạn, lưu bằng chứng và báo thầy cô","Im lặng vì không phải chuyện của mình","Thả biểu tượng cười để khỏi bị chú ý","Công kích gay gắt từng người trong nhóm"],"Người chứng kiến có thể tạo khác biệt: ủng hộ nạn nhân và tìm người lớn can thiệp.","Im lặng hoặc hùa theo khiến bạn bị tổn thương lâu dài; công kích lại làm tình hình xấu hơn.","Bạn ấy đang cần ai đứng cạnh?"],
+["Một bài viết nói “ngày mai cả tỉnh nghỉ học”, có ảnh dấu đỏ mờ và kêu gọi chia sẻ gấp. Em làm gì?",["Kiểm tra trên kênh chính thức của trường, Sở trước khi tin hay chia sẻ","Chia sẻ ngay kèm chữ “nghe nói”","Tin vì bài có hàng nghìn lượt chia sẻ","Tin vì ảnh có dấu đỏ"],"Kiểm tra nguồn, ngày đăng và đối chiếu kênh chính thức. Chưa rõ thì chưa chia sẻ.","Tin giả gây hoang mang, khiến bạn nghỉ học nhầm; người lan truyền có thể phải chịu trách nhiệm.","Ai có thẩm quyền thông báo nghỉ học?"],
+["Em không đồng ý với ý kiến của bạn trong một cuộc tranh luận trên diễn đàn lớp. Bình luận nào văn minh?",["“Mình nghĩ khác, vì lý do này… Bạn thấy sao?”","“Ý kiến ngớ ngẩn thế mà cũng viết.”","“Ai đồng ý với mình thì vào phản đối bạn ấy!”","“Bạn học kém nên nói gì cũng sai.”"],"Tranh luận là bàn về ý kiến, không công kích con người. Nêu lý lẽ và lắng nghe.","Mỉa mai, lôi kéo phe làm tổn thương bạn và phá hỏng cuộc thảo luận.","Nói về vấn đề, không nói về con người."],
+["Bài thuyết trình của em cần một bức ảnh do người khác chụp đăng trên mạng. Cách làm đúng?",["Chọn ảnh được phép dùng, làm theo điều kiện giấy phép và ghi tác giả, nguồn","Dùng thoải mái vì tìm thấy trên mạng","Cắt bỏ chữ ký trên ảnh cho đẹp","Chỉ ghi “Nguồn: Internet”"],"Ảnh công khai không có nghĩa là miễn phí bản quyền. Cần kiểm tra quyền dùng; nếu không rõ, xin phép hoặc dùng ảnh tự chụp.","Vi phạm quyền tác giả, bài bị trừ điểm hoặc gỡ bỏ.","Ai là người tạo ra bức ảnh?"],
+["Sắp hết hạn nộp bài, em thấy một bài viết trên mạng rất hay. Em làm gì?",["Đọc hiểu, tự viết ý của mình, trích dẫn rõ phần tham khảo","Chép nguyên bài rồi ghi tên mình","Thay vài từ đồng nghĩa và không ghi nguồn","Ghép ba bài thành một và coi là của mình"],"Sản phẩm phải thể hiện suy nghĩ của em. Ý hay câu mượn đều cần ghi nguồn. Khó kịp hạn thì trao đổi với thầy cô.","Đạo văn làm mất điểm, mất uy tín và em không học được gì.","Phần nào thật sự do em nghĩ ra?"],
+["Nhóm em muốn đăng công khai video dự án có bài hát nổi tiếng làm nhạc nền. Lựa chọn đúng nhất?",["Dùng nhạc được cấp phép hoặc đã xin phép, tuân thủ điều kiện và ghi nguồn","Dùng dưới 30 giây thì luôn hợp lệ","Ghi tên ca sĩ là đủ, không cần phép","Tăng tốc bài hát để hệ thống không phát hiện"],"Ghi nguồn không thay cho sự cho phép. Mục đích học tập có một số ngoại lệ nhưng có điều kiện, nhất là khi đăng công khai.","Video có thể bị tắt tiếng, gỡ bỏ và nhóm vi phạm bản quyền. Không có quy tắc “vài giây là được”.","Ghi nguồn và được phép có giống nhau không?"],
+["Em dùng một số liệu từ bài báo trong báo cáo. Cách trích dẫn nào tốt nhất?",["Kiểm tra nguồn gốc, ghi tác giả hoặc tổ chức, tên bài, ngày đăng, đường dẫn, ngày truy cập","Ghi “Theo Google”","Chỉ dán tên trang chủ của công cụ tìm kiếm","Lấy số liệu từ bình luận và ghi “Theo cộng đồng mạng”"],"Trích dẫn đầy đủ giúp người đọc kiểm tra lại. Công cụ tìm kiếm không phải tác giả.","Số liệu không kiểm chứng làm báo cáo sai và có thể lan truyền thông tin sai.","Người đọc có tìm lại được đúng tài liệu không?"]
+];
+const QUESTIONS=DATA.map((d,i)=>({chuDe:TOPICS[Math.floor(i/4)],tinhHuong:d[0],phuongAn:d[1],dapAn:0,giaiThich:d[2],hauQua:d[3],goiY:d[4]}));
+
+const SPARE=[
+["Em dùng máy tính chung ở thư viện và đã làm xong bài. Trước khi rời đi, em làm gì?",["Đăng xuất mọi tài khoản và không lưu mật khẩu","Chỉ tắt màn hình","Thu nhỏ cửa sổ trình duyệt","Để nguyên cho bạn sau dùng"],"Trên máy chung, luôn đăng xuất và không lưu mật khẩu.","Người sau có thể vào tài khoản của em.","Ai sẽ ngồi vào máy sau em?"],
+["Một mã QR dán ở cổng trường ghi “quét để nhận quà”, không rõ ai dán. Em làm gì?",["Không quét và báo nhà trường","Quét rồi điền thông tin","Chụp gửi bạn bè cùng quét","Quét thử bằng điện thoại của bạn"],"Mã QR có thể giấu link lừa đảo. Hãy xác minh nguồn.","Có thể bị đánh cắp thông tin hoặc tiền.","Em biết mã này dẫn đi đâu không?"],
+["Một trò trắc nghiệm vui hỏi tên trường, ngày sinh và tên thú cưng của em. Em làm gì?",["Không cung cấp và bỏ qua trò đó","Trả lời thật để có kết quả đúng","Trả lời rồi chia sẻ kết quả","Chỉ giấu kết quả với người lạ"],"Những chi tiết nhỏ có thể được ghép lại để đoán mật khẩu hoặc giả danh em.","Tài khoản và danh tính có thể bị lợi dụng.","Những câu này có giống câu hỏi bảo mật không?"],
+["Bạn gửi cho em ảnh chụp lén một bạn khác đang ngủ gật và rủ đăng lên. Em làm gì?",["Không đăng, khuyên bạn xóa ảnh","Đăng nhưng không gắn tên","Gửi vào nhóm nhỏ cho vui","Đăng rồi xóa sau"],"Tôn trọng quyền riêng tư và cảm xúc của người khác.","Bạn trong ảnh bị chế giễu, ảnh khó thu hồi.","Nếu người trong ảnh là em thì sao?"],
+["Một trang mời tải miễn phí bản sao lậu của sách tham khảo. Em chọn gì?",["Dùng nguồn hợp pháp như thư viện hoặc tài liệu được cấp phép","Tải về vì chỉ để học","Tải rồi chia sẻ cho lớp","Tải nhưng không nói với ai"],"Tôn trọng công sức tác giả bằng cách dùng nguồn hợp pháp.","Vi phạm bản quyền và dễ nhiễm mã độc.","Tác giả có cho phép bản này không?"]];
+const el=id=>document.getElementById(id),LIMIT=30;
+let cur=0,score=0,results=[],order,q,answered=true,used=[],time,timer,began,sound=true,audio,reading=false,token=0,pending=false,volume=.6,song,ringing,shows=[],musicOn=true,musicTimer,musicGain,beat=0;
+function beep(n){if(!sound)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();audio.resume();n.forEach((f,i)=>{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.13;o.frequency.value=f;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+.25)})}catch(e){}}
+function toggleSound(){sound=!sound;el("snd").textContent=sound?"🔊 ÂM THANH: BẬT":"🔇 ÂM THANH: TẮT"}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function show(id){["home","intro","game","end"].forEach(s=>el(s).classList.toggle("on",s===id));window.scrollTo(0,0)}
+function ladder(){const h=QUESTIONS.map((_,i)=>`<li class="${i<results.length?(results[i]?"won":"lost"):i===cur&&results.length?"now":i%5==4?"mile":""}"><span>${i+1}</span><span>${(i+1)*100} điểm</span></li>`).join("");el("ladder1").innerHTML=h;return h}
+function stop(){unlight();if(player)player.pause();clearTimeout(ringing);el("call").hidden=true;el("poll").hidden=true;shows.forEach(clearTimeout);shows=[];token++;clearInterval(timer);if(window.speechSynthesis)speechSynthesis.cancel();reading=false;el("read").textContent="🔈 Nghe MC đọc"}
+function tick(){el("clock").textContent=time;el("clock").style.setProperty("--c",time>20?"#19e3ff":time>10?"#ffd23f":"#ff4d63");el("clock").style.setProperty("--p",time/LIMIT*100)}
+function run(){clearInterval(timer);timer=setInterval(()=>{time--;tick();if(time<=0)answer(-1)},1000)}
+function drawer(open){el("drawer").hidden=!open;if(open){ladder();clearInterval(timer)}else if(!answered&&!reading)run()}
+function goHome(){stop();answered=true;show("home")}
+function startGame(){stop();cur=0;score=0;results=[];used=[];began=Date.now();el("over").hidden=true;beep([392,523,659,784]);show("game");render(QUESTIONS[0])}
+function progress(){el("score").textContent=score+" đ";el("dots").innerHTML=QUESTIONS.map((_,i)=>`<i class="${i<results.length?(results[i]?"ok":"no"):i===cur?"now":""}"></i>`).join("")}
+function render(item,pre=["",""]){
+ stop();q=item;answered=false;order=shuffle([0,1,2,3]);time=LIMIT;
+ el("num").textContent=`CÂU ${cur+1}/20 🏆`;el("info").textContent=`${LEVELS[Math.floor(cur/5)]} · ${q.chuDe}`;el("q").textContent=q.tinhHuong;
+ el("opts").innerHTML="";
+ order.forEach((k,i)=>{const b=document.createElement("button");b.className="hex";b.innerHTML="<b>"+"ABCD"[i]+":</b>";b.append(q.phuongAn[k]);b.onclick=()=>answer(i);el("opts").appendChild(b)});
+ ["fb","next","help2"].forEach(x=>el(x).hidden=true);
+ for(let n=0;n<4;n++)el("l"+n).disabled=!!used[n];
+ progress();tick();if(!(sound&&say([pre[0],...script()],go,[pre[1],key()])))run();
+}
+function answer(i){
+ if(answered)return;answered=true;stop();
+ const right=order.indexOf(0),ok=i===right,b=el("opts").children;
+ for(const x of b){x.disabled=true;x.style.visibility=""}
+ results.push(ok);if(ok)score+=100;
+ for(let n=0;n<4;n++)el("l"+n).disabled=true;
+ if(i>=0)b[i].classList.add("pick");
+ const c="ABCD"[i],first=i<0?"":`${c}, rất quyết đoán!`,
+  second=i<0?`Rất tiếc, thời gian đã hết! Đáp án đúng là ${"ABCD"[right]}.`:ok?"Và đó là câu trả lời… chính xác! Xin chúc mừng bạn!":`Ôi, tiếc quá! Đáp án đúng là ${"ABCD"[right]}.`;
+ const reveal=()=>{
+  if(!pending)return;pending=false;if(i>=0)b[i].classList.remove("pick");
+ b[right].classList.add("ok");if(!ok&&i>=0)b[i].classList.add("no");
+ beep(ok?[523,659,784,1047]:[220,160]);
+ el("next").textContent=cur<19?"CÂU TIẾP THEO":"HOÀN THÀNH";el("next").hidden=!ok;progress();
+ const k=[i<0?"het-gio":ok?"dung":"sai"];
+ if(ok){if(sound)say(second,null,k)}
+ else if(sound&&say(second,()=>shows.push(setTimeout(gameOver,1500)),k))shows.push(setTimeout(gameOver,9000));
+ else shows.push(setTimeout(gameOver,3000));
+ };
+ pending=true;
+ if(i>=0&&sound&&say(first,reveal,["chon-"+c.toLowerCase()]))shows.push(setTimeout(reveal,6000));
+ else shows.push(setTimeout(reveal,i<0?0:1200));
+}
+function use(n){if(used[n]||answered)return false;used[n]=true;el("l"+n).disabled=true;beep([600,900]);return true}
+function tell(t){el("help2").textContent=t;el("help2").hidden=false}
+function fifty(){
+ if(!use(0))return;stop();let done=false;const at=cur;
+ const drop=()=>{if(done||answered||at!==cur)return;done=true;shuffle([0,1,2,3].filter(i=>order[i]!==0)).slice(0,2).forEach(i=>{const b=el("opts").children[i];b.disabled=true;b.style.visibility="hidden"});beep([600,400]);go()};
+ if(sound&&say("Máy tính, xin hãy loại đi hai phương án sai!",drop,["50-50"]))shows.push(setTimeout(drop,6000));else drop();
+}
+const PEOPLE=[["👨 Bố","bố","con"],["👩 Mẹ","mẹ","con"],["👩‍🎓 Chị Thu Hà, sinh viên CNTT","chị","em"],["👩‍🏫 Cô Mai, giáo viên Tin học","cô","em"],["👨‍💻 Chú Hoàng Nam, kỹ sư","chú","cháu"]];
+function hint(){
+ if(!use(1))return;stop();
+ el("call").hidden=false;el("who").hidden=true;if(sound)say("Bạn muốn gọi cho ai? Chúng ta cùng kết nối nhé!",null,["goi-dien"]);el("advice").textContent="Bạn muốn gọi cho ai?";
+ el("people").innerHTML=PEOPLE.map((p,n)=>`<button class="hex btn" onclick="dial(${n})">${p[0]}</button>`).join("");
+}
+function dial(n){
+ const [name,me,you]=PEOPLE[n],letter="ABCD"[order.indexOf(0)],Me=me[0].toUpperCase()+me.slice(1);
+ el("people").innerHTML="";el("who").hidden=false;el("who").className="who";el("name").textContent=name;el("state").textContent="📞 Đang đổ chuông…";el("advice").textContent="";
+ beep([880,880]);
+ shows.push(setTimeout(()=>beep([880,880]),1200));
+ shows.push(setTimeout(()=>{
+  el("who").className="who live";el("state").textContent="📞 Đã kết nối · Đang trao đổi";
+  const talk=`A lô, ${me} nghe đây! Theo ${me}, ${you} nên chọn đáp án ${letter} nhé. ${q.goiY} Chúc ${you} may mắn!`;el("advice").textContent=talk;
+  if(sound)say(talk,()=>el("who").className="who");
+ },2400));
+}
+function endCall(){stop();go()}
+function startMusic(){
+ if(!musicOn||musicTimer)return;
+ try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();audio.resume();
+ musicGain=audio.createGain();musicGain.connect(audio.destination);
+ musicTimer=setInterval(()=>{
+  musicGain.gain.value=volume*(reading?.2:1.6);
+  if(song)return;
+  const play=el("game").classList.contains&&el("game").classList.contains("on"),urgent=play&&!answered&&time<=10;
+  const roots=play?[110,110,87.3,98]:[130.8,98,110,87.3],root=roots[Math.floor(beat/8)%4];
+  const tune=play?[4,6,8,6,4.8,6,8,9.6]:[4,5,6,8,6,5,8,10];
+  if(beat%(urgent?1:2)==0)note(root,.45,urgent?.12:.08,"triangle");
+  note(root*tune[beat%8],.22,.035,"sine");
+  if(!play&&beat%8==0)[4,5,6].forEach(k=>note(root*k,1.6,.02,"triangle"));
+  beat++;
+ },260)}catch(e){}
+}
+function note(f,len,vol,type){const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g);g.connect(musicGain);o.start(t);o.stop(t+len)}
+function loadSong(f){
+ if(!f)return;if(song)song.pause();song=new Audio(URL.createObjectURL(f));song.loop=true;song.volume=volume*.5;
+ musicOn=true;el("music").textContent="🎵 Nhạc: Bật";startMusic();song.play().catch(()=>{});
+}
+function setVolume(v){volume=v/100;if(song)song.volume=volume*.5}
+setInterval(()=>{if(song)song.volume=volume*(reading?.1:.5)},300);
+function toggleMusic(){
+ musicOn=!musicOn;el("music").textContent="🎵 Nhạc: "+(musicOn?"Bật":"Tắt");
+ if(musicOn){startMusic();if(song)song.play().catch(()=>{})}else{clearInterval(musicTimer);musicTimer=null;if(song)song.pause();if(musicGain)musicGain.gain.value=0}
+}
+function crowd(){
+ if(!use(2))return;stop();
+ const live=[0,1,2,3].filter(i=>!el("opts").children[i].disabled),p=[0,0,0,0];let rest=100;
+ live.filter(i=>order[i]!==0).forEach(i=>{p[i]=Math.floor(Math.random()*40/live.length)+5;rest-=p[i]});p[order.indexOf(0)]=rest;
+ const draw=done=>el("bars").innerHTML=p.map((v,i)=>`<div>${done?v+"%":""}<i style="background:${["#2fb4ff","#a77bff","#ff9a2e","#2ee6a0"][i]};height:${done?v*1.6+4:20+Math.random()*60}px"></i>${"ABCD"[i]}</div>`).join("");
+ el("poll").hidden=false;el("pollState").textContent="Khán giả đang bình chọn… (mô phỏng)";draw(false);
+ const move=setInterval(()=>draw(false),500);shows.push(move);let done=false;
+ const result=()=>{if(done||el("poll").hidden)return;done=true;clearInterval(move);draw(true);
+  const top=`Khán giả chọn nhiều nhất là đáp án ${"ABCD"[p.indexOf(Math.max(...p))]}.`;el("pollState").textContent=top+" (mô phỏng)";beep([523,784]);if(sound)say(top)};
+ if(sound&&say("Xin mời khán giả trong trường quay bình chọn!",()=>shows.push(setTimeout(result,1200)),["khan-gia"]))shows.push(setTimeout(result,8000));
+ else shows.push(setTimeout(result,2600));
+}
+function swap(){if(!use(3))return;const t=Math.floor(cur/4),d=SPARE[t];render({chuDe:TOPICS[t],tinhHuong:d[0],phuongAn:d[1],giaiThich:d[2],hauQua:d[3],goiY:d[4]},["Chúng ta sẽ đổi sang một câu hỏi khác. ","doi-cau"])}
+const CLIPS={};let player;
+function loadClips(files){for(const f of files){const k=f.name.replace(/\.[^.]+$/,"").toLowerCase();CLIPS[k]=URL.createObjectURL(f)}el("clipState").textContent="Đã nạp "+Object.keys(CLIPS).length+" file thu âm. Giọng máy đã tắt."}
+
+function voice(){if(!window.speechSynthesis)return;const best=v=>/natural|neural|online/i.test(v.name)?2:/google|linh/i.test(v.name)?1:0;return speechSynthesis.getVoices().filter(v=>v.lang.startsWith("vi")).sort((a,b)=>best(b)-best(a))[0]}
+function clean(t){return t.replace(/[“”"]/g,"").replace(/…/g,",").replace(/\bOTP\b/g,"ô tê pê").replace(/\b2FA\b/g,"xác thực hai yếu tố").replace(/50, 50/g,"năm mươi năm mươi").replace(/([.!?])\s*\./g,"$1").replace(/\s+/g," ")}
+let speaking;
+function say(text,done,keys){
+ const own=Object.keys(CLIPS).length,v=!own&&voice(),parts=own?(keys||[]).filter(k=>CLIPS[k]):v?[].concat(text).filter(Boolean).flatMap(x=>clean(x.t||x).split(/(?<=[.!?])\s+/).map((t,n)=>({t,on:n?null:x.on}))):[];
+ if(!parts.length)return false;
+ const my=++token;if(window.speechSynthesis)speechSynthesis.cancel();if(player)player.pause();
+ reading=true;el("read").textContent="■ Dừng đọc";
+ const next=()=>{
+  if(my!==token)return;const t=parts.shift();
+  if(!t){unlight();reading=false;el("read").textContent="🔈 Nghe MC đọc";if(done)done();return}
+  if(own){player=new Audio(CLIPS[t]);player.onended=player.onerror=next;player.play().catch(next);return}
+  speaking=new SpeechSynthesisUtterance(t.t);speaking.onstart=t.on;speaking.voice=v;speaking.lang=v.lang;speaking.rate=1;speaking.pitch=1.05;
+  speaking.onend=speaking.onerror=next;speechSynthesis.speak(speaking);
+ };
+ setTimeout(next,150);return true;
+}
+function key(){return q===QUESTIONS[cur]?"cau-"+String(cur+1).padStart(2,"0"):""}
+function line(text,k){stop();if(!(sound&&say(text,go,[k])))go()}
+function unlight(){el("q").classList.remove("say");for(const x of el("opts").children)x.classList.remove("say")}
+function light(i){unlight();(i<0?el("q"):el("opts").children[i]).classList.add("say")}
+function script(){const m={4:", mốc quan trọng đầu tiên",9:", mốc quan trọng thứ hai",14:", mốc quan trọng thứ ba",19:", câu hỏi cuối cùng"}[cur]||"";
+ return [{t:`Câu hỏi số ${cur+1}${m}. ${q.tinhHuong}`,on:()=>light(-1)},...order.map((k,i)=>({t:`Đáp án ${"ABCD"[i]}: ${q.phuongAn[k]}.`,on:()=>light(i)}))]}
+function go(){if(!answered&&el("drawer").hidden)run()}
+function intro(){
+ startMusic();stop();show("intro");
+ const rows=el("ladder0").children,later=(t,f)=>shows.push(setTimeout(f,t));
+ const clear=()=>{for(const r of rows)r.classList.remove("now")};
+ const mile=m=>()=>{clear();rows[m-1].classList.add("now");beep([330+m*20])};
+ const help=n=>()=>{el("h"+n).classList.add("on");beep([660+n*80])};
+ clear();[0,1,2,3].forEach(n=>el("h"+n).classList.remove("on"));
+ const acts=[mile(5),mile(10),mile(15),mile(20),help(0),help(1),help(2),help(3)];
+ const text=["Xin chào các bạn! Chào mừng đến với Ai là triệu phú, Công dân số thông thái! Bạn sẽ phải vượt qua 20 câu hỏi của chương trình.","Và có 4 mốc rất quan trọng là",
+  ...["câu số 5,","câu số 10,","câu số 15,","và câu số 20."].map((t,i)=>({t,on:acts[i]})),"Bạn có 4 sự trợ giúp là",
+  ...["năm mươi năm mươi,","gọi điện thoại cho người thân,","hỏi ý kiến khán giả trong trường quay,","hoặc đổi câu hỏi."].map((t,i)=>({t,on:acts[4+i]})),
+  "Bạn đã nắm rõ nội dung chương trình. Đã sẵn sàng chơi với chúng tôi chưa? Chúng ta bắt đầu!"];
+ const timed=d=>acts.forEach((f,i)=>later(d*(i<4?.3+i*.04:.52+(i-4)*.07),f));
+ if(sound&&say(text,null,["mo-dau"])){if(Object.keys(CLIPS).length)later(400,()=>timed(((player&&player.duration)||30)*1000))}
+ else timed(10000);
+}
+function speak(){
+ if(answered)return;
+ if(reading){stop();if(!answered)run();return}
+ clearInterval(timer);
+ if(!say(script(),go,[key()])){el("read").textContent="Chưa có giọng đọc cho câu này";go()}
+}
+function nextQ(){
+ if(!answered)return;
+ if(cur<19){cur++;render(QUESTIONS[cur]);window.scrollTo(0,0);return}
+ gameOver();
+}
+function gameOver(){try{if(typeof score!=='undefined'&&score>0){window.parent&&window.parent.postMessage({type:'dh_minigame_complete',game:'trieuphu_over',xp:Math.max(15,Math.min(80,Math.round(score/5)))},'*');}}catch(_e){}
+ if(!el("over").hidden)return;stop();
+ began=Math.round((Date.now()-began)/1000);
+ const lost=results.includes(false),right=order.indexOf(0);
+ el("msg").textContent=lost?"Một câu hỏi khó, thêm một điều mới. Hẹn bạn ở thử thách tiếp theo!":"Bạn đã chinh phục trọn vẹn chương trình!";
+ el("got").textContent=score+" điểm";el("passed").textContent=`Đã vượt qua ${results.filter(Boolean).length}/20 câu`;
+ el("why").innerHTML=lost?`<p><b>Đáp án đúng: ${"ABCD"[right]}. ${q.phuongAn[0]}</b></p><p>${q.giaiThich}</p><p><b>Hậu quả có thể xảy ra:</b> ${q.hauQua}</p>`:"";
+ el("over").hidden=false;if(sound)say(`Ván chơi đã khép lại. Bạn mang về ${score} điểm.`);
+}
+function finish(){try{window.parent&&window.parent.postMessage({type:'dh_minigame_complete',game:'trieuphu',xp:Math.max(25,Math.min(120,Math.round((typeof score!=='undefined'?score:50)/4)))},'*');}catch(_e){}
+ const n=results.filter(Boolean).length;
+ const r=score<=500?["Công dân số tập sự","Hãy đọc lại các bài học và thử lần nữa."]:score<=1000?["Người dùng Internet có ý thức","Em đã biết cảnh giác, hãy luyện thêm."]:score<=1500?["Công dân số thông thái","Em xử lý khá tốt."]:["Chuyên gia an toàn số","Xuất sắc! Hãy chia sẻ điều em biết với mọi người."];
+ el("final").textContent=score+"/2000";el("title").textContent=r[0];el("remark").textContent=r[1];
+ el("stats").innerHTML=[["Thời gian thi đấu",[Math.floor(began/60),began%60].map(x=>String(x).padStart(2,"0")).join(":")],["Trợ giúp đã dùng",used.filter(Boolean).length+" / 4"],["Câu trả lời đúng",n+" / 20"],["Câu trả lời sai",results.length-n],["Tỷ lệ chính xác",n*5+"%"],["Tỷ lệ hoàn thành",results.length*5+"%"]].map(x=>`<div>${x[0]}<b>${x[1]}</b></div>`).join("");
+ el("table").innerHTML=TOPICS.map((t,i)=>`<tr><td>${t}</td><td>${results.slice(i*4,i*4+4).filter(Boolean).length}/4</td></tr>`).join("");
+ el("over").hidden=true;show("end");stop();
+ if(sound)say(`Bạn đạt danh hiệu ${r[0]}!`,null,[score<=500?"tap-su":score<=1000?"y-thuc":score<=1500?"thong-thai":"chuyen-gia"]);
+}
+el("ladder0").innerHTML=ladder();voice();
+if(document.addEventListener)document.addEventListener("click",e=>{if(e.target.id!=="music")startMusic()},{once:true});
+</script></body></html>

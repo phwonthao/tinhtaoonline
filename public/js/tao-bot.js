@@ -1,0 +1,973 @@
+// public/js/tao-bot.js — Táo Bot 3D Hybrid Chatbot (Full 11 Requirements: Chat, History, Catalog Lookup, Consultation Form, Teacher Admin Manager, Call, Excel CSV Export, Anti-Spam)
+(function () {
+  if (window.__TAO_BOT_LOADED__) return;
+  window.__TAO_BOT_LOADED__ = true;
+
+  const LS_HISTORY_KEY = 'tb_chat_history_v1';
+  const LS_REQUESTS_KEY = 'tb_support_requests_v1';
+  const LS_RATE_KEY = 'tb_rate_timestamps_v1';
+  const RATE_WINDOW_MS = 60 * 1000;
+  const RATE_MAX_MSGS = 8;
+
+  const URGENT_RE = /(tống tiền|đe dọa|bắt nạt|xâm hại|lộ ảnh|ảnh nhạy cảm|quấy rối|gặp người lạ|cầu cứu|tự hại|bị lừa|mất tiền|111)/i;
+  const PII_RE = /(\b0\d{9,10}\b|[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-z]{2,}|mật khẩu (của em|của mình|là)\s*[:=])/i;
+
+  const STATUS_META = {
+    new: { label: 'Mới', cls: 'bg-blue-50 text-blue-700 border-blue-200' },
+    contacted: { label: 'Đã liên hệ', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
+    resolved: { label: 'Đã xử lý', cls: 'bg-emerald-50 text-emerald-800 border-emerald-200' }
+  };
+
+  let chatHistory = [];
+  let currentMode = 'offline';
+  let activePanelTab = 'chat'; // 'chat' | 'consult'
+  let isOpen = false;
+  let isBusy = false;
+
+  function escHtml(s) {
+    return String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function formatReplyHtml(text) {
+    return escHtml(text)
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\n/g, '<br>');
+  }
+
+  function loadJSON(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (_) { return fallback; }
+  }
+
+  function saveJSON(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch (_) {}
+  }
+
+  function checkClientRateLimit() {
+    const now = Date.now();
+    const list = (loadJSON(LS_RATE_KEY, []) || []).filter(ts => now - ts < RATE_WINDOW_MS);
+    if (list.length >= RATE_MAX_MSGS) {
+      const waitSec = Math.max(1, Math.ceil((RATE_WINDOW_MS - (now - list[0])) / 1000));
+      saveJSON(LS_RATE_KEY, list);
+      return { limited: true, waitSec, remaining: 0 };
+    }
+    list.push(now);
+    saveJSON(LS_RATE_KEY, list);
+    return { limited: false, waitSec: 0, remaining: RATE_MAX_MSGS - list.length };
+  }
+
+  function getContext() {
+    let role = 'student';
+    try {
+      if (sessionStorage.getItem('dca_active_role') === 'teacher') role = 'teacher';
+    } catch (_) {}
+    if (document.body.classList.contains('role-teacher')) role = 'teacher';
+
+    let level = window.__LOCKED_SCHOOL_LEVEL__ || (window.state && window.state.homeLevel) || 'secondary';
+    if (!['primary', 'secondary', 'high'].includes(level)) level = 'secondary';
+    const nick = (window.state && window.state.student && window.state.student.nickname) ? window.state.student.nickname : '';
+    return { role, level, nick };
+  }
+
+  function getMascotSrc() {
+    const img = document.querySelector('.mascot-avatar');
+    return img ? img.getAttribute('src') : 'assets/mascot-robot-3d.jpg';
+  }
+
+  // Live catalog lookup from app state (topics, 60 Home questions, 5 map regions, handbook)
+  function lookupLiveCatalog(queryText) {
+    const t = queryText.toLowerCase();
+    const topics = (window.state && Array.isArray(window.state.topics) && window.state.topics.length)
+      ? window.state.topics
+      : [
+          { slug: 'password', land_name: 'Pháo Đài Mật Khẩu', title: 'Mật khẩu và bảo vệ thiết bị' },
+          { slug: 'scam', land_name: 'Chợ Tin Giả', title: 'Phòng tránh lừa đảo trực tuyến' },
+          { slug: 'privacy', land_name: 'Kho Lưu Trữ Cá Nhân', title: 'Bảo vệ dữ liệu cá nhân & quyền riêng tư' },
+          { slug: 'netiquette', land_name: 'Quảng Trường Giao Tiếp', title: 'Ứng xử văn minh trên mạng' },
+          { slug: 'copyright', land_name: 'Thư Viện Sáng Tạo', title: 'Bản quyền số & dùng AI minh bạch' }
+        ];
+    const allQs = (window.state && Array.isArray(window.state.questions)) ? window.state.questions : [];
+    const totalHome = allQs.length || 60;
+
+    if (/(danh mục|catalog|có mấy vùng|bao nhiêu câu|khóa học|chủ đề|nội dung web|học liệu)/i.test(t)) {
+      const listStr = topics.map((tp, i) => `• **Vùng ${i + 1}: ${tp.land_name || tp.title}** — 4 thử thách tương tác (3 cấp học)`).join('\n');
+      return {
+        reply: `**Tra cứu kho học liệu Tỉnh Táo Online:**\n• **Trang chủ:** ${totalHome} tình huống chuẩn chia đều 3 cấp học (Tiểu học 20 · THCS 20 · THPT 20).\n• **Bản đồ 5 Vùng đất:**\n${listStr}\n• **Tài liệu bổ trợ:** Cẩm nang 62 trang, Minigame, Mạng xã hội mô phỏng và Góc Sáng tạo.`,
+        actions: [
+          { type: 'tab', label: '🗺️ Mở Bản đồ 5 Vùng', tab: 'world' },
+          { type: 'tab', label: '🏠 Về Trang chủ (60 câu)', tab: 'home' }
+        ]
+      };
+    }
+    return null;
+  }
+
+  function analyzeScamHeuristics(text) {
+    const flags = [];
+    if (/(http:\/\/|https:\/\/|bit\.ly|tinyurl|t\.me|\.xyz|\.top|link lạ|đường link)/i.test(text)) {
+      flags.push('Chứa đường link lạ hoặc link rút gọn khó kiểm chứng');
+    }
+    if (/(trúng thưởng|miễn phí|quà tặng|kim cương|nạp thẻ|thẻ cào|tặng iphone|nhận thưởng)/i.test(text)) {
+      flags.push('Dùng mồi nhử quà tặng / phần thưởng miễn phí bất ngờ');
+    }
+    if (/(otp|mã xác nhận|mật khẩu|tên đăng nhập|số tài khoản|chuyển tiền|cccd)/i.test(text)) {
+      flags.push('Yêu cầu cung cấp mật khẩu, mã OTP hoặc thông tin nhạy cảm');
+    }
+    if (/(khóa tài khoản|gấp|ngay lập tức|trong 5 phút|nếu không sẽ|admin|quản trị viên)/i.test(text)) {
+      flags.push('Tạo áp lực gấp gáp hoặc mạo danh quản trị viên/cơ quan chức năng');
+    }
+    return flags;
+  }
+
+  function getOfflineReply(rawText, ctx) {
+    const t = rawText.toLowerCase();
+    const urgent111 = URGENT_RE.test(rawText);
+    const piiWarning = PII_RE.test(rawText);
+    const actions = [];
+
+    if (urgent111) {
+      actions.push({ type: 'tel', label: '📞 Gọi Tổng đài 111 (Miễn phí 24/7)', href: 'tel:111', urgent: true });
+      actions.push({ type: 'consult', label: '📩 Gửi yêu cầu thầy cô hỗ trợ' });
+      const msg = ctx.role === 'teacher'
+        ? '**Quy trình hỗ trợ khẩn cấp khi học sinh gặp sự cố mạng:**\n1. **Trấn an học sinh:** Khẳng định lỗi không phải do em.\n2. **Lưu chứng cứ:** Chụp màn hình tin nhắn, tài khoản, thời gian.\n3. **Chặn & báo cáo** tài khoản vi phạm.\n4. **Phối hợp phụ huynh, Ban giám hiệu** và gọi **Tổng đài 111** (miễn phí 24/7).'
+        : 'Táo Bot ở đây cùng bạn! Nếu bạn đang lo lắng hay bị đe dọa trên mạng, **lỗi không phải do bạn**. Hãy làm ngay 5 bước an toàn:\n1. **Dừng** trả lời đối phương.\n2. **Không lan truyền** nội dung xấu.\n3. **Lưu** ảnh chụp màn hình làm bằng chứng.\n4. **Báo cáo & chặn** tài khoản xấu.\n5. **Chia sẻ ngay** với cha mẹ, thầy cô hoặc gọi **Tổng đài 111** bên dưới nhé!';
+      return { reply: msg, urgent111: true, piiWarning, actions };
+    }
+
+    const cat = lookupLiveCatalog(rawText);
+    if (cat) return { reply: cat.reply, urgent111: false, piiWarning, actions: cat.actions };
+
+    if (/(tư vấn|liên hệ|gặp giáo viên|để lại số|nhân viên hỗ trợ)/i.test(t)) {
+      actions.push({ type: 'consult', label: '📩 Mở biểu mẫu đăng ký tư vấn' });
+      return {
+        reply: 'Bạn có thể nhấn nút bên dưới hoặc chuyển sang mục **📩 Đăng ký tư vấn** để để lại tên, số điện thoại và nội dung cần hỗ trợ — thầy cô/quản trị viên sẽ liên hệ lại sớm nhất!',
+        urgent111: false, piiWarning, actions
+      };
+    }
+
+    if (ctx.role === 'teacher') {
+      if (/(câu hỏi|thảo luận|15 phút|giáo án|dạy học|hoạt động)/i.test(t)) {
+        return {
+          reply: '**Gợi ý hoạt động thảo luận nhanh 15 phút trên lớp:**\n• **Khởi động (3p):** Chiếu 1 tin nhắn giả mạo trúng thưởng / đòi OTP để học sinh chỉ ra dấu hiệu bất thường.\n• **Thực hành nhóm (7p):** Chia nhóm chinh phục 2 thử thách trong **Bản đồ 5 Vùng** hoặc **Phòng thi QR**.\n• **Chốt quy tắc (5p):** Ôn lại **5 Nút An Toàn** và số **Tổng đài 111**.',
+          urgent111: false, piiWarning, actions: []
+        };
+      }
+      if (/(phòng qr|tạo phòng|mã qr|lớp học)/i.test(t)) {
+        return {
+          reply: '**Hướng dẫn tạo phòng QR cho lớp học:**\n1. Chọn mục **Quản lý lớp** hoặc **Tổ chức HĐ** ở thanh bên.\n2. Chọn cấp học, chủ đề và nhấn **Tạo phòng mới** để sinh mã QR.\n3. Học sinh quét QR vào làm bài ẩn danh (chỉ nhập biệt danh và lớp).',
+          urgent111: false, piiWarning, actions: []
+        };
+      }
+      if (/(kết quả|giấy khen|báo cáo|xuất|điểm|yêu cầu tư vấn)/i.test(t)) {
+        return {
+          reply: '**Quản lý kết quả & yêu cầu tư vấn:**\n• Thầy/cô xem tiến độ làm bài tại mục **Kết quả HS**.\n• Danh sách **Yêu cầu tư vấn từ Chatbot Táo Bot 3D** nằm ngay trong Trang Quản Trị Giáo Viên — hỗ trợ tìm kiếm, lọc trạng thái (**Mới / Đã liên hệ / Đã xử lý**), gọi điện trực tiếp và xuất file CSV cho Excel.',
+          urgent111: false, piiWarning, actions: []
+        };
+      }
+    }
+
+    const scamFlags = analyzeScamHeuristics(rawText);
+    if (scamFlags.length > 0 || /(lừa đảo|phishing|deepfake|giả mạo|tin giả|kiểm tra tin nhắn)/i.test(t)) {
+      actions.push({ type: 'land', label: '🕵️ Luyện tập Vùng 2: Chợ Tin Giả', slug: 'scam' });
+      if (scamFlags.length > 0) {
+        const risk = scamFlags.length >= 2 ? '🔴 Mức độ rủi ro: CAO' : '🟠 Mức độ rủi ro: CẦN CẢNH GIÁC';
+        return {
+          reply: `**Kết quả kiểm tra nhanh:** ${risk}\nDấu hiệu phát hiện:\n• ${scamFlags.join('\n• ')}\n**Khuyến nghị:** Không bấm link, không gửi mật khẩu/OTP và hỏi ý kiến cha mẹ hoặc thầy cô ngay nhé!`,
+          urgent111: false, piiWarning, actions
+        };
+      }
+      return {
+        reply: '**Cách nhận diện lừa đảo & tin giả:**\n• Kiểm tra kỹ tên miền trước khi bấm link.\n• Cảnh giác với quà miễn phí, trúng thưởng hoặc yêu cầu chuyển tiền/gửi OTP gấp.\n• Nghi cuộc gọi **Deepfake**: tắt máy và gọi lại số quen thuộc của người thân.',
+        urgent111: false, piiWarning, actions
+      };
+    }
+
+    if (/(mật khẩu|password|2fa|xác thực|bảo vệ thiết bị|đăng xuất)/i.test(t)) {
+      actions.push({ type: 'land', label: '🔐 Chơi Vùng 1: Pháo Đài Mật Khẩu', slug: 'password' });
+      const tip = ctx.level === 'primary'
+        ? 'Đặt mật khẩu gồm chữ hoa, chữ thường, số và ký tự đặc biệt (VD: *MeoCon@2025!*), chỉ chia sẻ với bố mẹ và nhớ **đăng xuất** trên máy tính dùng chung.'
+        : 'Dùng mật khẩu dài tối thiểu **12 ký tự** (chữ hoa, thường, số, ký tự đặc biệt), không dùng lại mật khẩu cũ và luôn bật **xác thực 2 lớp (2FA)**.';
+      return { reply: `**Bí kíp Pháo Đài Mật Khẩu:**\n${tip}`, urgent111: false, piiWarning, actions };
+    }
+
+    if (/(riêng tư|dữ liệu cá nhân|thông tin cá nhân|dấu chân số|quyền ứng dụng|định vị)/i.test(t)) {
+      actions.push({ type: 'land', label: '🛡️ Chơi Vùng 3: Kho Lưu Trữ Cá Nhân', slug: 'privacy' });
+      return {
+        reply: '**Bảo vệ Kho Lưu Trữ Cá Nhân:**\n• Giữ kín họ tên, ngày sinh, SĐT, địa chỉ nhà, ảnh thẻ học sinh.\n• Kiểm tra kỹ quyền Camera, Micro, Vị trí khi cài ứng dụng.\n• Mọi nội dung đăng công khai đều tạo **dấu chân số** lâu dài.',
+        urgent111: false, piiWarning, actions
+      };
+    }
+
+    if (/(ứng xử|văn minh|bình luận|chế ảnh|nói xấu|giao tiếp|mạng xã hội|kiểm chứng)/i.test(t)) {
+      actions.push({ type: 'land', label: '💬 Chơi Vùng 4: Quảng Trường Giao Tiếp', slug: 'netiquette' });
+      return {
+        reply: '**Ứng xử văn minh tại Quảng Trường Giao Tiếp:**\n• Áp dụng quy tắc **THINK** trước khi bình luận (*Đúng? Có ích? Tử tế?*).\n• Không hùa theo công kích, không chia sẻ tin đồn chưa kiểm chứng.',
+        urgent111: false, piiWarning, actions
+      };
+    }
+
+    if (/(bản quyền|creative commons|trích dẫn|đạo văn|sáng tạo|trí tuệ nhân tạo|\bai\b)/i.test(t)) {
+      actions.push({ type: 'land', label: '🎨 Chơi Vùng 5: Thư Viện Sáng Tạo', slug: 'copyright' });
+      return {
+        reply: '**Tôn trọng bản quyền tại Thư Viện Sáng Tạo:**\n• Luôn **ghi nguồn và tác giả** khi dùng ảnh/nhạc/bài viết.\n• Ưu tiên tài nguyên **Creative Commons (CC)** đúng giấy phép và dùng AI minh bạch.',
+        urgent111: false, piiWarning, actions
+      };
+    }
+
+    if (/(5 nút|quy tắc|xử lý sự cố)/i.test(t)) {
+      actions.push({ type: 'tel', label: '📞 Gọi Tổng đài 111', href: 'tel:111' });
+      return {
+        reply: '**5 Nút Xử Lý Khi Gặp Vấn Đề Trên Mạng:**\n1. **Dừng** trò chuyện ngay.\n2. **Không lan truyền** nội dung xấu.\n3. **Lưu** ảnh chụp màn hình.\n4. **Báo cáo** và chặn tài khoản xấu.\n5. **Chia sẻ** với cha mẹ, thầy cô hoặc gọi **111**.',
+        urgent111: false, piiWarning, actions
+      };
+    }
+
+    if (/(cẩm nang|62 trang|vùng chơi|bản đồ|hướng dẫn)/i.test(t)) {
+      actions.push({ type: 'tab', label: '📖 Mở Cẩm nang 62 trang', tab: 'handbook' });
+      actions.push({ type: 'tab', label: '🗺️ Mở Bản đồ 5 Vùng', tab: 'world' });
+      return {
+        reply: '**Khám phá Tỉnh Táo Online:**\n• **Trang chủ:** 60 tình huống chia theo 3 cấp học.\n• **Bản đồ 5 Vùng:** 20 thử thách tương tác kèm Boss Bóng Đen.\n• **Cẩm nang 62 trang:** Tài liệu tra cứu đầy đủ cho học sinh & gia đình.',
+        urgent111: false, piiWarning, actions
+      };
+    }
+
+    actions.push({ type: 'consult', label: '📩 Đăng ký tư vấn trực tiếp' });
+    actions.push({ type: 'tab', label: '🗺️ Khám phá 5 Vùng đất', tab: 'world' });
+    return {
+      reply: 'Mình là **Táo Bot 3D**! Bạn có thể hỏi về **kho học liệu 5 vùng**, **mật khẩu/2FA**, **quyền riêng tư**, **bản quyền**, dán **tin nhắn nghi lừa đảo** để kiểm tra, hoặc chuyển sang tab **📩 Đăng ký tư vấn** để thầy cô hỗ trợ trực tiếp nhé!',
+      urgent111: false, piiWarning, actions
+    };
+  }
+
+  /* ================= CONSULTATION REQUESTS STORAGE (HYBRID MYSQL + LOCALSTORAGE) ================= */
+  function getLocalRequests() {
+    const list = loadJSON(LS_REQUESTS_KEY, null);
+    if (Array.isArray(list)) return list;
+    const seed = [];
+    saveJSON(LS_REQUESTS_KEY, seed);
+    return seed;
+  }
+
+  async function saveConsultationRequest(payload) {
+    const localItem = {
+      id: Date.now(),
+      fullName: payload.fullName,
+      phone: payload.phone,
+      content: payload.content,
+      consent: true,
+      status: 'new',
+      role: payload.role || 'student',
+      createdAt: new Date().toISOString()
+    };
+
+    if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+      try {
+        const res = await fetch('/api/chatbot/requests', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (res.status === 429) {
+          return { ok: false, error: data.error || 'Bạn gửi quá nhanh, vui lòng thử lại sau.' };
+        }
+        if (res.ok && data && data.request) {
+          localItem.id = data.request.id;
+          localItem.createdAt = data.request.createdAt || localItem.createdAt;
+        }
+      } catch (_) {}
+    }
+
+    const list = getLocalRequests();
+    list.unshift(localItem);
+    saveJSON(LS_REQUESTS_KEY, list);
+    renderAdminRequestsPanel();
+    return { ok: true, request: localItem };
+  }
+
+  async function fetchAllRequests() {
+    let serverList = null;
+    if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+      try {
+        const res = await fetch('/api/chatbot/requests');
+        if (res.ok) {
+          const data = await res.json();
+          if (data && Array.isArray(data.requests) && data.requests.length > 0) {
+            serverList = data.requests;
+            saveJSON(LS_REQUESTS_KEY, serverList);
+          }
+        }
+      } catch (_) {}
+    }
+    return serverList || getLocalRequests();
+  }
+
+  async function updateRequestStatus(id, status) {
+    const list = getLocalRequests().map(r => String(r.id) === String(id) ? { ...r, status } : r);
+    saveJSON(LS_REQUESTS_KEY, list);
+    if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+      try {
+        await fetch(`/api/chatbot/requests/${encodeURIComponent(id)}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status })
+        });
+      } catch (_) {}
+    }
+    renderAdminRequestsPanel();
+  }
+
+  function exportRequestsCsv(filteredList) {
+    const list = Array.isArray(filteredList) ? filteredList : getLocalRequests();
+    if (!list.length) {
+      if (typeof window.showToast === 'function') window.showToast('Chưa có yêu cầu tư vấn nào để xuất CSV.');
+      else alert('Chưa có yêu cầu tư vấn nào để xuất CSV.');
+      return;
+    }
+    const csvEsc = v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+    const header = ['STT', 'Họ tên', 'Số điện thoại', 'Nội dung tư vấn', 'Trạng thái', 'Đồng ý liên hệ', 'Thời gian gửi'];
+    const lines = [header.map(csvEsc).join(',')];
+    list.forEach((r, idx) => {
+      lines.push([
+        idx + 1,
+        r.fullName,
+        `'${r.phone}`,
+        r.content,
+        (STATUS_META[r.status] && STATUS_META[r.status].label) || r.status,
+        r.consent ? 'Đã đồng ý' : 'Chưa',
+        new Date(r.createdAt).toLocaleString('vi-VN')
+      ].map(csvEsc).join(','));
+    });
+    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `yeu-cau-tu-van-tao-bot-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  /* ================= TEACHER / ADMIN CONSULTATION REQUEST MANAGER ================= */
+  let adminSearchQuery = '';
+  let adminStatusFilter = 'all';
+
+  function mountAdminRequestsPanel() {
+    const dash = document.getElementById('tp-chatbot-requests-slot') || document.getElementById('teacher-dashboard-content');
+    if (!dash || document.getElementById('tb-admin-requests-card')) return;
+
+    const card = document.createElement('div');
+    card.id = 'tb-admin-requests-card';
+    card.className = 'mt-6 rounded-3xl border border-indigo-100 bg-gradient-to-br from-white via-blue-50/30 to-indigo-50/40 p-5 sm:p-6 shadow-sm space-y-4';
+    card.innerHTML = `
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="inline-flex items-center gap-1.5 rounded-full bg-indigo-100 px-2.5 py-0.5 text-[10px] font-extrabold text-indigo-800">🤖 CHATBOT TÁO BOT 3D</div>
+          <h3 class="mt-1 text-lg font-black text-slate-900">📋 Quản Lý Yêu Cầu Tư Vấn & Hỗ Trợ</h3>
+          <p class="text-xs text-slate-500">Tìm kiếm, lọc trạng thái, gọi điện trực tiếp cho người gửi và xuất danh sách CSV mở bằng Excel.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="tb-admin-refresh" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-extrabold text-slate-700 hover:bg-slate-50 transition">🔄 Tải lại</button>
+          <button type="button" id="tb-admin-export-csv" class="rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-extrabold text-white shadow-sm hover:bg-emerald-700 transition">📥 Xuất CSV (Excel)</button>
+        </div>
+      </div>
+
+      <div id="tb-admin-stats" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <input id="tb-admin-search" type="search" placeholder="🔍 Tìm theo tên, số điện thoại hoặc nội dung..." class="flex-1 min-w-[220px] rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-800 outline-none focus:border-blue-500" />
+        <select id="tb-admin-filter" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 outline-none focus:border-blue-500">
+          <option value="all">Tất cả trạng thái</option>
+          <option value="new">🔵 Mới</option>
+          <option value="contacted">🟠 Đã liên hệ</option>
+          <option value="resolved">🟢 Đã xử lý</option>
+        </select>
+      </div>
+
+      <div id="tb-admin-table-wrap" class="overflow-x-auto rounded-2xl border border-slate-200 bg-white"></div>
+    `;
+    dash.appendChild(card);
+
+    card.querySelector('#tb-admin-search').addEventListener('input', (e) => {
+      adminSearchQuery = e.target.value.trim().toLowerCase();
+      renderAdminRequestsPanel();
+    });
+    card.querySelector('#tb-admin-filter').addEventListener('change', (e) => {
+      adminStatusFilter = e.target.value;
+      renderAdminRequestsPanel();
+    });
+    card.querySelector('#tb-admin-refresh').addEventListener('click', async () => {
+      await fetchAllRequests();
+      renderAdminRequestsPanel();
+    });
+    card.querySelector('#tb-admin-export-csv').addEventListener('click', () => {
+      exportRequestsCsv(getFilteredAdminRequests(getLocalRequests()));
+    });
+
+    fetchAllRequests().then(() => renderAdminRequestsPanel());
+  }
+
+  function getFilteredAdminRequests(allList) {
+    return allList.filter(r => {
+      if (adminStatusFilter !== 'all' && r.status !== adminStatusFilter) return false;
+      if (adminSearchQuery) {
+        const hay = `${r.fullName} ${r.phone} ${r.content}`.toLowerCase();
+        if (!hay.includes(adminSearchQuery)) return false;
+      }
+      return true;
+    });
+  }
+
+  function renderAdminRequestsPanel() {
+    const statsEl = document.getElementById('tb-admin-stats');
+    const wrapEl = document.getElementById('tb-admin-table-wrap');
+    if (!statsEl || !wrapEl) return;
+
+    const all = getLocalRequests();
+    const counts = { total: all.length, new: 0, contacted: 0, resolved: 0 };
+    all.forEach(r => { if (counts[r.status] !== undefined) counts[r.status]++; });
+
+    statsEl.innerHTML = `
+      <div class="rounded-2xl border border-slate-200 bg-white p-3"><div class="text-[11px] font-bold text-slate-500">Tổng yêu cầu</div><div class="text-xl font-black text-slate-900">${counts.total}</div></div>
+      <div class="rounded-2xl border border-blue-200 bg-blue-50/60 p-3"><div class="text-[11px] font-bold text-blue-700">Mới</div><div class="text-xl font-black text-blue-800">${counts.new}</div></div>
+      <div class="rounded-2xl border border-amber-200 bg-amber-50/60 p-3"><div class="text-[11px] font-bold text-amber-700">Đã liên hệ</div><div class="text-xl font-black text-amber-800">${counts.contacted}</div></div>
+      <div class="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-3"><div class="text-[11px] font-bold text-emerald-700">Đã xử lý</div><div class="text-xl font-black text-emerald-800">${counts.resolved}</div></div>
+    `;
+
+    const filtered = getFilteredAdminRequests(all);
+    if (!filtered.length) {
+      wrapEl.innerHTML = `<div class="p-6 text-center text-xs font-semibold text-slate-500">Chưa có yêu cầu tư vấn nào phù hợp. Người dùng có thể gửi yêu cầu qua tab <strong>📩 Đăng ký tư vấn</strong> trong hộp thoại Táo Bot 3D.</div>`;
+      return;
+    }
+
+    wrapEl.innerHTML = `
+      <table class="w-full text-left text-xs">
+        <thead class="bg-slate-50 text-[11px] font-extrabold uppercase text-slate-600 border-b border-slate-200">
+          <tr>
+            <th class="px-3.5 py-2.5">Người gửi</th>
+            <th class="px-3.5 py-2.5">Số điện thoại</th>
+            <th class="px-3.5 py-2.5">Nội dung cần tư vấn</th>
+            <th class="px-3.5 py-2.5">Trạng thái</th>
+            <th class="px-3.5 py-2.5 text-right">Thao tác</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          ${filtered.map(r => {
+            const meta = STATUS_META[r.status] || STATUS_META.new;
+            const timeStr = new Date(r.createdAt).toLocaleString('vi-VN');
+            return `
+              <tr class="hover:bg-slate-50/70">
+                <td class="px-3.5 py-3 align-top">
+                  <div class="font-extrabold text-slate-900">${escHtml(r.fullName)}</div>
+                  <div class="text-[10px] text-slate-400 mt-0.5">${escHtml(timeStr)}</div>
+                </td>
+                <td class="px-3.5 py-3 align-top font-bold text-slate-800 whitespace-nowrap">${escHtml(r.phone)}</td>
+                <td class="px-3.5 py-3 align-top text-slate-700 max-w-xs">${escHtml(r.content)}</td>
+                <td class="px-3.5 py-3 align-top whitespace-nowrap">
+                  <select data-tb-status-id="${escHtml(r.id)}" class="rounded-lg border px-2 py-1 text-[11px] font-extrabold outline-none ${meta.cls}">
+                    <option value="new" ${r.status === 'new' ? 'selected' : ''}>Mới</option>
+                    <option value="contacted" ${r.status === 'contacted' ? 'selected' : ''}>Đã liên hệ</option>
+                    <option value="resolved" ${r.status === 'resolved' ? 'selected' : ''}>Đã xử lý</option>
+                  </select>
+                </td>
+                <td class="px-3.5 py-3 align-top text-right whitespace-nowrap">
+                  <a href="tel:${escHtml(r.phone)}" title="Gọi điện cho ${escHtml(r.fullName)}" class="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-[11px] font-extrabold text-white shadow-xs hover:bg-emerald-700 transition">📞 Gọi ngay</a>
+                </td>
+              </tr>
+            `;
+          }).join('')}
+        </tbody>
+      </table>
+    `;
+
+    wrapEl.querySelectorAll('[data-tb-status-id]').forEach(sel => {
+      sel.addEventListener('change', () => {
+        updateRequestStatus(sel.getAttribute('data-tb-status-id'), sel.value);
+      });
+    });
+  }
+
+  /* ================= STYLES & CHAT UI ================= */
+  function injectStyles() {
+    if (document.getElementById('tb-chat-styles')) return;
+    const style = document.createElement('style');
+    style.id = 'tb-chat-styles';
+    style.textContent = `
+      .mascot-card { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease; }
+      .mascot-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(37, 99, 235, 0.35); border-color: rgba(96, 165, 250, 0.65); }
+      #tb-fab {
+        position: fixed; right: 20px; bottom: 76px; z-index: 75;
+        display: flex; align-items: center; gap: 10px;
+        padding: 8px 16px 8px 8px; border-radius: 999px;
+        background: linear-gradient(135deg, #0f172a 0%, #1d4ed8 60%, #4f46e5 100%);
+        color: #fff; border: 2px solid rgba(255,255,255,0.28);
+        box-shadow: 0 12px 28px rgba(29, 78, 216, 0.42);
+        cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease;
+      }
+      #tb-fab:hover { transform: translateY(-3px) scale(1.02); box-shadow: 0 16px 34px rgba(29, 78, 216, 0.52); }
+      #tb-fab img { width: 38px; height: 38px; border-radius: 999px; object-fit: cover; border: 2px solid rgba(255,255,255,0.6); }
+      #tb-chat-panel {
+        position: fixed; right: 20px; bottom: 138px; z-index: 80;
+        width: min(410px, calc(100vw - 24px)); height: min(600px, calc(100vh - 106px));
+        display: none; flex-direction: column; overflow: hidden;
+        border-radius: 24px; background: #ffffff;
+        border: 1px solid rgba(203, 213, 225, 0.9);
+        box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+      }
+      #tb-chat-panel.tb-open { display: flex; animation: tbPop 0.2s ease-out; }
+      @keyframes tbPop { from { opacity: 0; transform: translateY(12px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+      #tb-messages { flex: 1; overflow-y: auto; padding: 14px; background: #f8fafc; display: flex; flex-direction: column; gap: 10px; }
+      .tb-msg { max-width: 88%; padding: 10px 13px; border-radius: 16px; font-size: 13px; line-height: 1.5; word-break: break-word; }
+      .tb-msg-bot { align-self: flex-start; background: #ffffff; color: #1e293b; border: 1px solid #e2e8f0; border-bottom-left-radius: 6px; box-shadow: 0 2px 6px rgba(15,23,42,0.04); }
+      .tb-msg-user { align-self: flex-end; background: linear-gradient(135deg, #2563eb, #4f46e5); color: #ffffff; border-bottom-right-radius: 6px; }
+      .tb-chip {
+        flex-shrink: 0; border-radius: 999px; border: 1px solid #bfdbfe; background: #eff6ff;
+        color: #1d4ed8; font-size: 11px; font-weight: 700; padding: 5px 10px; cursor: pointer; transition: all 0.15s;
+      }
+      .tb-chip:hover { background: #dbeafe; border-color: #60a5fa; }
+      .tb-action-btn {
+        display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; margin-right: 6px;
+        padding: 6px 11px; border-radius: 12px; font-size: 11.5px; font-weight: 800;
+        text-decoration: none; cursor: pointer; border: 1px solid #bfdbfe; background: #eff6ff; color: #1d4ed8; transition: all 0.15s;
+      }
+      .tb-action-btn:hover { background: #dbeafe; }
+      .tb-action-urgent { background: #dc2626 !important; color: #fff !important; border-color: #b91c1c !important; box-shadow: 0 4px 12px rgba(220,38,38,0.3); }
+      .tb-action-urgent:hover { background: #b91c1c !important; }
+      .tb-pii-note { margin-top: 6px; padding: 6px 9px; border-radius: 10px; background: #fef3c7; border: 1px solid #fcd34d; color: #92400e; font-size: 11px; font-weight: 700; }
+      .tb-tab-btn { flex: 1; padding: 8px 10px; font-size: 11.5px; font-weight: 800; text-align: center; border-bottom: 2px solid transparent; color: #64748b; transition: all 0.15s; cursor: pointer; }
+      .tb-tab-btn.tb-tab-active { color: #1d4ed8; border-bottom-color: #2563eb; background: #eff6ff; }
+      @media (max-width: 640px) {
+        #tb-fab { right: 12px; bottom: 14px; padding: 6px 12px 6px 6px; }
+        #tb-chat-panel { right: 12px; bottom: 72px; width: calc(100vw - 24px); height: min(540px, calc(100vh - 92px)); }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  function switchPanelTab(tab) {
+    activePanelTab = tab === 'consult' ? 'consult' : 'chat';
+    const chatWrap = document.getElementById('tb-view-chat');
+    const consultWrap = document.getElementById('tb-view-consult');
+    const btnChat = document.getElementById('tb-tab-chat');
+    const btnConsult = document.getElementById('tb-tab-consult');
+    if (chatWrap) chatWrap.classList.toggle('hidden', activePanelTab !== 'chat');
+    if (consultWrap) consultWrap.classList.toggle('hidden', activePanelTab !== 'consult');
+    if (btnChat) btnChat.classList.toggle('tb-tab-active', activePanelTab === 'chat');
+    if (btnConsult) btnConsult.classList.toggle('tb-tab-active', activePanelTab === 'consult');
+  }
+
+  function renderChips() {
+    const chipsWrap = document.getElementById('tb-chips');
+    if (!chipsWrap) return;
+    const { role } = getContext();
+    const list = role === 'teacher'
+      ? [
+          '📚 Tra cứu danh mục học liệu',
+          '📝 Gợi ý câu hỏi thảo luận 15 phút',
+          '🎯 Cách tạo phòng QR cho lớp',
+          '🆘 Quy trình hỗ trợ HS gặp sự cố mạng'
+        ]
+      : [
+          '📚 Tra cứu danh mục 5 vùng & 60 câu hỏi',
+          '🔍 Kiểm tra tin nhắn nghi lừa đảo',
+          '🔐 Cách đặt mật khẩu mạnh',
+          '🆘 Bị bắt nạt / đe dọa trên mạng',
+          '🛡️ Gửi góp ý / báo cáo ẩn danh'
+        ];
+    chipsWrap.innerHTML = list.map(q => `<button type="button" class="tb-chip" data-tb-q="${escHtml(q)}">${escHtml(q)}</button>`).join('');
+    chipsWrap.querySelectorAll('[data-tb-q]').forEach(btn => {
+      btn.addEventListener('click', () => sendMessage(btn.getAttribute('data-tb-q')));
+    });
+  }
+
+  function updateModeBadge() {
+    const badge = document.getElementById('tb-mode-badge');
+    if (!badge) return;
+    if (currentMode === 'ai') {
+      badge.textContent = '🤖 AI Hybrid';
+      badge.className = 'rounded-full bg-emerald-400/25 border border-emerald-300/40 px-2 py-0.5 text-[10px] font-extrabold text-emerald-100';
+    } else {
+      badge.textContent = '⚡ Trợ lý Offline';
+      badge.className = 'rounded-full bg-white/15 border border-white/25 px-2 py-0.5 text-[10px] font-extrabold text-blue-100';
+    }
+  }
+
+  function appendMessage(sender, text, extras, skipSave) {
+    const box = document.getElementById('tb-messages');
+    if (!box) return;
+    const div = document.createElement('div');
+    div.className = `tb-msg ${sender === 'user' ? 'tb-msg-user' : 'tb-msg-bot'}`;
+    let html = `<div>${formatReplyHtml(text)}</div>`;
+
+    if (extras && extras.piiWarning) {
+      html += `<div class="tb-pii-note">🔒 Nhắc nhỏ bảo mật: Bạn đừng nhập số điện thoại, email hay mật khẩu vào khung chat chung — nếu cần liên hệ tư vấn, hãy dùng tab <strong>📩 Đăng ký tư vấn</strong> có xác nhận đồng ý nhé!</div>`;
+    }
+
+    const actions = (extras && Array.isArray(extras.actions)) ? [...extras.actions] : [];
+    if (extras && extras.urgent111 && !actions.some(a => a.type === 'tel')) {
+      actions.unshift({ type: 'tel', label: '📞 Gọi Tổng đài 111 (Miễn phí 24/7)', href: 'tel:111', urgent: true });
+    }
+
+    if (actions.length > 0) {
+      html += '<div class="mt-1 flex flex-wrap">';
+      for (const act of actions) {
+        if (act.type === 'tel') {
+          html += `<a href="${escHtml(act.href || 'tel:111')}" class="tb-action-btn ${act.urgent ? 'tb-action-urgent' : ''}">${escHtml(act.label)}</a>`;
+        } else if (act.type === 'land') {
+          html += `<button type="button" class="tb-action-btn" data-tb-land="${escHtml(act.slug)}">${escHtml(act.label)}</button>`;
+        } else if (act.type === 'tab') {
+          html += `<button type="button" class="tb-action-btn" data-tb-tab="${escHtml(act.tab)}">${escHtml(act.label)}</button>`;
+        } else if (act.type === 'consult') {
+          html += `<button type="button" class="tb-action-btn" data-tb-consult="1">${escHtml(act.label)}</button>`;
+        }
+      }
+      html += '</div>';
+    }
+
+    div.innerHTML = html;
+    div.querySelectorAll('[data-tb-land]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const slug = btn.getAttribute('data-tb-land');
+        toggleChat(false);
+        if (typeof window.switchTab === 'function') window.switchTab('world');
+        if (typeof window.startLand === 'function') window.startLand(slug);
+      });
+    });
+    div.querySelectorAll('[data-tb-tab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tab = btn.getAttribute('data-tb-tab');
+        toggleChat(false);
+        if (typeof window.switchTab === 'function') window.switchTab(tab);
+      });
+    });
+    div.querySelectorAll('[data-tb-consult]').forEach(btn => {
+      btn.addEventListener('click', () => switchPanelTab('consult'));
+    });
+
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+
+    if (!skipSave) {
+      chatHistory.push({ sender, text, extras: extras || null, ts: Date.now() });
+      if (chatHistory.length > 60) chatHistory = chatHistory.slice(-60);
+      saveJSON(LS_HISTORY_KEY, chatHistory);
+    }
+  }
+
+  async function callHybridBackend(message, ctx) {
+    if (window.location.protocol !== 'http:' && window.location.protocol !== 'https:') return null;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 6500);
+    try {
+      const res = await fetch('/api/chatbot', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({
+          message,
+          role: ctx.role,
+          level: ctx.level,
+          history: chatHistory.slice(-6).map(h => ({ sender: h.sender, text: h.text }))
+        })
+      });
+      clearTimeout(timer);
+      const data = await res.json();
+      if (res.status === 429 && data && data.rateLimited) {
+        return { rateLimited: true, error: data.error };
+      }
+      if (res.ok && data && data.ok && data.reply) return data;
+      return null;
+    } catch (_) {
+      clearTimeout(timer);
+      return null;
+    }
+  }
+
+  async function sendMessage(rawText) {
+    const text = String(rawText || '').trim();
+    if (!text || isBusy) return;
+
+    const rl = checkClientRateLimit();
+    const warnEl = document.getElementById('tb-rate-warn');
+    if (rl.limited) {
+      if (warnEl) {
+        warnEl.textContent = `⏳ Chống spam: Bạn đã gửi tối đa ${RATE_MAX_MSGS} tin/phút. Vui lòng đợi ${rl.waitSec} giây rồi gửi tiếp nhé!`;
+        warnEl.classList.remove('hidden');
+      }
+      return;
+    }
+    if (warnEl) warnEl.classList.add('hidden');
+
+    isBusy = true;
+    const input = document.getElementById('tb-input');
+    if (input) input.value = '';
+
+    appendMessage('user', text);
+
+    const box = document.getElementById('tb-messages');
+    const typing = document.createElement('div');
+    typing.className = 'tb-msg tb-msg-bot text-slate-400 italic';
+    typing.textContent = 'Táo Bot 3D đang tra cứu & trả lời...';
+    if (box) { box.appendChild(typing); box.scrollTop = box.scrollHeight; }
+
+    const ctx = getContext();
+    const aiRes = await callHybridBackend(text, ctx);
+    if (typing.parentNode) typing.parentNode.removeChild(typing);
+
+    if (aiRes && aiRes.rateLimited) {
+      if (warnEl) {
+        warnEl.textContent = `⏳ ${aiRes.error}`;
+        warnEl.classList.remove('hidden');
+      }
+    } else if (aiRes && aiRes.reply) {
+      currentMode = 'ai';
+      updateModeBadge();
+      appendMessage('bot', aiRes.reply, { urgent111: aiRes.urgent111, piiWarning: aiRes.piiWarning });
+    } else {
+      currentMode = 'offline';
+      updateModeBadge();
+      const off = getOfflineReply(text, ctx);
+      appendMessage('bot', off.reply, { urgent111: off.urgent111, piiWarning: off.piiWarning, actions: off.actions });
+    }
+
+    isBusy = false;
+  }
+
+  function toggleChat(forceState) {
+    const panel = document.getElementById('tb-chat-panel');
+    const fab = document.getElementById('tb-fab');
+    if (!panel) return;
+    isOpen = typeof forceState === 'boolean' ? forceState : !isOpen;
+    if (isOpen) {
+      panel.classList.add('tb-open');
+      if (fab) fab.style.display = 'none';
+      renderChips();
+      updateModeBadge();
+      const input = document.getElementById('tb-input');
+      if (activePanelTab === 'chat' && input) setTimeout(() => input.focus(), 120);
+    } else {
+      panel.classList.remove('tb-open');
+      if (fab) fab.style.display = '';
+    }
+  }
+  window.openTaoBotChat = () => toggleChat(true);
+  window.toggleTaoBotChat = toggleChat;
+  window.mountTaoBotAdminPanel = mountAdminRequestsPanel;
+
+  function greetUser(skipSave) {
+    const { role } = getContext();
+    const msg = role === 'teacher'
+      ? 'Xin chào thầy/cô! Mình là **Táo Bot 3D**. Thầy/cô có thể tra cứu kho học liệu, xin gợi ý câu hỏi thảo luận 15 phút hoặc xem phản hồi an toàn mạng ngay trong Cổng Quản trị!'
+      : 'Chào bạn! Mình là **Táo Bot 3D** — trợ lý an toàn số của bạn. Bạn có thể tra cứu 5 vùng đất & 60 câu hỏi, dán tin nhắn nghi lừa đảo để kiểm tra, hoặc gửi góp ý/báo cáo ẩn danh (không cần nhập tên thật hay SĐT) nhé!';
+    appendMessage('bot', msg, null, skipSave);
+  }
+
+  function restoreChatHistory() {
+    const saved = loadJSON(LS_HISTORY_KEY, []);
+    const box = document.getElementById('tb-messages');
+    if (box) box.innerHTML = '';
+    if (Array.isArray(saved) && saved.length > 0) {
+      chatHistory = saved.slice(-60);
+      chatHistory.forEach(item => appendMessage(item.sender, item.text, item.extras, true));
+    } else {
+      chatHistory = [];
+      greetUser(true);
+    }
+  }
+
+  function mountTaoBot() {
+    injectStyles();
+    const mascotSrc = getMascotSrc();
+
+    const mascotCard = document.querySelector('.mascot-card');
+    if (mascotCard && !mascotCard.dataset.tbBound) {
+      mascotCard.dataset.tbBound = '1';
+      mascotCard.setAttribute('role', 'button');
+      mascotCard.setAttribute('tabindex', '0');
+      mascotCard.setAttribute('title', 'Nhấn để trò chuyện với Táo Bot 3D');
+      const p = mascotCard.querySelector('p');
+      if (p) p.textContent = 'Nhấn để hỏi Táo Bot về an toàn mạng 💬';
+      mascotCard.addEventListener('click', () => toggleChat(true));
+      mascotCard.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleChat(true); } });
+    }
+
+    if (!document.getElementById('tb-fab')) {
+      const fab = document.createElement('button');
+      fab.id = 'tb-fab';
+      fab.type = 'button';
+      fab.setAttribute('aria-label', 'Mở trợ lý Táo Bot 3D');
+      fab.innerHTML = `
+        <img src="${escHtml(mascotSrc)}" alt="Táo Bot 3D" />
+        <div class="text-left leading-tight">
+          <div class="text-xs font-black">Hỏi Táo Bot 3D</div>
+          <div class="text-[10px] text-blue-200 font-semibold">Trợ lý an toàn số</div>
+        </div>
+      `;
+      fab.addEventListener('click', () => toggleChat());
+      document.body.appendChild(fab);
+    }
+
+    if (!document.getElementById('tb-chat-panel')) {
+      const panel = document.createElement('div');
+      panel.id = 'tb-chat-panel';
+      panel.setAttribute('role', 'dialog');
+      panel.setAttribute('aria-label', 'Trợ lý Táo Bot 3D');
+      panel.innerHTML = `
+        <div class="flex items-center justify-between gap-2 bg-gradient-to-r from-[#0f172a] via-[#1d4ed8] to-[#4f46e5] px-4 py-3 text-white">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <img src="${escHtml(mascotSrc)}" alt="Táo Bot 3D" class="h-10 w-10 rounded-full object-cover ring-2 ring-white/50 shrink-0" />
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-sm font-black truncate">Táo Bot 3D</span>
+                <span id="tb-mode-badge" class="rounded-full bg-white/15 border border-white/25 px-2 py-0.5 text-[10px] font-extrabold text-blue-100">⚡ Trợ lý Offline</span>
+              </div>
+              <div class="text-[10.5px] text-blue-100/85 truncate">Lưu lịch sử cục bộ · Giới hạn chống spam</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" id="tb-clear-btn" title="Xóa lịch sử chat trên thiết bị" class="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 text-xs hover:bg-white/20 transition">🗑️</button>
+            <button type="button" id="tb-close-btn" title="Đóng" aria-label="Đóng Táo Bot" class="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 text-white hover:bg-white/25 transition"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+          </div>
+        </div>
+
+        <!-- Tabs: Chat vs Anonymous Feedback/Report -->
+        <div class="flex border-b border-slate-200 bg-white">
+          <button type="button" id="tb-tab-chat" class="tb-tab-btn tb-tab-active">💬 Hỏi đáp Táo Bot</button>
+          <button type="button" id="tb-tab-consult" class="tb-tab-btn">🛡️ Góp ý / Báo cáo ẩn danh</button>
+        </div>
+
+        <!-- View 1: Chat -->
+        <div id="tb-view-chat" class="flex flex-1 flex-col min-h-0">
+          <div id="tb-messages"></div>
+          <div id="tb-rate-warn" class="hidden border-t border-amber-200 bg-amber-50 px-3 py-1.5 text-[11px] font-bold text-amber-800"></div>
+          <div id="tb-chips" class="flex gap-1.5 overflow-x-auto border-t border-slate-100 bg-white px-3 py-2"></div>
+          <form id="tb-form" class="flex items-center gap-2 border-t border-slate-200 bg-white p-2.5">
+            <input id="tb-input" type="text" maxlength="500" autocomplete="off" placeholder="Hỏi Táo Bot hoặc dán tin nhắn nghi lừa đảo..." class="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-800 outline-none focus:border-blue-500 focus:bg-white" />
+            <button type="submit" class="rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-extrabold text-white hover:bg-blue-700 active:scale-95 transition">Gửi</button>
+          </form>
+        </div>
+
+        <!-- View 2: Anonymous Feedback & Violation Report (No PII collected) -->
+        <div id="tb-view-consult" class="hidden flex-1 overflow-y-auto bg-slate-50 p-4">
+          <form id="tb-consult-form" class="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+            <div>
+              <div class="text-sm font-black text-slate-900">🛡️ Gửi Góp ý / Báo cáo vi phạm (Ẩn danh)</div>
+              <p class="mt-0.5 text-[11px] text-slate-500">Không thu thập họ tên thật hay số điện thoại. Nội dung sẽ gửi thẳng về mục Phản hồi &amp; Nhật ký của Quản trị viên.</p>
+            </div>
+            <div>
+              <label for="tb-c-type" class="block text-[11px] font-extrabold text-slate-700 mb-1">Loại phản hồi *</label>
+              <select id="tb-c-type" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold outline-none focus:border-blue-500 focus:bg-white">
+                <option value="feedback">💬 Góp ý cải thiện trò chơi / tình huống</option>
+                <option value="violation">🚨 Báo cáo nội dung vi phạm / không phù hợp</option>
+                <option value="bug">🐞 Báo lỗi kỹ thuật trên website</option>
+              </select>
+            </div>
+            <div>
+              <label for="tb-c-target" class="block text-[11px] font-extrabold text-slate-700 mb-1">Chủ đề / Mục liên quan</label>
+              <input id="tb-c-target" type="text" maxlength="100" placeholder="VD: Vùng 2 Chợ Tin Giả, câu hỏi số 5..." class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium outline-none focus:border-blue-500 focus:bg-white" />
+            </div>
+            <div>
+              <label for="tb-c-content" class="block text-[11px] font-extrabold text-slate-700 mb-1">Nội dung góp ý / báo cáo *</label>
+              <textarea id="tb-c-content" rows="3" maxlength="1000" required placeholder="Mô tả chi tiết điều bạn muốn góp ý hoặc báo cáo (không ghi SĐT/tên thật)..." class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium outline-none focus:border-blue-500 focus:bg-white"></textarea>
+            </div>
+            <div class="rounded-xl border border-rose-100 bg-rose-50/70 p-2.5 text-[11px] font-semibold text-rose-800">
+              📞 Nếu em đang gặp nguy hiểm, bị bắt nạt hoặc đe dọa trên mạng, hãy nói ngay với bố mẹ/thầy cô hoặc gọi <a href="tel:111" class="underline font-black">Tổng đài 111 (Miễn phí 24/7)</a>.
+            </div>
+            <div id="tb-c-msg" class="hidden rounded-xl px-3 py-2 text-[11px] font-bold"></div>
+            <button type="submit" class="w-full rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 py-2.5 text-xs font-extrabold text-white shadow-sm hover:opacity-95 transition">📨 Gửi phản hồi ẩn danh</button>
+          </form>
+        </div>
+      `;
+      document.body.appendChild(panel);
+
+      panel.querySelector('#tb-close-btn').addEventListener('click', () => toggleChat(false));
+      panel.querySelector('#tb-tab-chat').addEventListener('click', () => switchPanelTab('chat'));
+      panel.querySelector('#tb-tab-consult').addEventListener('click', () => switchPanelTab('consult'));
+      panel.querySelector('#tb-clear-btn').addEventListener('click', () => {
+        chatHistory = [];
+        try { localStorage.removeItem(LS_HISTORY_KEY); } catch (_) {}
+        const box = document.getElementById('tb-messages');
+        if (box) box.innerHTML = '';
+        greetUser(true);
+      });
+      panel.querySelector('#tb-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const inp = document.getElementById('tb-input');
+        if (inp) sendMessage(inp.value);
+      });
+
+      panel.querySelector('#tb-consult-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const typeEl = panel.querySelector('#tb-c-type');
+        const targetEl = panel.querySelector('#tb-c-target');
+        const contentEl = panel.querySelector('#tb-c-content');
+        const msgEl = panel.querySelector('#tb-c-msg');
+
+        const type = typeEl ? typeEl.value : 'feedback';
+        const targetRef = targetEl ? targetEl.value.trim() : '';
+        const content = contentEl ? contentEl.value.trim() : '';
+
+        if (content.length < 5) {
+          msgEl.className = 'rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-bold text-rose-700';
+          msgEl.textContent = 'Vui lòng nhập nội dung ít nhất 5 ký tự nhé.';
+          msgEl.classList.remove('hidden');
+          return;
+        }
+        if (PII_RE.test(content)) {
+          msgEl.className = 'rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-bold text-amber-800';
+          msgEl.textContent = '⚠️ Nội dung đang chứa SĐT/Email/Mật khẩu. Hãy xóa thông tin cá nhân trước khi gửi để bảo vệ quyền riêng tư nhé!';
+          msgEl.classList.remove('hidden');
+          return;
+        }
+
+        const ctx = getContext();
+        try {
+          const resp = await fetch('/api/feedback', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              type,
+              sender_alias: ctx.nick || 'Học sinh ẩn danh',
+              target_ref: targetRef || 'Táo Bot 3D',
+              content
+            })
+          });
+          const data = await resp.json().catch(() => ({}));
+          if (!resp.ok) {
+            msgEl.className = 'rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-bold text-rose-700';
+            msgEl.textContent = data.error || 'Không thể gửi phản hồi lúc này.';
+            msgEl.classList.remove('hidden');
+            return;
+          }
+          msgEl.className = 'rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-[11px] font-bold text-emerald-800';
+          msgEl.textContent = '✅ Đã gửi phản hồi ẩn danh thành công tới Quản trị viên!';
+          msgEl.classList.remove('hidden');
+          if (targetEl) targetEl.value = '';
+          if (contentEl) contentEl.value = '';
+        } catch (_) {
+          msgEl.className = 'rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-bold text-rose-700';
+          msgEl.textContent = 'Không kết nối được tới máy chủ.';
+          msgEl.classList.remove('hidden');
+        }
+      });
+
+      restoreChatHistory();
+      renderChips();
+    }
+
+    mountAdminRequestsPanel();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', mountTaoBot);
+  } else {
+    mountTaoBot();
+  }
+})();

@@ -1,0 +1,202 @@
+/* Tỉnh Táo Online — Admin & Teacher Portal Styles (Light + Dark Mode) */
+:root {
+  --adm-navy: #0f172a;
+  --adm-blue: #1769e8;
+  --adm-purple: #7c3aed;
+  --adm-bg: #f1f5f9;
+  --adm-surface: #ffffff;
+  --adm-surface-soft: #f8fafc;
+  --adm-border: #e2e8f0;
+  --adm-text: #0f172a;
+  --adm-muted: #64748b;
+}
+
+body.adm-dark {
+  --adm-bg: #0b1120;
+  --adm-surface: #111c33;
+  --adm-surface-soft: #172542;
+  --adm-border: #243454;
+  --adm-text: #f1f5f9;
+  --adm-muted: #94a3b8;
+}
+
+* { box-sizing: border-box; }
+html.adm-locked,
+body.adm-locked {
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden !important;
+  overscroll-behavior: none;
+}
+body {
+  font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+  background: var(--adm-bg);
+  color: var(--adm-text);
+  margin: 0;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.adm-gradient {
+  background: linear-gradient(135deg, #123a83 0%, #1769e8 55%, #7c3aed 100%);
+}
+
+.adm-sidebar {
+  width: 276px;
+  background: linear-gradient(180deg, #0b1b3d 0%, #102552 60%, #172554 100%);
+  color: #e2e8f0;
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.25s ease;
+}
+
+.adm-main {
+  margin-left: 276px;
+  height: 100vh;
+  max-height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.adm-scroll-area {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@media (max-width: 1023px) {
+  .adm-sidebar { transform: translateX(-100%); }
+  .adm-sidebar.open { transform: translateX(0); }
+  .adm-main { margin-left: 0; }
+}
+
+.adm-topbar {
+  background: var(--adm-surface);
+  border-bottom: 1px solid var(--adm-border);
+}
+
+.adm-nav-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 13px;
+  border-radius: 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: rgba(226, 232, 240, 0.9);
+  transition: all 0.15s ease;
+  text-align: left;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.adm-nav-btn:hover {
+  background: rgba(255, 255, 255, 0.11);
+  color: #fff;
+}
+
+.adm-nav-btn.active {
+  background: #ffffff;
+  color: #123a83;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25);
+}
+
+.adm-card {
+  background: var(--adm-surface);
+  border: 1px solid var(--adm-border);
+  border-radius: 20px;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+}
+
+.adm-input {
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid var(--adm-border);
+  background: var(--adm-surface);
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--adm-text);
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.adm-input:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+.adm-btn-primary {
+  background: linear-gradient(135deg, #1769e8, #6366f1);
+  color: #fff;
+  font-weight: 800;
+  border-radius: 12px;
+  padding: 8px 15px;
+  font-size: 12.5px;
+  border: none;
+  cursor: pointer;
+  transition: opacity 0.15s ease, transform 0.1s ease;
+}
+.adm-btn-primary:hover { opacity: 0.93; }
+.adm-btn-primary:active { transform: scale(0.99); }
+
+.adm-btn-soft {
+  background: var(--adm-surface-soft);
+  color: var(--adm-text);
+  font-weight: 700;
+  border-radius: 12px;
+  padding: 8px 13px;
+  font-size: 12px;
+  border: 1px solid var(--adm-border);
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+.adm-btn-soft:hover { opacity: 0.85; }
+
+.adm-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.cert-box {
+  background: radial-gradient(circle at top, #fffbeb 0%, #ffffff 70%);
+  border: 6px double #d97706;
+  border-radius: 20px;
+  color: #0f172a;
+}
+
+/* Dark mode overrides for Tailwind utility text/bg classes inside content */
+body.adm-dark .text-slate-900,
+body.adm-dark .text-slate-800 { color: #f1f5f9 !important; }
+body.adm-dark .text-slate-700,
+body.adm-dark .text-slate-600 { color: #cbd5e1 !important; }
+body.adm-dark .text-slate-500,
+body.adm-dark .text-slate-400 { color: #94a3b8 !important; }
+body.adm-dark .bg-white { background-color: var(--adm-surface) !important; }
+body.adm-dark .bg-slate-50,
+body.adm-dark .bg-slate-50\/70,
+body.adm-dark .bg-slate-100 { background-color: var(--adm-surface-soft) !important; }
+body.adm-dark .border-slate-100,
+body.adm-dark .border-slate-200 { border-color: var(--adm-border) !important; }
+body.adm-dark .divide-slate-100 > * + * { border-color: var(--adm-border) !important; }
+body.adm-dark .cert-box,
+body.adm-dark .cert-box * { color: #0f172a !important; }
+body.adm-dark .cert-box { background: radial-gradient(circle at top, #fffbeb 0%, #ffffff 70%) !important; }
+
+@media print {
+  .no-print { display: none !important; }
+  .adm-main { margin-left: 0 !important; height: auto !important; max-height: none !important; overflow: visible !important; }
+  .adm-scroll-area { overflow: visible !important; }
+  body { background: #fff !important; color: #000 !important; }
+}

@@ -1,0 +1,1893 @@
+/* ==========================================================================
+   Tỉnh Táo Online — Trang Quản Trị & Giáo Viên Độc Lập (/admin)
+   3 Nhóm chức năng:
+   1. Quản trị nội dung: 5 Chủ đề & Tình huống · Cẩm nang & Tài liệu · Kiểm duyệt Cộng đồng · Thư viện & Giấy khen
+   2. Quản trị tài khoản: Tài khoản & Phân quyền · Lớp học & Hồ sơ cá nhân
+   3. Báo cáo & Liên hệ: Thống kê hệ thống (5 mức) · Phản hồi & Nhật ký (Audit Log)
+   ========================================================================== */
+(() => {
+  'use strict';
+
+  const TOKEN_KEY = 'dca_teacher_token';
+  const USER_KEY = 'dca_teacher_username';
+  const ROLE_KEY = 'dca_admin_user_role';
+  const THEME_KEY = 'dca_admin_dark_mode';
+
+  const TOPICS = [
+    { slug: 'password', short: 'V1', label: 'Mật khẩu & Bảo mật', land: 'Pháo Đài Mật Khẩu', icon: '🔐' },
+    { slug: 'scam', short: 'V2', label: 'Lừa đảo trực tuyến', land: 'Chợ Tin Giả', icon: '🕵️' },
+    { slug: 'privacy', short: 'V3', label: 'Bảo vệ dữ liệu cá nhân', land: 'Kho Lưu Trữ Cá Nhân', icon: '🛡️' },
+    { slug: 'netiquette', short: 'V4', label: 'Ứng xử trên mạng', land: 'Quảng Trường Giao Tiếp', icon: '💬' },
+    { slug: 'copyright', short: 'V5', label: 'Bản quyền số', land: 'Thư Viện Sáng Tạo', icon: '©️' }
+  ];
+
+  const LEVEL_MAP = { tieuhoc: 'Tiểu học', thcs: 'THCS', thpt: 'THPT', sinhvien: 'Sinh viên', ALL: 'Tất cả cấp' };
+  const MAT_TYPES = {
+    giaon: '📘 Kế hoạch bài dạy / Giáo án',
+    phieu: '📝 Phiếu học tập',
+    thaoluan: '💬 Câu hỏi thảo luận',
+    rubric: '✅ Tiêu chí đánh giá',
+    video: '🎬 Video bài giảng',
+    slide: '📊 Bài giảng / Slide',
+    khac: '📁 Tài liệu khác'
+  };
+
+  const QUICK_INDEX = [
+    { sec: 'questions', icon: '📝', label: '5 Chủ đề & Tình huống', keys: 'cau hoi tinh huong 5 chu de nhap xuat excel csv bieu hieu van dung khoa mo vung' },
+    { sec: 'handbook', icon: '📘', label: 'Cẩm nang 62 trang & Tài liệu', keys: 'cam nang 62 trang giao an 45 phut tai lieu lien he chan trang 111 footer' },
+    { sec: 'community', icon: '🛡️', label: 'Kiểm duyệt Cộng đồng & Từ khóa', keys: 'kiem duyet mang xa hoi goc sang tao bai dang duyet an bo loc tu khoa cam' },
+    { sec: 'library', icon: '🎨', label: 'Thư viện 3D & Giấy khen 5 mức', keys: 'thu vien anh 5 vung avatar 3d giay khen 5 muc xuat sac gioi kha trung binh kem' },
+    { sec: 'users', icon: '👥', label: 'Tài khoản & Phân quyền', keys: 'tai khoan giao vien admin google phan quyen duyet khoa hoc sinh an danh pii' },
+    { sec: 'classes', icon: '🏫', label: 'Lớp học QR, Đổi MK, Google & AI Gemini', keys: 'lop hoc phong qr ma hoc sinh ho so doi mat khau google_client_id oauth gemini api key chatbot ai' },
+    { sec: 'stats', icon: '📊', label: 'Thống kê hệ thống & Biểu đồ Chart.js', keys: 'thong ke luot choi ty le dung sai 5 muc xep loai bao cao ket qua hoc sinh csv bieu do chart png' },
+    { sec: 'feedback', icon: '📜', label: 'Phản hồi, Báo cáo & Audit Log', keys: 'phan hoi gop y bao cao vi pham nhat ky audit log thao tac quan tri' }
+  ];
+
+  const SECTION_META = {
+    questions: ['5 Chủ đề & Tình huống', 'Quản lý câu hỏi theo 3 cấp học · 3 mức (Biết / Hiểu / Vận dụng), nhập/xuất CSV và khóa/mở vùng'],
+    handbook: ['Cẩm nang & Tài liệu', 'Cập nhật Cẩm nang 62 trang, giáo án mẫu, kho tài liệu học tập và thông tin liên hệ chân trang (Tổng đài 111)'],
+    community: ['Kiểm duyệt Cộng đồng', 'Duyệt / ẩn bài đăng Mạng xã hội giả lập, sản phẩm Góc Sáng tạo và bộ lọc từ khóa cấm'],
+    library: ['Thư viện & Giấy khen 5 mức', 'Quản lý ảnh 5 vùng đất 3D, avatar 3D và mẫu Giấy khen 5 mức (Xuất sắc → Kém)'],
+    users: ['Tài khoản & Phân quyền', 'Duyệt / khóa tài khoản Giáo viên (thường & Google) và phân quyền Admin / Giáo viên / Học sinh ẩn danh'],
+    classes: ['Lớp học & Hồ sơ cá nhân', 'Giám sát phòng lớp QR, sinh mã học sinh ẩn danh, đổi mật khẩu Admin & cấu hình GOOGLE_CLIENT_ID'],
+    stats: ['Thống kê hệ thống', 'Lượt chơi, tỷ lệ đúng/sai theo 5 chủ đề, 5 mức xếp loại toàn hệ thống & kết quả từng học sinh'],
+    feedback: ['Phản hồi & Nhật ký (Audit Log)', 'Xử lý báo cáo vi phạm, góp ý từ người dùng và theo dõi nhật ký thao tác quản trị']
+  };
+
+  const state = {
+    user: null,
+    section: 'stats',
+    topics: [],
+    questions: [],
+    students: [],
+    analytics: null,
+    classes: [],
+    exams: [],
+    assignments: [],
+    topicControls: {},
+    unlockMode: 'free',
+    materials: [],
+    users: [],
+    settings: {},
+    communityPosts: [],
+    feedbackList: [],
+    auditLogs: [],
+    notifications: { total_unread: 0, items: [] },
+    // Filters
+    statLevel: 'ALL',
+    statClass: 'ALL',
+    resSearch: '',
+    qTopic: 'ALL',
+    qLevel: 'ALL',
+    qDiff: 'ALL',
+    qSearch: '',
+    comSource: 'ALL',
+    comStatus: 'ALL',
+    fbType: 'ALL',
+    fbStatus: 'ALL',
+    auditSearch: '',
+    certPreviewIdx: 0,
+    importPreview: []
+  };
+
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+  const esc = (s) => String(s ?? '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+  function getToken() {
+    try { return sessionStorage.getItem(TOKEN_KEY) || ''; } catch (_) { return ''; }
+  }
+  function setSession(token, teacher) {
+    try {
+      sessionStorage.setItem(TOKEN_KEY, token);
+      sessionStorage.setItem(USER_KEY, teacher.username || '');
+      sessionStorage.setItem(ROLE_KEY, teacher.role || 'teacher');
+    } catch (_) {}
+  }
+  function clearSession() {
+    try {
+      sessionStorage.removeItem(TOKEN_KEY);
+      sessionStorage.removeItem(USER_KEY);
+      sessionStorage.removeItem(ROLE_KEY);
+      sessionStorage.removeItem('dca_active_role');
+      sessionStorage.removeItem('dca_teacher_demo');
+    } catch (_) {}
+  }
+
+  let toastTimer = null;
+  function toast(msg, type = 'ok') {
+    const el = $('#adm-toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.className = `fixed bottom-5 right-5 z-[300] max-w-sm rounded-2xl px-4 py-3 text-xs font-extrabold text-white shadow-2xl ${type === 'error' ? 'bg-rose-600' : 'bg-emerald-600'}`;
+    el.classList.remove('hidden');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+  }
+
+  async function api(path, opts = {}) {
+    const headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {});
+    const token = getToken();
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const resp = await fetch(path, Object.assign({}, opts, { headers }));
+    let data = null;
+    try { data = await resp.json(); } catch (_) {}
+    if (resp.status === 401 && path !== '/api/teacher/login') {
+      clearSession();
+      showLoginScreen('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+    }
+    return { ok: resp.ok, status: resp.status, data };
+  }
+
+  function isAdmin() {
+    return state.user && state.user.role === 'admin';
+  }
+  function topicMeta(slug) {
+    return TOPICS.find(t => t.slug === slug) || { slug, short: '', label: slug, land: slug, icon: '📌' };
+  }
+  function parseJsonSafe(raw, fallback) {
+    try { return typeof raw === 'string' ? JSON.parse(raw) : (raw || fallback); } catch (_) { return fallback; }
+  }
+
+  function closeModal() {
+    const root = $('#adm-modal-root');
+    if (root) root.innerHTML = '';
+  }
+
+  function openModal(title, bodyHtml, maxWidth = 'max-w-2xl') {
+    const root = $('#adm-modal-root');
+    if (!root) return null;
+    root.innerHTML = `
+      <div id="adm-modal-overlay" class="fixed inset-0 z-[200] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs">
+        <div class="w-full ${maxWidth} max-h-[90vh] flex flex-col rounded-3xl bg-white shadow-2xl overflow-hidden border border-slate-200">
+          <div class="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+            <h3 class="text-base font-black text-slate-900">${esc(title)}</h3>
+            <button type="button" id="adm-modal-close" class="adm-btn-soft !rounded-full !py-1 !px-3 text-xs">✕ Đóng</button>
+          </div>
+          <div class="p-5 overflow-y-auto flex-1">${bodyHtml}</div>
+        </div>
+      </div>`;
+    $('#adm-modal-close')?.addEventListener('click', closeModal);
+    $('#adm-modal-overlay')?.addEventListener('click', (e) => { if (e.target.id === 'adm-modal-overlay') closeModal(); });
+    return $('#adm-modal-overlay');
+  }
+
+  // ---------- DARK MODE ----------
+  function applyTheme(dark) {
+    document.body.classList.toggle('adm-dark', dark);
+    const btn = $('#adm-theme-toggle');
+    if (btn) btn.textContent = dark ? '☀️' : '🌙';
+    try { localStorage.setItem(THEME_KEY, dark ? '1' : '0'); } catch (_) {}
+  }
+
+  // ---------- NOTIFICATIONS ----------
+  function renderNotificationBell() {
+    const badge = $('#adm-notif-badge');
+    const dd = $('#adm-notif-dropdown');
+    const n = state.notifications || { total_unread: 0, items: [] };
+    if (badge) {
+      if (n.total_unread > 0) {
+        badge.textContent = n.total_unread > 99 ? '99+' : String(n.total_unread);
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+    if (!dd) return;
+    dd.innerHTML = `
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+        <span class="text-xs font-black text-slate-900">🔔 Thông báo quản trị</span>
+        <span class="adm-badge bg-indigo-50 text-indigo-700">${n.total_unread} chờ xử lý</span>
+      </div>
+      <div class="grid grid-cols-3 gap-1.5 text-center text-[10px] font-bold">
+        <button type="button" data-n-jump="community" class="rounded-xl bg-amber-50 text-amber-800 p-1.5">Bài chờ: ${n.pending_posts || 0}</button>
+        <button type="button" data-n-jump="feedback" class="rounded-xl bg-rose-50 text-rose-700 p-1.5">Phản hồi: ${n.new_feedback || 0}</button>
+        <button type="button" data-n-jump="users" class="rounded-xl bg-blue-50 text-blue-700 p-1.5">GV chờ: ${n.pending_teachers || 0}</button>
+      </div>
+      <div class="divide-y divide-slate-100 text-xs">
+        ${(n.items || []).length ? n.items.map(it => `
+          <button type="button" data-n-jump="${esc(it.sec)}" class="w-full py-2 text-left hover:opacity-80">
+            <div class="font-bold text-slate-900 line-clamp-1">${esc(it.title)}</div>
+            <div class="text-[11px] text-slate-500 truncate">${esc(it.sub)}</div>
+          </button>`).join('') : '<div class="py-4 text-center text-xs text-slate-400">Không có thông báo mới 🎉</div>'}
+      </div>`;
+    $$('[data-n-jump]', dd).forEach(btn => {
+      btn.addEventListener('click', () => {
+        dd.classList.add('hidden');
+        switchSection(btn.dataset.nJump);
+      });
+    });
+  }
+
+  // ---------- AUTH & DATA LOADING ----------
+  function showLoginScreen(errMsg = '') {
+    document.documentElement.classList.remove('adm-locked');
+    document.body.classList.remove('adm-locked');
+    $('#adm-app-shell')?.classList.add('hidden');
+    $('#adm-login-screen')?.classList.remove('hidden');
+    const errEl = $('#adm-login-error');
+    if (errEl) {
+      if (errMsg) { errEl.textContent = errMsg; errEl.classList.remove('hidden'); }
+      else errEl.classList.add('hidden');
+    }
+  }
+
+  async function enterApp(teacher) {
+    state.user = teacher;
+    document.documentElement.classList.add('adm-locked');
+    document.body.classList.add('adm-locked');
+    $('#adm-login-screen')?.classList.add('hidden');
+    $('#adm-app-shell')?.classList.remove('hidden');
+
+    $('#adm-user-name').textContent = teacher.full_name || teacher.username;
+    $('#adm-user-handle').textContent = `@${teacher.username} · ${isAdmin() ? 'Admin' : 'Giáo viên'}`;
+    const badge = $('#adm-role-badge');
+    if (badge) {
+      badge.textContent = isAdmin() ? `👑 @${teacher.username}` : `👩‍🏫 @${teacher.username}`;
+    }
+    const navUsers = $('#nav-btn-users');
+    if (navUsers) navUsers.classList.toggle('hidden', !isAdmin());
+
+    await loadAllData();
+    renderSection();
+  }
+
+  async function loadAllData() {
+    const reqs = [
+      api('/api/topics'),
+      api('/api/questions'),
+      api('/api/teacher/results'),
+      api(`/api/teacher/analytics?school_level=${encodeURIComponent(state.statLevel)}&class_name=${encodeURIComponent(state.statClass)}`),
+      api('/api/classes'),
+      api('/api/topic-controls'),
+      api('/api/materials?all=1'),
+      api('/api/settings'),
+      api('/api/community/posts?all=1'),
+      api('/api/admin/feedback'),
+      api('/api/teacher/audit-logs'),
+      api('/api/admin/notifications')
+    ];
+    if (isAdmin()) reqs.push(api('/api/admin/users'));
+
+    const res = await Promise.allSettled(reqs);
+    const val = (i) => (res[i] && res[i].status === 'fulfilled' && res[i].value.ok) ? res[i].value.data : null;
+
+    if (Array.isArray(val(0))) state.topics = val(0);
+    if (Array.isArray(val(1))) state.questions = val(1);
+    if (Array.isArray(val(2))) state.students = val(2);
+    if (val(3)) state.analytics = val(3);
+    if (Array.isArray(val(4))) state.classes = val(4);
+    if (val(5)) { state.topicControls = val(5).controls || {}; state.unlockMode = val(5).unlock_mode || 'free'; }
+    if (Array.isArray(val(6))) state.materials = val(6);
+    if (val(7)) state.settings = val(7);
+    if (Array.isArray(val(8))) state.communityPosts = val(8);
+    if (Array.isArray(val(9))) state.feedbackList = val(9);
+    if (Array.isArray(val(10))) state.auditLogs = val(10);
+    if (val(11)) state.notifications = val(11);
+    if (isAdmin() && Array.isArray(val(12))) state.users = val(12);
+
+    renderNotificationBell();
+  }
+
+  async function refreshAnalyticsOnly() {
+    const r = await api(`/api/teacher/analytics?school_level=${encodeURIComponent(state.statLevel)}&class_name=${encodeURIComponent(state.statClass)}`);
+    if (r.ok && r.data) state.analytics = r.data;
+  }
+
+  function switchSection(sec) {
+    if (sec === 'users' && !isAdmin()) {
+      toast('Chức năng quản trị tài khoản chỉ dành cho Admin.', 'error');
+      return;
+    }
+    state.section = sec;
+    $$('#adm-nav .adm-nav-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.sec === sec));
+    const [title, sub] = SECTION_META[sec] || ['Quản trị', ''];
+    $('#adm-page-title').textContent = title;
+    $('#adm-page-sub').textContent = sub;
+    $('#adm-sidebar')?.classList.remove('open');
+    $('#adm-backdrop')?.classList.add('hidden');
+    renderSection();
+    const scroller = $('#adm-scroll-wrap');
+    if (scroller) scroller.scrollTop = 0;
+    try { window.scrollTo(0, 0); } catch (_) {}
+  }
+
+  function getUniqueClasses() {
+    const set = new Set();
+    state.classes.forEach(c => c.class_name && set.add(String(c.class_name).toUpperCase()));
+    state.students.forEach(s => s.class_name && set.add(String(s.class_name).toUpperCase()));
+    return [...set].sort();
+  }
+
+  // =========================================================================
+  // 1A. 5 CHỦ ĐỀ & TÌNH HUỐNG (NHẬP / XUẤT + KHÓA/MỞ CHỦ ĐỀ)
+  // =========================================================================
+  function getFilteredQuestions() {
+    const q = state.qSearch.trim().toLowerCase();
+    return state.questions.filter(item => {
+      if (state.qTopic !== 'ALL' && item.topic_slug !== state.qTopic) return false;
+      if (state.qLevel !== 'ALL' && item.school_level !== state.qLevel) return false;
+      if (state.qDiff !== 'ALL' && item.difficulty !== state.qDiff) return false;
+      if (q && !String(item.question_text || '').toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }
+
+  function exportQuestionsCsv() {
+    const list = getFilteredQuestions();
+    if (!list.length) return toast('Không có câu hỏi để xuất.', 'error');
+    const letters = ['A', 'B', 'C', 'D'];
+    const csvEsc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const header = ['ID', 'Chủ đề', 'Cấp học', 'Mức độ', 'Câu hỏi', 'A', 'B', 'C', 'D', 'Đáp án', 'Giải thích', 'Gợi ý'];
+    const lines = [header.map(csvEsc).join(',')];
+    list.forEach(q => {
+      lines.push([
+        q.id, topicMeta(q.topic_slug).label, LEVEL_MAP[q.school_level] || q.school_level, q.difficulty,
+        q.question_text, q.option_a, q.option_b, q.option_c, q.option_d || '',
+        letters[Number(q.correct_index) || 0], q.explanation, q.hint || ''
+      ].map(csvEsc).join(','));
+    });
+    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `bo-cau-hoi-cong-dan-so-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    toast(`Đã xuất ${list.length} tình huống ra file CSV!`);
+  }
+
+  function renderQuestionsSection() {
+    const list = getFilteredQuestions();
+    const letters = ['A', 'B', 'C', 'D'];
+    return `
+      <!-- 5 Chủ đề & Điều khiển khóa/mở -->
+      <div class="adm-card p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-black text-slate-900">🗺️ 5 Chủ đề cốt lõi &amp; Điều khiển Bản đồ</h3>
+            <p class="text-xs text-slate-500">Chỉnh sửa mô tả, bật/tắt khóa vùng và chế độ Mở tuần tự đồng bộ trực tiếp sang Học sinh.</p>
+          </div>
+          <div class="inline-flex rounded-xl bg-slate-100 p-1 text-xs font-extrabold">
+            <button type="button" data-umode="free" class="rounded-lg px-3 py-1 transition ${state.unlockMode === 'free' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600'}">🔓 Mở tự do</button>
+            <button type="button" data-umode="sequential" class="rounded-lg px-3 py-1 transition ${state.unlockMode === 'sequential' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600'}">🪜 Mở tuần tự</button>
+          </div>
+        </div>
+        <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
+          ${(state.topics.length ? state.topics : TOPICS).map(t => {
+            const cnt = state.questions.filter(q => q.topic_slug === t.slug).length;
+            const cfg = state.topicControls[t.slug] || { locked: false, deadline: '' };
+            return `
+              <div class="rounded-2xl border p-3.5 flex flex-col justify-between gap-2.5 ${cfg.locked ? 'border-rose-300 bg-rose-50/40' : 'border-slate-200 bg-slate-50/70'}">
+                <div>
+                  <div class="flex items-center justify-between text-xs font-black text-slate-900">
+                    <span>${esc(t.icon || '📌')} ${esc(t.land_name || t.land)}</span>
+                    <span class="adm-badge bg-indigo-100 text-indigo-800">${cnt} câu</span>
+                  </div>
+                  <div class="mt-1 text-[11px] font-semibold text-slate-500">${esc(t.title || t.label)}</div>
+                </div>
+                <div class="space-y-1.5">
+                  <input type="date" data-tc-date="${esc(t.slug)}" value="${esc(cfg.deadline || '')}" title="Hạn hoàn thành" class="adm-input !py-1 !text-[11px]" />
+                  <div class="flex items-center justify-between gap-1">
+                    <button type="button" data-tc-toggle="${esc(t.slug)}" class="rounded-lg px-2.5 py-1 text-[11px] font-extrabold text-white ${cfg.locked ? 'bg-emerald-600' : 'bg-rose-600'}">${cfg.locked ? '🔓 Mở' : '🔒 Khóa'}</button>
+                    <button type="button" data-edit-topic="${esc(t.slug)}" class="text-[11px] font-extrabold text-blue-600 hover:underline">✏️ Sửa</button>
+                  </div>
+                </div>
+              </div>`;
+          }).join('')}
+        </div>
+      </div>
+
+      <!-- Thanh lọc & Nhập/Xuất -->
+      <div class="adm-card p-4 flex flex-wrap items-center gap-2">
+        <input id="q-search" type="search" value="${esc(state.qSearch)}" placeholder="🔍 Tìm nội dung tình huống..." class="adm-input !w-52" />
+        <select id="q-topic" class="adm-input !w-auto">
+          <option value="ALL">Tất cả 5 chủ đề</option>
+          ${TOPICS.map(t => `<option value="${t.slug}" ${state.qTopic === t.slug ? 'selected' : ''}>${t.icon} ${esc(t.label)}</option>`).join('')}
+        </select>
+        <select id="q-level" class="adm-input !w-auto">
+          <option value="ALL">3 cấp học</option>
+          <option value="tieuhoc" ${state.qLevel === 'tieuhoc' ? 'selected' : ''}>Tiểu học</option>
+          <option value="thcs" ${state.qLevel === 'thcs' ? 'selected' : ''}>THCS</option>
+          <option value="thpt" ${state.qLevel === 'thpt' ? 'selected' : ''}>THPT</option>
+        </select>
+        <select id="q-diff" class="adm-input !w-auto">
+          <option value="ALL">3 mức độ</option>
+          <option value="Biết" ${state.qDiff === 'Biết' ? 'selected' : ''}>Biết</option>
+          <option value="Hiểu" ${state.qDiff === 'Hiểu' ? 'selected' : ''}>Hiểu</option>
+          <option value="Vận dụng" ${state.qDiff === 'Vận dụng' ? 'selected' : ''}>Vận dụng</option>
+        </select>
+        <div class="ml-auto flex flex-wrap gap-2">
+          <button type="button" id="btn-export-q" class="adm-btn-soft">📤 Xuất CSV (${list.length})</button>
+          <button type="button" id="btn-import-q" class="adm-btn-soft">📥 Nhập Excel/CSV</button>
+          <button type="button" id="btn-add-q" class="adm-btn-primary">+ Thêm tình huống</button>
+        </div>
+      </div>
+
+      <!-- Danh sách tình huống -->
+      <div class="space-y-3">
+        ${list.length ? list.map(q => {
+          const opts = [q.option_a, q.option_b, q.option_c, q.option_d].filter(Boolean);
+          return `
+            <div class="adm-card p-4 space-y-2.5">
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="adm-badge bg-slate-100 text-slate-700">#${q.id}</span>
+                  <span class="adm-badge bg-indigo-50 text-indigo-700">${topicMeta(q.topic_slug).icon} ${esc(topicMeta(q.topic_slug).label)}</span>
+                  <span class="adm-badge bg-blue-50 text-blue-700">${esc(LEVEL_MAP[q.school_level] || q.school_level)}</span>
+                  <span class="adm-badge bg-amber-50 text-amber-800">${esc(q.difficulty)}</span>
+                </div>
+                <div class="flex gap-1.5 shrink-0">
+                  <button type="button" data-q-edit="${q.id}" class="adm-btn-soft !py-1 !px-2.5 text-[11px]">✏️ Sửa</button>
+                  <button type="button" data-q-del="${q.id}" class="rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 px-2.5 py-1 text-[11px] font-bold text-rose-700">🗑️ Xóa</button>
+                </div>
+              </div>
+              <p class="text-sm font-extrabold text-slate-900">${esc(q.question_text)}</p>
+              <div class="grid gap-1.5 sm:grid-cols-2 text-xs">
+                ${opts.map((txt, idx) => `
+                  <div class="rounded-xl px-3 py-2 border ${idx === Number(q.correct_index) ? 'border-emerald-300 bg-emerald-50 font-bold text-emerald-900' : 'border-slate-200 bg-slate-50/70 text-slate-700'}">
+                    <strong>${letters[idx]}.</strong> ${esc(txt)} ${idx === Number(q.correct_index) ? '✅' : ''}
+                  </div>`).join('')}
+              </div>
+              <div class="rounded-xl bg-blue-50/60 border border-blue-100 px-3 py-2 text-[11.5px] text-slate-700">
+                <strong>💡 Giải thích:</strong> ${esc(q.explanation)}
+                ${q.hint ? `<div class="mt-0.5 text-slate-500"><strong>Gợi ý:</strong> ${esc(q.hint)}</div>` : ''}
+              </div>
+            </div>`;
+        }).join('') : `<div class="adm-card p-8 text-center text-xs text-slate-400">Không tìm thấy câu hỏi phù hợp.</div>`}
+      </div>`;
+  }
+
+  // =========================================================================
+  // 1B. CẨM NANG 62 TRANG, GIÁO ÁN & THÔNG TIN LIÊN HỆ CHÂN TRANG
+  // =========================================================================
+  function renderHandbookSection() {
+    const s = state.settings || {};
+    return `
+      <div class="grid gap-5 lg:grid-cols-12">
+        <!-- Cẩm nang 62 trang & Giáo án mẫu -->
+        <div class="adm-card p-5 lg:col-span-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-black text-slate-900">📘 Cẩm nang 62 trang &amp; Giáo án mẫu 45 phút</h3>
+            <a href="/docs/HUONG-DAN-DAY-HOC.md" download class="adm-btn-soft !py-1 !px-2.5 text-[11px]">📥 Tải giáo án (.md)</a>
+          </div>
+          <form id="hb-config-form" class="space-y-3 text-xs">
+            <div>
+              <label class="font-bold block mb-1">Đường dẫn tệp Cẩm nang 62 trang (PDF)</label>
+              <input id="hb-url" class="adm-input" value="${esc(s.handbook_url || 'docs/Cam-nang-Cong-dan-so-62-trang-Chi-tiet.pdf')}" />
+            </div>
+            <div>
+              <label class="font-bold block mb-1">Ghi chú phiên bản Cẩm nang</label>
+              <input id="hb-note" class="adm-input" value="${esc(s.handbook_note || '')}" />
+            </div>
+            <div>
+              <label class="font-bold block mb-1">Đường dẫn Giáo án mẫu 45 phút</label>
+              <input id="hb-lesson" class="adm-input" value="${esc(s.lesson_plan_url || 'docs/HUONG-DAN-DAY-HOC.md')}" />
+            </div>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button type="submit" class="adm-btn-primary">💾 Lưu cập nhật Cẩm nang</button>
+              <a href="/${esc((s.handbook_url || 'docs/Cam-nang-Cong-dan-so-62-trang-Chi-tiet.pdf').replace(/^\/+/, ''))}" target="_blank" class="adm-btn-soft">👁️ Mở xem PDF 62 trang</a>
+            </div>
+          </form>
+        </div>
+
+        <!-- Thông tin liên hệ chân trang (Tổng đài 111) -->
+        <div class="adm-card p-5 lg:col-span-6 space-y-4">
+          <div>
+            <h3 class="text-sm font-black text-slate-900">📞 Thông tin Liên hệ Chân trang &amp; Tổng đài 111</h3>
+            <p class="text-xs text-slate-500">Hiển thị đồng bộ ở chân trang của Trang Người dùng (/).</p>
+          </div>
+          <form id="footer-config-form" class="space-y-3 text-xs">
+            <div class="grid gap-3 sm:grid-cols-2">
+              <div><label class="font-bold block mb-1">Tác giả Đồ án 2</label><input id="fc-author" class="adm-input" value="${esc(s.site_author || 'Nguyễn Thị Phương Thảo')}" /></div>
+              <div><label class="font-bold block mb-1">Email liên hệ</label><input id="fc-email" class="adm-input" value="${esc(s.site_email || 'ntphuontthao@gmail.com')}" /></div>
+              <div><label class="font-bold block mb-1">Số điện thoại liên hệ</label><input id="fc-phone" class="adm-input" value="${esc(s.site_phone || '081261****')}" /></div>
+              <div><label class="font-bold block mb-1">Đường dây nóng khẩn cấp</label><input id="fc-hotline" class="adm-input" value="${esc(s.site_hotline || 'Tổng đài 111')}" /></div>
+            </div>
+            <div><label class="font-bold block mb-1">Đơn vị / Ghi chú chân trang</label><input id="fc-org" class="adm-input" value="${esc(s.site_org || 'Đồ án 2 · Nền tảng Giáo dục Công dân số')}" /></div>
+            <button type="submit" class="adm-btn-primary">💾 Lưu thông tin chân trang</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Kho Tài liệu dạy học -->
+      <div class="adm-card p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-black text-slate-900">📚 Kho Tài liệu học tập &amp; Giảng dạy (${state.materials.length})</h3>
+            <p class="text-xs text-slate-500">Tài liệu công khai sẽ tự động hiển thị ở mục Tài liệu học tập trên Trang Học sinh.</p>
+          </div>
+          <button type="button" id="btn-new-mat" class="adm-btn-primary">+ Thêm tài liệu / Video / Slide</button>
+        </div>
+        <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          ${state.materials.map(m => `
+            <div class="rounded-2xl border border-slate-200 p-4 flex flex-col justify-between gap-3">
+              <div class="space-y-1.5">
+                <div class="flex flex-wrap gap-1.5">
+                  <span class="adm-badge bg-indigo-50 text-indigo-700">${esc(MAT_TYPES[m.type] || m.type)}</span>
+                  <span class="adm-badge bg-slate-100 text-slate-700">${esc(LEVEL_MAP[m.school_level] || m.school_level)}</span>
+                </div>
+                <div class="text-sm font-extrabold text-slate-900">${esc(m.title)}</div>
+                <p class="text-xs text-slate-500">${esc(m.description || '')}</p>
+              </div>
+              <div class="flex items-center justify-between border-t border-slate-100 pt-2">
+                <a href="${esc(m.url.startsWith('http') ? m.url : '/' + m.url.replace(/^\/+/, ''))}" target="_blank" class="text-xs font-extrabold text-blue-600 hover:underline">↗ Mở tài liệu</a>
+                <button type="button" data-del-mat="${m.id}" class="rounded-lg bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-700">Xóa</button>
+              </div>
+            </div>`).join('')}
+        </div>
+      </div>`;
+  }
+
+  // =========================================================================
+  // 1C. KIỂM DUYỆT CỘNG ĐỒNG & BỘ LỌC TỪ KHÓA
+  // =========================================================================
+  function renderCommunitySection() {
+    const filtered = state.communityPosts.filter(p => {
+      if (state.comSource !== 'ALL' && p.source !== state.comSource) return false;
+      if (state.comStatus !== 'ALL' && p.status !== state.comStatus) return false;
+      return true;
+    });
+    const kwList = String(state.settings.banned_keywords || '').split(',').map(x => x.trim()).filter(Boolean);
+
+    return `
+      <!-- Bộ lọc từ khóa cấm -->
+      <div class="adm-card p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-black text-slate-900">🚫 Bộ lọc Từ khóa Cấm / Nhạy cảm</h3>
+            <p class="text-xs text-slate-500">Các bài đăng Mạng xã hội giả lập hoặc Góc Sáng tạo chứa từ khóa này sẽ tự động gắn cờ cảnh báo để Admin duyệt.</p>
+          </div>
+          <span class="adm-badge bg-rose-50 text-rose-700">${kwList.length} từ khóa đang chặn</span>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          ${kwList.map(kw => `<span class="adm-badge bg-rose-100 text-rose-800">⚠️ ${esc(kw)}</span>`).join('')}
+        </div>
+        <form id="kw-form" class="flex flex-wrap gap-2">
+          <input id="kw-input" class="adm-input flex-1 min-w-[240px]" value="${esc(state.settings.banned_keywords || '')}" placeholder="Nhập các từ khóa phân cách bằng dấu phẩy (VD: hack nick, lừa đảo...)" />
+          <button type="submit" class="adm-btn-primary">💾 Lưu bộ lọc từ khóa</button>
+        </form>
+      </div>
+
+      <!-- Lọc & Kiểm duyệt bài đăng -->
+      <div class="adm-card p-4 flex flex-wrap items-center gap-2">
+        <select id="com-source" class="adm-input !w-auto">
+          <option value="ALL">Tất cả nguồn</option>
+          <option value="social" ${state.comSource === 'social' ? 'selected' : ''}>🌐 Mạng xã hội giả lập</option>
+          <option value="studio" ${state.comSource === 'studio' ? 'selected' : ''}>🎨 Góc Sáng tạo</option>
+        </select>
+        <select id="com-status" class="adm-input !w-auto">
+          <option value="ALL">Tất cả trạng thái</option>
+          <option value="pending" ${state.comStatus === 'pending' ? 'selected' : ''}>⏳ Chờ duyệt</option>
+          <option value="approved" ${state.comStatus === 'approved' ? 'selected' : ''}>✅ Đã duyệt</option>
+          <option value="hidden" ${state.comStatus === 'hidden' ? 'selected' : ''}>🙈 Đã ẩn</option>
+        </select>
+        <span class="ml-auto text-xs font-bold text-slate-500">Hiển thị ${filtered.length} / ${state.communityPosts.length} bài</span>
+      </div>
+
+      <div class="space-y-3">
+        ${filtered.length ? filtered.map(p => {
+          const stCls = p.status === 'approved' ? 'bg-emerald-100 text-emerald-800'
+            : p.status === 'hidden' ? 'bg-slate-200 text-slate-700' : 'bg-amber-100 text-amber-800';
+          const stLbl = p.status === 'approved' ? '✅ Đã duyệt' : p.status === 'hidden' ? '🙈 Đã ẩn' : '⏳ Chờ duyệt';
+          return `
+            <div class="adm-card p-4 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="adm-badge ${p.source === 'studio' ? 'bg-purple-100 text-purple-800' : 'bg-blue-100 text-blue-800'}">${p.source === 'studio' ? '🎨 Góc Sáng tạo' : '🌐 Mạng xã hội'}</span>
+                  <span class="adm-badge ${stCls}">${stLbl}</span>
+                  <span class="adm-badge bg-slate-100 text-slate-700">👤 ${esc(p.author_alias)}${p.class_name ? ` · Lớp ${esc(p.class_name)}` : ''}</span>
+                  ${p.flagged_keywords ? `<span class="adm-badge bg-rose-100 text-rose-700">🚩 Từ khóa: ${esc(p.flagged_keywords)}</span>` : ''}
+                </div>
+                <div class="flex gap-1.5">
+                  ${p.status !== 'approved' ? `<button type="button" data-post-act="${p.id}" data-post-st="approved" class="rounded-lg bg-emerald-600 px-3 py-1 text-[11px] font-extrabold text-white">✅ Duyệt</button>` : ''}
+                  ${p.status !== 'hidden' ? `<button type="button" data-post-act="${p.id}" data-post-st="hidden" class="adm-btn-soft !py-1 !px-2.5 text-[11px]">🙈 Ẩn bài</button>` : ''}
+                  <button type="button" data-post-del="${p.id}" class="rounded-lg bg-rose-50 border border-rose-200 px-2.5 py-1 text-[11px] font-bold text-rose-700">Xóa</button>
+                </div>
+              </div>
+              <h4 class="text-sm font-black text-slate-900">${esc(p.title)}</h4>
+              <p class="text-xs text-slate-600 leading-relaxed">${esc(p.content)}</p>
+            </div>`;
+        }).join('') : '<div class="adm-card p-8 text-center text-xs text-slate-400">Không có bài đăng nào trong bộ lọc hiện tại.</div>'}
+      </div>`;
+  }
+
+  // =========================================================================
+  // 1D. THƯ VIỆN 3D & MẪU GIẤY KHEN 5 MỨC (XUẤT SẮC → KÉM)
+  // =========================================================================
+  function getCertTemplates() {
+    const fallback = [
+      { tier: 'Xuất sắc', minPct: 90, icon: '🏆', title: 'HIỆP SĨ CÔNG DÂN SỐ XUẤT SẮC', note: 'Xuất sắc làm chủ toàn diện 5 kỹ năng an toàn trên không gian mạng!' },
+      { tier: 'Giỏi', minPct: 80, icon: '🥇', title: 'CHIẾN BINH CÔNG DÂN SỐ GIỎI', note: 'Nắm vững kỹ năng bảo vệ tài khoản, phòng tránh lừa đảo và ứng xử văn minh!' },
+      { tier: 'Khá', minPct: 65, icon: '🥈', title: 'CÔNG DÂN SỐ NĂNG ĐỘNG (KHÁ)', note: 'Nền tảng an toàn số tốt — tiếp tục rèn luyện để đạt mức Giỏi và Xuất sắc!' },
+      { tier: 'Trung bình', minPct: 50, icon: '📘', title: 'NGƯỜI KHÁM PHÁ THẾ GIỚI SỐ', note: 'Đã hoàn thành nhiệm vụ — hãy ôn thêm Cẩm nang 62 trang để nâng cao điểm số!' },
+      { tier: 'Kém', minPct: 0, icon: '🌱', title: 'CHỨNG NHẬN THAM GIA', note: 'Cảm ơn em đã thử sức! Hãy xem lại giải thích từng câu và thử lại nhé!' }
+    ];
+    const parsed = parseJsonSafe(state.settings.certificate_templates_json, fallback);
+    return Array.isArray(parsed) && parsed.length === 5 ? parsed : fallback;
+  }
+
+  function getMediaLibrary() {
+    const fallback = {
+      regions: [
+        { slug: 'password', name: 'Vùng 1: Pháo Đài Mật Khẩu', image: 'assets/topic-password-3d.jpg' },
+        { slug: 'scam', name: 'Vùng 2: Chợ Tin Giả', image: 'assets/topic-scam-3d.jpg' },
+        { slug: 'privacy', name: 'Vùng 3: Kho Lưu Trữ Cá Nhân', image: 'assets/topic-privacy-3d.jpg' },
+        { slug: 'netiquette', name: 'Vùng 4: Quảng Trường Giao Tiếp', image: 'assets/topic-netiquette-3d.jpg' },
+        { slug: 'copyright', name: 'Vùng 5: Thư Viện Sáng Tạo', image: 'assets/topic-copyright-3d.jpg' }
+      ],
+      avatars: [
+        { id: 'mascot', name: 'Táo Bot 3D (Mascot)', image: 'assets/mascot-robot-3d.jpg' },
+        { id: 'teacher-banner', name: 'Cô Giáo 3D (Banner)', image: 'assets/teacher-3d-banner.jpg' },
+        { id: 'logo', name: 'Logo Tỉnh Táo Online', image: 'assets/logo-tinh-tao-online.png' }
+      ]
+    };
+    return parseJsonSafe(state.settings.media_library_json, fallback);
+  }
+
+  function renderLibrarySection() {
+    const media = getMediaLibrary();
+    const certs = getCertTemplates();
+    const curCert = certs[state.certPreviewIdx] || certs[0];
+
+    return `
+      <!-- Thư viện ảnh 5 vùng & Avatar 3D -->
+      <div class="adm-card p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-black text-slate-900">🖼️ Thư viện Ảnh 5 Vùng đất 3D &amp; Mascot/Avatar 3D</h3>
+            <p class="text-xs text-slate-500">Quản lý hình ảnh hiển thị cho 5 vùng đất bản đồ và các nhân vật 3D trên hệ thống.</p>
+          </div>
+          <button type="button" id="btn-save-media" class="adm-btn-primary">💾 Lưu cấu hình Thư viện</button>
+        </div>
+        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          ${(media.regions || []).map((r, i) => `
+            <div class="rounded-2xl border border-slate-200 overflow-hidden bg-slate-50/70">
+              <img src="/${esc(r.image.replace(/^\/+/, ''))}" alt="${esc(r.name)}" class="h-28 w-full object-cover" />
+              <div class="p-2.5 space-y-1.5">
+                <div class="text-[11px] font-black text-slate-900 truncate">${esc(r.name)}</div>
+                <input data-media-reg="${i}" class="adm-input !py-1 !text-[11px] font-mono" value="${esc(r.image)}" />
+              </div>
+            </div>`).join('')}
+        </div>
+        <div class="grid gap-3 sm:grid-cols-3 pt-2">
+          ${(media.avatars || []).map((av, i) => `
+            <div class="rounded-2xl border border-slate-200 p-3 flex items-center gap-3 bg-slate-50/60">
+              <img src="/${esc(av.image.replace(/^\/+/, ''))}" alt="${esc(av.name)}" class="h-14 w-14 rounded-xl object-cover shrink-0 border border-slate-200" />
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="text-xs font-extrabold text-slate-900 truncate">${esc(av.name)}</div>
+                <input data-media-av="${i}" class="adm-input !py-1 !text-[11px] font-mono" value="${esc(av.image)}" />
+              </div>
+            </div>`).join('')}
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-black text-slate-900">🧑‍🎓 Bộ 40 Avatar 3D Học sinh &amp; 40 Avatar 3D Giáo viên (Đang hoạt động)</span>
+            <span class="adm-badge bg-emerald-100 text-emerald-700">80 nhân vật 3D ẩn danh</span>
+          </div>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <div class="rounded-xl border border-slate-200 bg-white p-2.5 space-y-1.5">
+              <div class="text-[11px] font-extrabold text-blue-700">Bảng Avatar 3D Học sinh (stu-01 → stu-40)</div>
+              <img src="/assets/avatars-student-sheet.jpg" alt="Avatar 3D Học sinh" class="w-full h-40 object-contain rounded-lg bg-slate-50" />
+            </div>
+            <div class="rounded-xl border border-slate-200 bg-white p-2.5 space-y-1.5">
+              <div class="text-[11px] font-extrabold text-indigo-700">Bảng Avatar 3D Giáo viên (tc-01 → tc-40)</div>
+              <img src="/assets/avatars-teacher-sheet.jpg" alt="Avatar 3D Giáo viên" class="w-full h-40 object-contain rounded-lg bg-slate-50" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mẫu Giấy khen 5 mức -->
+      <div class="adm-card p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-black text-slate-900">🎖️ Quản lý Mẫu Giấy Khen 5 Mức Xếp Loại (Xuất sắc → Kém)</h3>
+            <p class="text-xs text-slate-500">Chỉnh sửa danh hiệu, ngưỡng % và lời khen cho từng mức xếp loại; bấm chọn mức để xem trước &amp; in thử.</p>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" onclick="window.print()" class="adm-btn-soft no-print">🖨️ In mẫu đang xem</button>
+            <button type="button" id="btn-save-certs" class="adm-btn-primary no-print">💾 Lưu 5 mẫu Giấy khen</button>
+          </div>
+        </div>
+
+        <div class="grid gap-5 lg:grid-cols-12">
+          <div class="lg:col-span-6 space-y-2.5 no-print">
+            ${certs.map((c, idx) => `
+              <div class="rounded-2xl border p-3 space-y-2 cursor-pointer transition ${idx === state.certPreviewIdx ? 'border-blue-500 bg-blue-50/40' : 'border-slate-200'}" data-cert-pick="${idx}">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-black text-slate-900">${esc(c.icon)} Mức ${idx + 1}: ${esc(c.tier)}</span>
+                  <span class="text-[11px] font-bold text-slate-500">Ngưỡng ≥ <input data-cert-min="${idx}" type="number" min="0" max="100" value="${c.minPct}" class="w-12 rounded border border-slate-300 px-1 text-center font-black" />%</span>
+                </div>
+                <input data-cert-title="${idx}" class="adm-input !py-1.5 !text-xs font-bold" value="${esc(c.title)}" />
+                <input data-cert-note="${idx}" class="adm-input !py-1.5 !text-xs" value="${esc(c.note)}" />
+              </div>`).join('')}
+          </div>
+
+          <div class="lg:col-span-6 flex items-center">
+            <div class="cert-box w-full p-6 text-center space-y-3">
+              <div class="text-[10px] font-extrabold uppercase tracking-widest text-amber-700">${esc(state.settings.site_org || 'ĐỒ ÁN 2 · TỈNH TÁO ONLINE')}</div>
+              <div class="text-2xl font-black text-indigo-900">GIẤY KHEN CÔNG DÂN SỐ</div>
+              <div class="text-xs text-slate-600">Xếp loại: <strong>${esc(curCert.tier)} (≥ ${curCert.minPct}%)</strong></div>
+              <div class="text-xl font-black text-blue-700">RồngXanhCyber (Mẫu xem trước)</div>
+              <div class="inline-block rounded-2xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-black text-amber-900">${esc(curCert.icon)} ${esc(curCert.title)}</div>
+              <p class="text-xs text-slate-700 max-w-md mx-auto leading-relaxed">${esc(curCert.note)}</p>
+              <div class="flex justify-between pt-3 text-[11px] text-slate-600 border-t border-amber-200/70">
+                <span>Tác giả: <strong>${esc(state.settings.site_author || 'Nguyễn Thị Phương Thảo')}</strong></span>
+                <span>Ngày cấp: <strong>${new Date().toLocaleDateString('vi-VN')}</strong></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  // =========================================================================
+  // 2A. TÀI KHOẢN & PHÂN QUYỀN (ADMIN / GIÁO VIÊN THƯỜNG & GOOGLE / HS ẨN DANH)
+  // =========================================================================
+  function renderUsersSection() {
+    return `
+      <!-- Ma trận phân quyền 3 vai trò -->
+      <div class="grid gap-3 md:grid-cols-3">
+        <div class="adm-card p-4 border-l-4 border-l-amber-500 space-y-1">
+          <div class="text-xs font-black text-amber-700">👑 Admin (Quản trị viên)</div>
+          <p class="text-[11.5px] text-slate-600">Toàn quyền quản trị nội dung, duyệt/khóa Giáo viên, cấu hình Google OAuth, kiểm duyệt cộng đồng và xem Audit Log.</p>
+        </div>
+        <div class="adm-card p-4 border-l-4 border-l-blue-600 space-y-1">
+          <div class="text-xs font-black text-blue-700">👩‍🏫 Giáo viên (Thường &amp; Google)</div>
+          <p class="text-[11.5px] text-slate-600">Quản lý lớp học QR, xem thống kê kết quả HS, xuất báo cáo CSV, thêm tình huống và tổ chức tiết học.</p>
+        </div>
+        <div class="adm-card p-4 border-l-4 border-l-emerald-500 space-y-1">
+          <div class="text-xs font-black text-emerald-700">🧑‍🎓 Học sinh (Ẩn danh — Không PII)</div>
+          <p class="text-[11.5px] text-slate-600">Chơi bằng <strong>Biệt danh + Mã lớp + Avatar</strong>. Không lưu họ tên thật, SĐT, email hay CCCD. Hiện có <strong>${state.students.length}</strong> hồ sơ ẩn danh.</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h3 class="text-sm font-black text-slate-900">Danh sách Tài khoản Quản trị &amp; Giáo viên (${state.users.length})</h3>
+        <button type="button" id="btn-new-user" class="adm-btn-primary">+ Tạo tài khoản Giáo viên / Admin</button>
+      </div>
+
+      <div class="adm-card overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[820px] text-left text-xs">
+            <thead class="bg-slate-50 border-b border-slate-200 text-[11px] uppercase text-slate-600">
+              <tr>
+                <th class="px-4 py-3">Tài khoản</th>
+                <th class="px-3 py-3">Họ tên hiển thị</th>
+                <th class="px-3 py-3 text-center">Loại đăng nhập</th>
+                <th class="px-3 py-3 text-center">Vai trò</th>
+                <th class="px-3 py-3 text-center">Trạng thái</th>
+                <th class="px-4 py-3 text-right">Duyệt / Khóa / Sửa</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              ${state.users.map(u => {
+                const st = u.status || (u.is_active ? 'active' : 'locked');
+                const stBadge = st === 'active' ? 'bg-emerald-100 text-emerald-700' : st === 'pending' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-700';
+                const stText = st === 'active' ? '✅ Hoạt động' : st === 'pending' ? '⏳ Chờ duyệt' : '🔒 Đã khóa';
+                return `
+                  <tr class="hover:bg-slate-50/70">
+                    <td class="px-4 py-3 font-mono font-extrabold text-slate-900">@${esc(u.username)} ${u.id === state.user.id ? '<span class="text-[10px] text-blue-600">(Bạn)</span>' : ''}</td>
+                    <td class="px-3 py-3 font-bold">${esc(u.full_name)}<div class="text-[10px] text-slate-400">${esc(u.school_name || '')}</div></td>
+                    <td class="px-3 py-3 text-center"><span class="adm-badge ${u.provider === 'google' ? 'bg-red-50 text-red-700' : 'bg-slate-100 text-slate-700'}">${u.provider === 'google' ? '🔵 Google' : '🔑 Thường'}</span></td>
+                    <td class="px-3 py-3 text-center"><span class="adm-badge ${u.role === 'admin' ? 'bg-amber-100 text-amber-800' : 'bg-sky-100 text-sky-800'}">${u.role === 'admin' ? '👑 Admin' : '👩‍🏫 Giáo viên'}</span></td>
+                    <td class="px-3 py-3 text-center"><span class="adm-badge ${stBadge}">${stText}</span></td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap">
+                      ${u.id !== state.user.id && st !== 'active' ? `<button type="button" data-u-st="${u.id}" data-u-val="active" class="rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white mr-1">Duyệt / Mở</button>` : ''}
+                      ${u.id !== state.user.id && st === 'active' ? `<button type="button" data-u-st="${u.id}" data-u-val="locked" class="rounded-lg bg-amber-500 px-2.5 py-1 text-[11px] font-bold text-white mr-1">Khóa</button>` : ''}
+                      <button type="button" data-u-edit="${u.id}" class="adm-btn-soft !py-1 !px-2 text-[11px]">✏️ Sửa</button>
+                      ${u.id !== state.user.id ? `<button type="button" data-u-del="${u.id}" data-u-name="${esc(u.username)}" class="ml-1 rounded-lg bg-rose-50 border border-rose-200 px-2 py-1 text-[11px] font-bold text-rose-700">Xóa</button>` : ''}
+                    </td>
+                  </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>`;
+  }
+
+  // =========================================================================
+  // 2B. LỚP HỌC QR, ĐỔI MẬT KHẨU ADMIN & CẤU HÌNH GOOGLE_CLIENT_ID
+  // =========================================================================
+  function renderClassesAndProfileSection() {
+    const s = state.settings || {};
+    return `
+      <!-- Giám sát phòng lớp QR -->
+      <div class="adm-card p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-black text-slate-900">🏫 Giám sát Phòng Lớp học &amp; Mã QR (${state.classes.length} lớp)</h3>
+            <p class="text-xs text-slate-500">Tạo phòng học QR, đóng/mở phòng, sinh danh sách mã học sinh ẩn danh để phát trên lớp.</p>
+          </div>
+          <button type="button" id="btn-new-class" class="adm-btn-primary">+ Tạo lớp học &amp; Phòng QR</button>
+        </div>
+
+        <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          ${state.classes.length ? state.classes.map(c => {
+            const isOpen = c.is_open !== false;
+            const codes = Array.isArray(c.student_codes) ? c.student_codes : [];
+            const joined = state.students.filter(st => String(st.class_name || '').toUpperCase() === String(c.class_name || '').toUpperCase()).length;
+            return `
+              <div class="rounded-2xl border border-slate-200 p-4 flex flex-col justify-between gap-3">
+                <div class="space-y-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-sm font-black text-slate-900">Lớp ${esc(c.class_name)}</span>
+                    <span class="font-mono text-xs font-black text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-lg">${esc(c.invite_code)}</span>
+                  </div>
+                  <div class="text-[11px] text-slate-500">${esc(c.school_name)} · ${esc(LEVEL_MAP[c.school_level] || c.school_level)} · ${isOpen ? '🟢 Đang mở' : '⏸️ Đã đóng'}</div>
+                  <div class="text-[11px] font-bold text-slate-700">Đã vào: ${joined}/${c.student_count} HS · Mã ẩn danh: ${codes.length}</div>
+                </div>
+                <div class="flex flex-wrap gap-1.5 border-t border-slate-100 pt-2">
+                  <button type="button" data-cls-qr="${c.id}" class="adm-btn-primary !py-1 !px-2.5 text-[11px]">📱 QR</button>
+                  <button type="button" data-cls-codes="${c.id}" class="adm-btn-soft !py-1 !px-2 text-[11px]">🎫 Mã HS</button>
+                  <button type="button" data-cls-toggle="${c.id}" class="adm-btn-soft !py-1 !px-2 text-[11px]">${isOpen ? 'Đóng' : 'Mở'}</button>
+                  <button type="button" data-cls-del="${c.id}" class="ml-auto rounded-lg bg-rose-50 px-2 py-1 text-[11px] font-bold text-rose-700">Xóa</button>
+                </div>
+              </div>`;
+          }).join('') : '<div class="md:col-span-3 py-6 text-center text-xs text-slate-400">Chưa có lớp học nào.</div>'}
+        </div>
+      </div>
+
+      <!-- Hồ sơ cá nhân, Đổi mật khẩu & Cấu hình GOOGLE_CLIENT_ID -->
+      <div class="grid gap-5 lg:grid-cols-2">
+        <div class="adm-card p-5 space-y-4">
+          <div>
+            <h3 class="text-sm font-black text-slate-900">🔐 Hồ sơ &amp; Đổi mật khẩu (@${esc(state.user.username)})</h3>
+            <p class="text-xs text-slate-500">Họ tên: <strong>${esc(state.user.full_name)}</strong> · Vai trò: <strong>${isAdmin() ? 'Quản trị viên (Admin)' : 'Giáo viên'}</strong></p>
+          </div>
+          <form id="adm-chpass-form" class="space-y-3 text-xs">
+            <div><label class="font-bold block mb-1">Mật khẩu hiện tại *</label><input id="cp-old" type="password" class="adm-input" required /></div>
+            <div><label class="font-bold block mb-1">Mật khẩu mới (≥ 6 ký tự) *</label><input id="cp-new" type="password" minlength="6" class="adm-input" required /></div>
+            <div><label class="font-bold block mb-1">Xác nhận mật khẩu mới *</label><input id="cp-confirm" type="password" minlength="6" class="adm-input" required /></div>
+            <button type="submit" class="adm-btn-primary">Cập nhật mật khẩu</button>
+          </form>
+        </div>
+
+        ${isAdmin() ? `
+        <div class="adm-card p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-black text-slate-900">🤖 Cấu hình AI Gemini cho Chatbot Táo Bot 3D</h3>
+              <p class="text-xs text-slate-500">Kích hoạt AI Gemini miễn phí từ Google AI Studio để Táo Bot trả lời thông minh theo thời gian thực.</p>
+            </div>
+            <span class="adm-badge ${s.gemini_configured ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">${s.gemini_configured ? '✨ AI Gemini Đã bật' : '⚡ Đang chạy Offline'}</span>
+          </div>
+          <form id="gemini-cfg-form" class="space-y-3 text-xs">
+            <div>
+              <label class="font-bold block mb-1">GEMINI_API_KEY ${s.gemini_key_masked ? `<span class="font-mono text-emerald-700">(Đang lưu: ${esc(s.gemini_key_masked)})</span>` : ''}</label>
+              <input id="gm-key" type="password" class="adm-input font-mono" placeholder="${s.gemini_configured ? 'Nhập khóa mới nếu muốn thay đổi (để trống nếu giữ nguyên)' : 'Dán khóa AIza... lấy miễn phí từ aistudio.google.com/apikey'}" />
+            </div>
+            <div class="grid gap-3 sm:grid-cols-2 items-end">
+              <div>
+                <label class="font-bold block mb-1">Model AI Gemini</label>
+                <select id="gm-model" class="adm-input">
+                  <option value="gemini-2.5-flash" ${(s.gemini_model || 'gemini-2.5-flash') === 'gemini-2.5-flash' ? 'selected' : ''}>gemini-2.5-flash (Khuyên dùng · Nhanh)</option>
+                  <option value="gemini-2.0-flash" ${s.gemini_model === 'gemini-2.0-flash' ? 'selected' : ''}>gemini-2.0-flash</option>
+                  <option value="gemini-1.5-flash" ${s.gemini_model === 'gemini-1.5-flash' ? 'selected' : ''}>gemini-1.5-flash</option>
+                </select>
+              </div>
+              <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="adm-btn-soft text-center">🔑 Lấy khóa miễn phí tại Google AI Studio ↗</a>
+            </div>
+            <div id="gm-test-out" class="hidden rounded-xl px-3 py-2 text-[11.5px] font-bold"></div>
+            <div class="flex flex-wrap gap-2">
+              <button type="submit" class="adm-btn-primary">💾 Lưu cấu hình AI Gemini</button>
+              <button type="button" id="btn-test-gemini" class="adm-btn-soft">🧪 Kiểm tra kết nối AI ngay</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="adm-card p-5 space-y-4 lg:col-span-2">
+          <div>
+            <h3 class="text-sm font-black text-slate-900">🔵 Cấu hình Google Sign-In (GOOGLE_CLIENT_ID)</h3>
+            <p class="text-xs text-slate-500">Cho phép Giáo viên đăng nhập nhanh bằng tài khoản Google theo danh sách email được cấp phép.</p>
+          </div>
+          <form id="google-cfg-form" class="grid gap-3 sm:grid-cols-2 text-xs items-end">
+            <div>
+              <label class="font-bold block mb-1">GOOGLE_CLIENT_ID</label>
+              <input id="gc-cid" class="adm-input font-mono" value="${esc(s.google_client_id || '')}" placeholder="xxxx.apps.googleusercontent.com" />
+            </div>
+            <div>
+              <label class="font-bold block mb-1">Danh sách Email Giáo viên (TEACHER_EMAIL_WHITELIST)</label>
+              <input id="gc-wl" class="adm-input font-mono" value="${esc(s.teacher_email_whitelist || '')}" placeholder="giaovien1@gmail.com, giaovien2@truong.edu.vn" />
+            </div>
+            <div class="sm:col-span-2"><button type="submit" class="adm-btn-primary">💾 Lưu cấu hình Google OAuth</button></div>
+          </form>
+        </div>` : ''}
+      </div>`;
+  }
+
+  // =========================================================================
+  // 3A. THỐNG KÊ HỆ THỐNG (LƯỢT CHƠI, TỶ LỆ ĐÚNG/SAI 5 CHỦ ĐỀ, 5 MỨC XẾP LOẠI)
+  // =========================================================================
+  function getFilteredStudents() {
+    const q = state.resSearch.trim().toLowerCase();
+    return state.students.filter(s => {
+      if (state.statLevel !== 'ALL' && s.school_level !== state.statLevel) return false;
+      if (state.statClass !== 'ALL' && String(s.class_name || '').toUpperCase() !== state.statClass) return false;
+      if (q && !String(s.nickname || '').toLowerCase().includes(q) && !String(s.class_name || '').toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }
+
+  function exportResultsCsv() {
+    const rows = getFilteredStudents();
+    if (!rows.length) return toast('Không có dữ liệu học sinh để xuất.', 'error');
+    const csvEsc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const headers = ['STT', 'Biệt danh', 'Cấp học', 'Lớp', 'V1 Mật khẩu', 'V2 Lừa đảo', 'V3 Dữ liệu', 'V4 Ứng xử', 'V5 Bản quyền', 'Hoàn thành', 'Tỷ lệ đúng (%)', 'Xếp loại (5 mức)', 'Tổng XP'];
+    const lines = [headers.map(csvEsc).join(',')];
+    rows.forEach((s, i) => {
+      const sc = s.scores || {};
+      lines.push([
+        i + 1, s.nickname, LEVEL_MAP[s.school_level] || s.school_level, s.class_name,
+        sc.password || 0, sc.scam || 0, sc.privacy || 0, sc.netiquette || 0, sc.copyright || 0,
+        `${s.completed_topics_count || 0}/5`, s.accuracy_pct ?? '', s.rating || 'Chưa làm bài', s.xp || 0
+      ].map(csvEsc).join(','));
+    });
+    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `thong-ke-hoc-sinh-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    toast(`Đã xuất báo cáo CSV (${rows.length} học sinh).`);
+  }
+
+  function renderStatsSection() {
+    const classes = getUniqueClasses();
+    const rows = getFilteredStudents();
+    const an = state.analytics || {};
+    const tc = an.topic_completion || {};
+    const ta = an.topic_accuracy || {};
+    const rd = an.rating_distribution || { 'Xuất sắc': 0, 'Giỏi': 0, 'Khá': 0, 'Trung bình': 0, 'Kém': 0, 'Chưa làm bài': 0 };
+    const topWrong = an.top_wrong_questions || [];
+    const totalPlays = Number(an.total_plays || 0);
+    const totalStu = rows.length;
+    const avgXp = totalStu ? Math.round(rows.reduce((sum, r) => sum + Number(r.xp || 0), 0) / totalStu) : 0;
+
+    return `
+      <!-- Bộ lọc -->
+      <div class="adm-card p-4 flex flex-wrap items-center gap-2.5 no-print">
+        <span class="text-xs font-extrabold text-slate-700">🔎 Lọc thống kê:</span>
+        <select id="stat-level" class="adm-input !w-auto">
+          <option value="ALL">Tất cả 3 cấp học</option>
+          <option value="tieuhoc" ${state.statLevel === 'tieuhoc' ? 'selected' : ''}>Tiểu học</option>
+          <option value="thcs" ${state.statLevel === 'thcs' ? 'selected' : ''}>THCS</option>
+          <option value="thpt" ${state.statLevel === 'thpt' ? 'selected' : ''}>THPT</option>
+        </select>
+        <select id="stat-class" class="adm-input !w-auto">
+          <option value="ALL">Tất cả lớp</option>
+          ${classes.map(c => `<option value="${esc(c)}" ${state.statClass === c ? 'selected' : ''}>Lớp ${esc(c)}</option>`).join('')}
+        </select>
+        <input id="res-search" type="search" value="${esc(state.resSearch)}" placeholder="Tìm biệt danh HS..." class="adm-input !w-44" />
+        <div class="ml-auto flex gap-2">
+          <button type="button" onclick="window.print()" class="adm-btn-soft">🖨️ In báo cáo</button>
+          <button type="button" id="btn-res-csv" class="adm-btn-primary">📥 Xuất Excel (CSV)</button>
+        </div>
+      </div>
+
+      <!-- 4 KPI -->
+      <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div class="adm-card p-5 border-t-4 border-t-blue-600">
+          <div class="text-xs font-bold text-slate-500">Học sinh tham gia (Ẩn danh)</div>
+          <div class="mt-1.5 text-3xl font-black text-blue-600">${totalStu}</div>
+          <div class="text-[11px] text-slate-400">Không thu thập dữ liệu cá nhân thật</div>
+        </div>
+        <div class="adm-card p-5 border-t-4 border-t-purple-600">
+          <div class="text-xs font-bold text-slate-500">Tổng lượt chơi ghi nhận</div>
+          <div class="mt-1.5 text-3xl font-black text-purple-600">${totalPlays}</div>
+          <div class="text-[11px] text-slate-400">Tính trên toàn bộ 5 vùng đất</div>
+        </div>
+        <div class="adm-card p-5 border-t-4 border-t-amber-500">
+          <div class="text-xs font-bold text-slate-500">Điểm XP trung bình</div>
+          <div class="mt-1.5 text-3xl font-black text-amber-600">${avgXp} XP</div>
+          <div class="text-[11px] text-slate-400">Ngân hàng ${state.questions.length} tình huống</div>
+        </div>
+        <div class="adm-card p-5 border-t-4 border-t-emerald-500">
+          <div class="text-xs font-bold text-slate-500">Phòng lớp QR đang mở</div>
+          <div class="mt-1.5 text-3xl font-black text-emerald-600">${state.classes.filter(c => c.is_open !== false).length} / ${state.classes.length}</div>
+          <div class="text-[11px] text-slate-400">Cập nhật trực tiếp từ MySQL</div>
+        </div>
+      </div>
+
+      <!-- 5 Mức xếp loại toàn hệ thống -->
+      <div class="adm-card p-5 space-y-3">
+        <h3 class="text-sm font-black text-slate-900">🏅 Phân bổ 5 Mức Xếp Loại Toàn Hệ Thống (Xuất sắc → Kém)</h3>
+        <div class="grid gap-3 grid-cols-2 sm:grid-cols-3 lg:grid-cols-6">
+          ${[
+            ['Xuất sắc', '≥ 90%', 'bg-amber-50 border-amber-300 text-amber-800', '🏆'],
+            ['Giỏi', '80–89%', 'bg-emerald-50 border-emerald-300 text-emerald-800', '🥇'],
+            ['Khá', '65–79%', 'bg-blue-50 border-blue-300 text-blue-800', '🥈'],
+            ['Trung bình', '50–64%', 'bg-orange-50 border-orange-300 text-orange-800', '📘'],
+            ['Kém', '< 50%', 'bg-rose-50 border-rose-300 text-rose-800', '🌱'],
+            ['Chưa làm bài', '—', 'bg-slate-50 border-slate-200 text-slate-700', '⏳']
+          ].map(([k, sub, cls, ic]) => `
+            <div class="rounded-2xl border p-3.5 ${cls}">
+              <div class="text-xs font-extrabold">${ic} ${k}</div>
+              <div class="mt-1 text-2xl font-black">${rd[k] || 0}</div>
+              <div class="text-[10px] opacity-80">${sub}</div>
+            </div>`).join('')}
+        </div>
+      </div>
+
+      <!-- 2 BIỂU ĐỒ TRỰC QUAN CHART.JS (CÓ NÚT TẢI ẢNH PNG CHO BÁO CÁO WORD) -->
+      <div class="grid gap-5 lg:grid-cols-12">
+        <div class="adm-card p-5 lg:col-span-7 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-black text-slate-900">📊 Biểu đồ Cột: Tỷ lệ Đúng / Sai theo 5 Chủ đề (%)</h3>
+              <p class="text-[11px] text-slate-500">Trực quan hóa điểm mạnh và lỗ hổng kiến thức của học sinh.</p>
+            </div>
+            <button type="button" id="btn-dl-chart-bar" class="adm-btn-soft !py-1 !px-2.5 text-[11px] no-print">📥 Tải ảnh PNG</button>
+          </div>
+          <div class="relative h-64 w-full"><canvas id="adm-chart-topics"></canvas></div>
+        </div>
+
+        <div class="adm-card p-5 lg:col-span-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-black text-slate-900">🍩 Biểu đồ Donut: 5 Mức Xếp Loại</h3>
+              <p class="text-[11px] text-slate-500">Phân bổ Xuất sắc → Giỏi → Khá → Trung bình → Kém.</p>
+            </div>
+            <button type="button" id="btn-dl-chart-donut" class="adm-btn-soft !py-1 !px-2.5 text-[11px] no-print">📥 Tải ảnh PNG</button>
+          </div>
+          <div class="relative h-64 w-full"><canvas id="adm-chart-ratings"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Tỷ lệ Đúng / Sai & Hoàn thành theo 5 Chủ đề -->
+      <div class="grid gap-5 lg:grid-cols-12">
+        <div class="adm-card p-5 lg:col-span-7 space-y-4">
+          <h3 class="text-sm font-black text-slate-900">📈 Tỷ lệ Đúng / Sai &amp; Hoàn thành theo 5 Chủ đề</h3>
+          <div class="space-y-3.5">
+            ${TOPICS.map(t => {
+              const acc = ta[t.slug] || { correct: 0, wrong: 0, total: 0, accuracy_pct: 0 };
+              const comp = tc[t.slug] || { completed_students: 0, total_students: totalStu, completion_pct: 0 };
+              return `
+                <div class="space-y-1">
+                  <div class="flex flex-wrap items-center justify-between gap-1 text-xs font-bold">
+                    <span>${t.icon} ${esc(t.label)}</span>
+                    <span class="text-[11px] text-slate-500">Đúng: <strong class="text-emerald-600">${acc.correct}</strong> · Sai: <strong class="text-rose-600">${acc.wrong}</strong> (${acc.accuracy_pct}% đúng) · Xong: ${comp.completion_pct}%</span>
+                  </div>
+                  <div class="h-2.5 w-full rounded-full bg-rose-100 overflow-hidden">
+                    <div class="h-full rounded-full bg-emerald-500 transition-all" style="width:${acc.accuracy_pct}%"></div>
+                  </div>
+                </div>`;
+            }).join('')}
+          </div>
+        </div>
+
+        <div class="adm-card p-5 lg:col-span-5 space-y-3">
+          <h3 class="text-sm font-black text-amber-800">⚠️ Top 5 Tình huống Sai nhiều nhất</h3>
+          ${topWrong.length ? `
+            <div class="divide-y divide-slate-100 text-xs">
+              ${topWrong.map((w, i) => `
+                <div class="py-2.5 flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <span class="adm-badge bg-rose-100 text-rose-700 mr-1">#${i + 1}</span>
+                    <span class="font-semibold text-slate-800">${esc(w.question_text)}</span>
+                  </div>
+                  <span class="shrink-0 font-black text-rose-600">${w.wrong_pct}% sai</span>
+                </div>`).join('')}
+            </div>` : '<p class="text-xs text-slate-400 text-center py-6">Chưa có dữ liệu trả lời sai.</p>'}
+        </div>
+      </div>
+
+      <!-- Bảng kết quả từng HS -->
+      <div class="adm-card overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+          <h3 class="text-sm font-black text-slate-900">🧑‍🎓 Bảng kết quả chi tiết từng học sinh (${rows.length})</h3>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[900px] text-left text-xs">
+            <thead class="bg-slate-50 border-b border-slate-200 text-[11px] uppercase text-slate-600">
+              <tr>
+                <th class="px-4 py-3">Biệt danh (Ẩn danh)</th>
+                <th class="px-3 py-3">Cấp / Lớp</th>
+                <th class="px-2 py-3 text-center">V1</th>
+                <th class="px-2 py-3 text-center">V2</th>
+                <th class="px-2 py-3 text-center">V3</th>
+                <th class="px-2 py-3 text-center">V4</th>
+                <th class="px-2 py-3 text-center">V5</th>
+                <th class="px-3 py-3 text-center">Xếp loại</th>
+                <th class="px-3 py-3 text-right">Tổng XP</th>
+                <th class="px-3 py-3 text-right no-print">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              ${rows.length ? rows.map(s => {
+                const sc = s.scores || {};
+                const rCls = s.rating === 'Xuất sắc' ? 'bg-amber-100 text-amber-800'
+                  : s.rating === 'Giỏi' ? 'bg-emerald-100 text-emerald-800'
+                  : s.rating === 'Khá' ? 'bg-blue-100 text-blue-800'
+                  : s.rating === 'Trung bình' ? 'bg-orange-100 text-orange-800'
+                  : s.rating === 'Kém' ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-600';
+                return `
+                  <tr>
+                    <td class="px-4 py-2.5 font-extrabold text-slate-900">${esc(s.nickname)}</td>
+                    <td class="px-3 py-2.5"><span class="adm-badge bg-indigo-50 text-indigo-700">${esc(LEVEL_MAP[s.school_level] || s.school_level)} · ${esc(s.class_name)}</span></td>
+                    <td class="px-2 py-2.5 text-center font-bold">${sc.password || 0}</td>
+                    <td class="px-2 py-2.5 text-center font-bold">${sc.scam || 0}</td>
+                    <td class="px-2 py-2.5 text-center font-bold">${sc.privacy || 0}</td>
+                    <td class="px-2 py-2.5 text-center font-bold">${sc.netiquette || 0}</td>
+                    <td class="px-2 py-2.5 text-center font-bold">${sc.copyright || 0}</td>
+                    <td class="px-3 py-2.5 text-center"><span class="adm-badge ${rCls}">${esc(s.rating || 'Chưa làm bài')}</span></td>
+                    <td class="px-3 py-2.5 text-right font-black text-blue-600">${s.xp || 0} XP</td>
+                    <td class="px-3 py-2.5 text-right whitespace-nowrap no-print">
+                      <button type="button" data-stu-detail="${s.id}" class="adm-btn-soft !py-1 !px-2 text-[11px]">Chi tiết</button>
+                      <button type="button" data-stu-del="${s.id}" data-stu-name="${esc(s.nickname)}" class="ml-1 rounded-lg bg-rose-50 px-2 py-1 text-[11px] font-bold text-rose-700">Xóa</button>
+                    </td>
+                  </tr>`;
+              }).join('') : '<tr><td colspan="10" class="py-8 text-center text-slate-400">Chưa có dữ liệu học sinh.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </div>`;
+  }
+
+  // =========================================================================
+  // 3B. PHẢN HỒI, BÁO CÁO VI PHẠM & NHẬT KÝ QUẢN TRỊ (AUDIT LOG)
+  // =========================================================================
+  function renderFeedbackAndAuditSection() {
+    const fbRows = state.feedbackList.filter(f => {
+      if (state.fbType !== 'ALL' && f.type !== state.fbType) return false;
+      if (state.fbStatus !== 'ALL' && f.status !== state.fbStatus) return false;
+      return true;
+    });
+    const aq = state.auditSearch.trim().toLowerCase();
+    const logs = state.auditLogs.filter(l => !aq || `${l.user} ${l.action} ${l.detail}`.toLowerCase().includes(aq));
+
+    return `
+      <div class="grid gap-5 lg:grid-cols-12">
+        <!-- Báo cáo vi phạm & Góp ý -->
+        <div class="adm-card p-5 lg:col-span-7 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-black text-slate-900">🚨 Báo cáo Vi phạm &amp; Góp ý (${fbRows.length})</h3>
+            <div class="flex gap-1.5">
+              <select id="fb-type" class="adm-input !w-auto !py-1 !text-xs">
+                <option value="ALL">Tất cả loại</option>
+                <option value="violation" ${state.fbType === 'violation' ? 'selected' : ''}>🚨 Báo cáo vi phạm</option>
+                <option value="feedback" ${state.fbType === 'feedback' ? 'selected' : ''}>💬 Góp ý</option>
+                <option value="bug" ${state.fbType === 'bug' ? 'selected' : ''}>🐞 Báo lỗi</option>
+              </select>
+              <select id="fb-status" class="adm-input !w-auto !py-1 !text-xs">
+                <option value="ALL">Mọi trạng thái</option>
+                <option value="new" ${state.fbStatus === 'new' ? 'selected' : ''}>Mới</option>
+                <option value="in_progress" ${state.fbStatus === 'in_progress' ? 'selected' : ''}>Đang xử lý</option>
+                <option value="resolved" ${state.fbStatus === 'resolved' ? 'selected' : ''}>Đã giải quyết</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="space-y-3 max-h-[540px] overflow-y-auto">
+            ${fbRows.length ? fbRows.map(f => {
+              const tBadge = f.type === 'violation' ? 'bg-rose-100 text-rose-700' : f.type === 'bug' ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-blue-700';
+              const tLbl = f.type === 'violation' ? '🚨 Vi phạm' : f.type === 'bug' ? '🐞 Báo lỗi' : '💬 Góp ý';
+              const sBadge = f.status === 'resolved' ? 'bg-emerald-100 text-emerald-700' : f.status === 'in_progress' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-700';
+              const sLbl = f.status === 'resolved' ? 'Đã giải quyết' : f.status === 'in_progress' ? 'Đang xử lý' : 'Mới';
+              return `
+                <div class="rounded-2xl border border-slate-200 p-3.5 space-y-2 text-xs">
+                  <div class="flex flex-wrap items-center justify-between gap-1.5">
+                    <div class="flex flex-wrap gap-1.5">
+                      <span class="adm-badge ${tBadge}">${tLbl}</span>
+                      <span class="adm-badge ${sBadge}">${sLbl}</span>
+                      <span class="font-bold text-slate-600">👤 ${esc(f.sender_alias)}</span>
+                    </div>
+                    <span class="text-[10px] text-slate-400">${new Date(f.created_at).toLocaleString('vi-VN')}</span>
+                  </div>
+                  ${f.target_ref ? `<div class="text-[11px] font-bold text-indigo-700">Mục liên quan: ${esc(f.target_ref)}</div>` : ''}
+                  <p class="text-slate-800 leading-relaxed">${esc(f.content)}</p>
+                  <div class="flex flex-wrap items-center gap-2 pt-1.5 border-t border-slate-100">
+                    <input data-fb-note="${f.id}" value="${esc(f.admin_note || '')}" placeholder="Ghi chú xử lý của Admin..." class="adm-input flex-1 !py-1 !text-xs" />
+                    <select data-fb-st="${f.id}" class="adm-input !w-auto !py-1 !text-xs">
+                      <option value="new" ${f.status === 'new' ? 'selected' : ''}>Mới</option>
+                      <option value="in_progress" ${f.status === 'in_progress' ? 'selected' : ''}>Đang xử lý</option>
+                      <option value="resolved" ${f.status === 'resolved' ? 'selected' : ''}>Đã giải quyết</option>
+                    </select>
+                    <button type="button" data-fb-save="${f.id}" class="adm-btn-primary !py-1 !px-2.5 text-[11px]">Lưu</button>
+                    <button type="button" data-fb-del="${f.id}" class="rounded-lg bg-rose-50 px-2 py-1 text-[11px] font-bold text-rose-700">Xóa</button>
+                  </div>
+                </div>`;
+            }).join('') : '<p class="py-8 text-center text-xs text-slate-400">Không có phản hồi hoặc báo cáo vi phạm nào.</p>'}
+          </div>
+        </div>
+
+        <!-- Nhật ký Quản trị (Audit Log) -->
+        <div class="adm-card p-5 lg:col-span-5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-black text-slate-900">📜 Nhật ký Quản trị (Audit Log)</h3>
+            <span class="text-[11px] font-bold text-slate-400">${logs.length} bản ghi</span>
+          </div>
+          <input id="audit-search" type="search" value="${esc(state.auditSearch)}" placeholder="🔍 Lọc nhật ký thao tác..." class="adm-input !py-1.5 !text-xs" />
+          <div class="max-h-[490px] overflow-y-auto divide-y divide-slate-100 text-xs">
+            ${logs.length ? logs.map(log => `
+              <div class="py-2.5 flex items-start justify-between gap-2">
+                <div>
+                  <span class="font-extrabold text-indigo-600">@${esc(log.user)}</span>
+                  <span class="mx-1 text-slate-400">·</span>
+                  <span class="font-bold text-slate-900">${esc(log.action)}</span>
+                  ${log.detail ? `<div class="text-[11px] text-slate-500 mt-0.5">${esc(log.detail)}</div>` : ''}
+                </div>
+                <span class="shrink-0 text-[10px] text-slate-400">${esc(log.time)}</span>
+              </div>`).join('') : '<p class="py-8 text-center text-slate-400">Chưa có nhật ký nào.</p>'}
+          </div>
+        </div>
+      </div>`;
+  }
+
+  // ---------- MODALS (REUSABLE) ----------
+  function drawQrToCanvas(canvas, text, size = 220) {
+    if (!canvas || typeof window.qrcode !== 'function') return;
+    const qr = window.qrcode(0, 'M');
+    qr.addData(text);
+    qr.make();
+    const count = qr.getModuleCount();
+    const ctx = canvas.getContext('2d');
+    canvas.width = size; canvas.height = size;
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, size, size);
+    const cell = size / (count + 4);
+    ctx.fillStyle = '#0f172a';
+    for (let r = 0; r < count; r++) {
+      for (let c = 0; c < count; c++) {
+        if (qr.isDark(r, c)) ctx.fillRect(Math.round((c + 2) * cell), Math.round((r + 2) * cell), Math.ceil(cell), Math.ceil(cell));
+      }
+    }
+  }
+
+  function openQuestionModal(existing = null) {
+    const q = existing || {
+      topic_slug: 'password', school_level: 'thcs', difficulty: 'Biết',
+      question_text: '', option_a: '', option_b: '', option_c: '', option_d: '',
+      correct_index: 0, explanation: '', hint: ''
+    };
+    const html = `
+      <form id="adm-q-form" class="space-y-3 text-xs">
+        <div class="grid gap-3 sm:grid-cols-3">
+          <div><label class="font-bold block mb-1">Chủ đề</label>
+            <select id="qf-topic" class="adm-input">${TOPICS.map(t => `<option value="${t.slug}" ${q.topic_slug === t.slug ? 'selected' : ''}>${t.icon} ${esc(t.label)}</option>`).join('')}</select>
+          </div>
+          <div><label class="font-bold block mb-1">Cấp học</label>
+            <select id="qf-level" class="adm-input">
+              <option value="tieuhoc" ${q.school_level === 'tieuhoc' ? 'selected' : ''}>Tiểu học</option>
+              <option value="thcs" ${q.school_level === 'thcs' ? 'selected' : ''}>THCS</option>
+              <option value="thpt" ${q.school_level === 'thpt' ? 'selected' : ''}>THPT</option>
+            </select>
+          </div>
+          <div><label class="font-bold block mb-1">Mức độ</label>
+            <select id="qf-diff" class="adm-input">
+              <option value="Biết" ${q.difficulty === 'Biết' ? 'selected' : ''}>Biết</option>
+              <option value="Hiểu" ${q.difficulty === 'Hiểu' ? 'selected' : ''}>Hiểu</option>
+              <option value="Vận dụng" ${q.difficulty === 'Vận dụng' ? 'selected' : ''}>Vận dụng</option>
+            </select>
+          </div>
+        </div>
+        <div><label class="font-bold block mb-1">Nội dung tình huống *</label><textarea id="qf-text" rows="3" class="adm-input" required>${esc(q.question_text)}</textarea></div>
+        <div class="grid gap-2 sm:grid-cols-2">
+          <div><label class="font-bold block mb-1">Phương án A *</label><input id="qf-a" class="adm-input" value="${esc(q.option_a)}" required /></div>
+          <div><label class="font-bold block mb-1">Phương án B *</label><input id="qf-b" class="adm-input" value="${esc(q.option_b)}" required /></div>
+          <div><label class="font-bold block mb-1">Phương án C *</label><input id="qf-c" class="adm-input" value="${esc(q.option_c)}" required /></div>
+          <div><label class="font-bold block mb-1">Phương án D</label><input id="qf-d" class="adm-input" value="${esc(q.option_d)}" /></div>
+        </div>
+        <div class="grid gap-2 sm:grid-cols-3">
+          <div><label class="font-bold block mb-1">Đáp án đúng</label>
+            <select id="qf-correct" class="adm-input">
+              <option value="0" ${Number(q.correct_index) === 0 ? 'selected' : ''}>A</option>
+              <option value="1" ${Number(q.correct_index) === 1 ? 'selected' : ''}>B</option>
+              <option value="2" ${Number(q.correct_index) === 2 ? 'selected' : ''}>C</option>
+              <option value="3" ${Number(q.correct_index) === 3 ? 'selected' : ''}>D</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2"><label class="font-bold block mb-1">Gợi ý</label><input id="qf-hint" class="adm-input" value="${esc(q.hint)}" /></div>
+        </div>
+        <div><label class="font-bold block mb-1">Giải thích đáp án *</label><textarea id="qf-explain" rows="2" class="adm-input" required>${esc(q.explanation)}</textarea></div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="document.getElementById('adm-modal-close').click()" class="adm-btn-soft">Hủy</button>
+          <button type="submit" class="adm-btn-primary">${existing ? 'Lưu thay đổi' : 'Thêm tình huống'}</button>
+        </div>
+      </form>`;
+    openModal(existing ? `Sửa tình huống #${existing.id}` : 'Thêm tình huống mới', html, 'max-w-2xl');
+    $('#adm-q-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const body = {
+        topic_slug: $('#qf-topic').value, school_level: $('#qf-level').value, difficulty: $('#qf-diff').value,
+        question_text: $('#qf-text').value.trim(), option_a: $('#qf-a').value.trim(), option_b: $('#qf-b').value.trim(),
+        option_c: $('#qf-c').value.trim(), option_d: $('#qf-d').value.trim(),
+        correct_index: Number($('#qf-correct').value), explanation: $('#qf-explain').value.trim(), hint: $('#qf-hint').value.trim()
+      };
+      const r = existing
+        ? await api(`/api/questions/${existing.id}`, { method: 'PUT', body: JSON.stringify(body) })
+        : await api('/api/questions', { method: 'POST', body: JSON.stringify(body) });
+      if (!r.ok) return toast(r.data?.error || 'Lỗi lưu câu hỏi.', 'error');
+      closeModal(); toast(existing ? 'Đã cập nhật tình huống!' : 'Đã thêm tình huống mới!');
+      await loadAllData(); renderSection();
+    });
+  }
+
+  function openEditTopicModal(slug) {
+    const t = state.topics.find(x => x.slug === slug) || topicMeta(slug);
+    openModal(`Sửa Chủ đề: ${t.land_name || t.land}`, `
+      <form id="adm-topic-form" class="space-y-3 text-xs">
+        <div><label class="font-bold block mb-1">Tên vùng đất *</label><input id="tf-land" class="adm-input" value="${esc(t.land_name || t.land)}" required /></div>
+        <div><label class="font-bold block mb-1">Tên chủ đề *</label><input id="tf-title" class="adm-input" value="${esc(t.title || t.label)}" required /></div>
+        <div><label class="font-bold block mb-1">Mô tả</label><textarea id="tf-desc" rows="3" class="adm-input">${esc(t.description || '')}</textarea></div>
+        <div class="flex justify-end gap-2"><button type="submit" class="adm-btn-primary">Lưu chủ đề</button></div>
+      </form>`, 'max-w-lg');
+    $('#adm-topic-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const r = await api(`/api/topics/${slug}`, { method: 'PUT', body: JSON.stringify({ land_name: $('#tf-land').value.trim(), title: $('#tf-title').value.trim(), description: $('#tf-desc').value.trim() }) });
+      if (!r.ok) return toast(r.data?.error || 'Lỗi lưu chủ đề.', 'error');
+      closeModal(); toast('Đã cập nhật chủ đề!'); await loadAllData(); renderSection();
+    });
+  }
+
+  function openImportQuestionsModal() {
+    state.importPreview = [];
+    openModal('Nhập tình huống từ Excel / CSV', `
+      <div class="space-y-3 text-xs">
+        <div class="rounded-xl bg-indigo-50 border border-indigo-200 p-3 text-indigo-900">Các cột: <code>Câu hỏi | A | B | C | D | Đáp án (A/B/C/D) | Giải thích | Gợi ý</code></div>
+        <div class="grid gap-2 sm:grid-cols-3">
+          <select id="imp-t" class="adm-input">${TOPICS.map(t => `<option value="${t.slug}">${t.icon} ${esc(t.label)}</option>`).join('')}</select>
+          <select id="imp-l" class="adm-input"><option value="tieuhoc">Tiểu học</option><option value="thcs" selected>THCS</option><option value="thpt">THPT</option></select>
+          <select id="imp-d" class="adm-input"><option value="Biết">Biết</option><option value="Hiểu">Hiểu</option><option value="Vận dụng">Vận dụng</option></select>
+        </div>
+        <input id="imp-file" type="file" accept=".xlsx,.xls,.csv" class="adm-input" />
+        <div id="imp-status" class="font-bold text-slate-600"></div>
+        <div id="imp-actions" class="hidden flex justify-end"><button type="button" id="imp-commit" class="adm-btn-primary">✅ Nhập vào MySQL</button></div>
+      </div>`, 'max-w-xl');
+    $('#imp-file')?.addEventListener('change', async (e) => {
+      const f = e.target.files?.[0];
+      if (!f || !window.XLSX) return;
+      const wb = window.XLSX.read(await f.arrayBuffer(), { type: 'array' });
+      const rows = window.XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 });
+      const parsed = [];
+      for (let i = 1; i < rows.length; i++) {
+        const r = rows[i] || [];
+        const text = String(r[0] || '').trim(), a = String(r[1] || '').trim(), b = String(r[2] || '').trim(), c = String(r[3] || '').trim(), d = String(r[4] || '').trim();
+        const ans = String(r[5] || 'A').trim().toUpperCase();
+        if (text.length >= 5 && a && b && c) {
+          parsed.push({ question_text: text, option_a: a, option_b: b, option_c: c, option_d: d, correct_index: Math.max(0, ['A', 'B', 'C', 'D'].indexOf(ans[0] || 'A')), explanation: String(r[6] || 'Đáp án đúng theo quy tắc an toàn số.').trim(), hint: String(r[7] || '').trim() });
+        }
+      }
+      state.importPreview = parsed;
+      $('#imp-status').textContent = parsed.length ? `✅ Đã đọc ${parsed.length} câu hợp lệ.` : '⚠️ Không đọc được câu nào.';
+      $('#imp-actions').classList.toggle('hidden', !parsed.length);
+    });
+    $('#imp-commit')?.addEventListener('click', async () => {
+      let ok = 0;
+      for (const item of state.importPreview) {
+        const r = await api('/api/questions', { method: 'POST', body: JSON.stringify({ ...item, topic_slug: $('#imp-t').value, school_level: $('#imp-l').value, difficulty: $('#imp-d').value }) });
+        if (r.ok) ok++;
+      }
+      closeModal(); toast(`Đã nhập ${ok}/${state.importPreview.length} câu hỏi!`); await loadAllData(); renderSection();
+    });
+  }
+
+  function openNewMaterialModal() {
+    openModal('Thêm Tài liệu Dạy học & Học tập', `
+      <form id="adm-mat-form" class="space-y-3 text-xs">
+        <div><label class="font-bold block mb-1">Tiêu đề *</label><input id="mf-title" class="adm-input" required /></div>
+        <div class="grid gap-2 sm:grid-cols-3">
+          <select id="mf-type" class="adm-input">${Object.entries(MAT_TYPES).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select>
+          <select id="mf-lvl" class="adm-input"><option value="ALL">Tất cả cấp</option><option value="tieuhoc">Tiểu học</option><option value="thcs">THCS</option><option value="thpt">THPT</option></select>
+          <select id="mf-topic" class="adm-input"><option value="ALL">5 chủ đề</option>${TOPICS.map(t => `<option value="${t.slug}">${esc(t.label)}</option>`).join('')}</select>
+        </div>
+        <div><label class="font-bold block mb-1">Đường dẫn (URL / Google Drive / YouTube / PDF) *</label><input id="mf-url" class="adm-input" placeholder="https://..." required /></div>
+        <div><label class="font-bold block mb-1">Mô tả</label><textarea id="mf-desc" rows="2" class="adm-input"></textarea></div>
+        <label class="inline-flex items-center gap-2 font-bold"><input id="mf-vis" type="checkbox" checked /> Hiển thị cho Học sinh ở Trang Người dùng</label>
+        <div class="flex justify-end"><button type="submit" class="adm-btn-primary">Lưu tài liệu</button></div>
+      </form>`, 'max-w-xl');
+    $('#adm-mat-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const r = await api('/api/materials', { method: 'POST', body: JSON.stringify({ title: $('#mf-title').value.trim(), type: $('#mf-type').value, school_level: $('#mf-lvl').value, topic_slug: $('#mf-topic').value, url: $('#mf-url').value.trim(), description: $('#mf-desc').value.trim(), visible_to_students: $('#mf-vis').checked }) });
+      if (!r.ok) return toast(r.data?.error || 'Lỗi thêm tài liệu.', 'error');
+      closeModal(); toast('Đã thêm tài liệu!'); await loadAllData(); renderSection();
+    });
+  }
+
+  function openUserModal(existing = null) {
+    const u = existing || { username: '', full_name: '', role: 'teacher', provider: 'local', status: 'active', school_name: '' };
+    openModal(existing ? `Chỉnh sửa: @${existing.username}` : 'Tạo tài khoản Giáo viên / Admin', `
+      <form id="adm-user-form" class="space-y-3 text-xs">
+        <div class="grid gap-3 sm:grid-cols-2">
+          <div><label class="font-bold block mb-1">Tên đăng nhập / Email Google *</label><input id="uf-user" class="adm-input" value="${esc(u.username)}" ${existing ? 'disabled' : 'required'} /></div>
+          <div><label class="font-bold block mb-1">Họ tên hiển thị *</label><input id="uf-name" class="adm-input" value="${esc(u.full_name)}" required /></div>
+          <div><label class="font-bold block mb-1">Vai trò</label>
+            <select id="uf-role" class="adm-input"><option value="teacher" ${u.role === 'teacher' ? 'selected' : ''}>Giáo viên</option><option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Admin</option></select>
+          </div>
+          <div><label class="font-bold block mb-1">Loại tài khoản</label>
+            <select id="uf-prov" class="adm-input"><option value="local" ${u.provider === 'local' ? 'selected' : ''}>🔑 Tài khoản thường</option><option value="google" ${u.provider === 'google' ? 'selected' : ''}>🔵 Tài khoản Google</option></select>
+          </div>
+          <div><label class="font-bold block mb-1">Trạng thái</label>
+            <select id="uf-st" class="adm-input"><option value="active" ${u.status === 'active' ? 'selected' : ''}>✅ Hoạt động</option><option value="pending" ${u.status === 'pending' ? 'selected' : ''}>⏳ Chờ duyệt</option><option value="locked" ${u.status === 'locked' ? 'selected' : ''}>🔒 Khóa</option></select>
+          </div>
+          <div><label class="font-bold block mb-1">Đơn vị / Trường</label><input id="uf-school" class="adm-input" value="${esc(u.school_name || '')}" /></div>
+        </div>
+        <div><label class="font-bold block mb-1">${existing ? 'Đặt mật khẩu mới (bỏ trống nếu giữ nguyên)' : 'Mật khẩu (tối thiểu 6 ký tự; bỏ trống nếu chọn Google)'}</label><input id="uf-pass" type="password" class="adm-input" /></div>
+        <div class="flex justify-end"><button type="submit" class="adm-btn-primary">Lưu tài khoản</button></div>
+      </form>`, 'max-w-xl');
+    $('#adm-user-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const body = { username: $('#uf-user').value.trim(), full_name: $('#uf-name').value.trim(), role: $('#uf-role').value, provider: $('#uf-prov').value, status: $('#uf-st').value, school_name: $('#uf-school').value.trim(), password: $('#uf-pass').value };
+      const r = existing ? await api(`/api/admin/users/${existing.id}`, { method: 'PUT', body: JSON.stringify(body) }) : await api('/api/admin/users', { method: 'POST', body: JSON.stringify(body) });
+      if (!r.ok) return toast(r.data?.error || 'Lỗi lưu tài khoản.', 'error');
+      closeModal(); toast('Đã lưu tài khoản!'); await loadAllData(); renderSection();
+    });
+  }
+
+  function openCreateClassModal() {
+    openModal('Tạo lớp học & Phòng QR mới', `
+      <form id="adm-class-form" class="space-y-3 text-xs">
+        <div class="grid gap-3 sm:grid-cols-2">
+          <div><label class="font-bold block mb-1">Tên lớp *</label><input id="cf-name" class="adm-input" placeholder="VD: 8A1" required /></div>
+          <div><label class="font-bold block mb-1">Cấp học</label><select id="cf-level" class="adm-input"><option value="tieuhoc">Tiểu học</option><option value="thcs" selected>THCS</option><option value="thpt">THPT</option></select></div>
+          <div><label class="font-bold block mb-1">Trường</label><input id="cf-school" class="adm-input" value="Trường học Tỉnh Táo Online" /></div>
+          <div><label class="font-bold block mb-1">Giáo viên</label><input id="cf-teacher" class="adm-input" value="${esc(state.user.full_name || state.user.username)}" /></div>
+          <div><label class="font-bold block mb-1">Sĩ số</label><input id="cf-count" type="number" value="40" class="adm-input" /></div>
+          <div><label class="font-bold block mb-1">Số câu</label><input id="cf-qcount" type="number" value="20" class="adm-input" /></div>
+        </div>
+        <div class="flex justify-end"><button type="submit" class="adm-btn-primary">Tạo lớp &amp; Mã QR</button></div>
+      </form>`, 'max-w-lg');
+    $('#adm-class-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const r = await api('/api/classes', { method: 'POST', body: JSON.stringify({ class_name: $('#cf-name').value.trim(), school_level: $('#cf-level').value, school_name: $('#cf-school').value.trim(), teacher_alias: $('#cf-teacher').value.trim(), student_count: Number($('#cf-count').value) || 40, question_count: Number($('#cf-qcount').value) || 20 }) });
+      if (!r.ok) return toast(r.data?.error || 'Lỗi tạo lớp.', 'error');
+      closeModal(); toast(`Đã tạo lớp ${r.data.class_name} (${r.data.invite_code})`); await loadAllData(); renderSection();
+    });
+  }
+
+  function openQrModal(cls) {
+    const joinUrl = `${window.location.origin}/?room=${encodeURIComponent(cls.invite_code)}`;
+    openModal(`Mã QR Phòng học — Lớp ${cls.class_name}`, `
+      <div class="text-center space-y-4">
+        <div class="rounded-3xl adm-gradient p-6 text-white space-y-3">
+          <div class="font-mono text-4xl font-black tracking-widest">${esc(cls.invite_code)}</div>
+          <div class="inline-block rounded-2xl bg-white p-3"><canvas id="adm-qr-canvas" width="220" height="220"></canvas></div>
+          <div class="text-xs font-bold">Lớp ${esc(cls.class_name)} · ${esc(cls.school_name)}</div>
+        </div>
+        <div class="flex gap-2">
+          <input class="adm-input font-mono text-xs" value="${esc(joinUrl)}" readonly />
+          <button type="button" id="adm-copy-qr" class="adm-btn-primary shrink-0">📋 Sao chép</button>
+        </div>
+      </div>`, 'max-w-md');
+    drawQrToCanvas($('#adm-qr-canvas'), joinUrl, 220);
+    $('#adm-copy-qr')?.addEventListener('click', () => { navigator.clipboard?.writeText(joinUrl); toast('Đã sao chép đường dẫn phòng!'); });
+  }
+
+  function openCodesModal(cls) {
+    const codes = Array.isArray(cls.student_codes) ? [...cls.student_codes] : [];
+    const render = () => {
+      const box = $('#adm-codes-grid');
+      if (box) box.innerHTML = codes.length ? codes.map((c, i) => `<div class="rounded-xl border border-slate-200 px-3 py-1.5 flex justify-between text-xs"><strong class="font-mono text-indigo-700">${esc(c)}</strong><span class="text-slate-400">#${i + 1}</span></div>`).join('') : '<div class="col-span-3 py-6 text-center text-xs text-slate-400">Chưa có mã ẩn danh.</div>';
+    };
+    openModal(`Mã học sinh ẩn danh — Lớp ${cls.class_name}`, `
+      <div class="space-y-3 text-xs">
+        <div class="flex gap-2">
+          <input id="adm-gen-count" type="number" min="1" max="100" value="${cls.student_count || 35}" class="adm-input !w-24" />
+          <button type="button" id="adm-btn-gen-codes" class="adm-btn-primary">🎲 Sinh mã &amp; Lưu MySQL</button>
+          <button type="button" onclick="window.print()" class="adm-btn-soft">🖨️ In</button>
+        </div>
+        <div id="adm-codes-grid" class="grid grid-cols-3 gap-2 max-h-64 overflow-y-auto"></div>
+      </div>`, 'max-w-xl');
+    render();
+    $('#adm-btn-gen-codes')?.addEventListener('click', async () => {
+      const n = Math.min(100, Math.max(1, Number($('#adm-gen-count').value) || 30));
+      const nouns = ['Cáo', 'Mèo', 'Thỏ', 'Rồng', 'Sóc', 'Cú', 'Hạc', 'Sói', 'Ong', 'Koi'];
+      const cleanCls = String(cls.class_name || 'LP').replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+      codes.length = 0;
+      for (let i = 1; i <= n; i++) codes.push(`${nouns[(i - 1) % nouns.length]}${cleanCls}_${String(i).padStart(2, '0')}`);
+      const r = await api(`/api/classes/${cls.id}/codes`, { method: 'PUT', body: JSON.stringify({ student_codes: codes }) });
+      if (r.ok) { cls.student_codes = [...codes]; render(); toast(`Đã lưu ${codes.length} mã ẩn danh!`); }
+    });
+  }
+
+  async function openStudentDetail(studentId) {
+    const r = await api(`/api/teacher/students/${studentId}/detail`);
+    if (!r.ok) return toast(r.data?.error || 'Lỗi tải chi tiết.', 'error');
+    const { student, progress, answers } = r.data;
+    openModal(`Hồ sơ học tập ẩn danh: ${student.nickname}`, `
+      <div class="space-y-4 text-xs">
+        <div class="rounded-2xl bg-indigo-50 p-4 flex justify-between items-center text-slate-900">
+          <div><div class="text-base font-black">${esc(student.nickname)}</div><div>Lớp ${esc(student.class_name)} · ${esc(LEVEL_MAP[student.school_level] || student.school_level)}</div></div>
+          <div class="text-right"><div class="text-lg font-black text-blue-700">${student.xp || 0} XP</div><div>${student.coins || 0} Xu</div></div>
+        </div>
+        <div class="grid gap-2 sm:grid-cols-5">
+          ${TOPICS.map(t => {
+            const p = (progress || []).find(x => x.topic_slug === t.slug);
+            return `<div class="rounded-xl border border-slate-200 p-2.5 text-center"><div>${t.icon}</div><div class="font-extrabold">${t.short}</div><div class="font-black text-blue-600">${p ? p.best_score : 0}đ</div><div class="text-[10px] text-slate-500">${p ? `${p.correct_count}/${p.total_questions}` : 'Chưa làm'}</div></div>`;
+          }).join('')}
+        </div>
+        <div class="max-h-56 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-xl">
+          ${(answers || []).length ? answers.map(a => `<div class="p-2 flex justify-between gap-2"><span><strong class="${a.is_correct ? 'text-emerald-600' : 'text-rose-600'}">${a.is_correct ? '✓' : '✕'}</strong> ${esc(a.question_text || '#' + a.question_id)}</span><span class="text-[10px] text-slate-400 shrink-0">${new Date(a.created_at).toLocaleString('vi-VN')}</span></div>`).join('') : '<div class="p-4 text-center text-slate-400">Chưa có lịch sử trả lời.</div>'}
+        </div>
+      </div>`, 'max-w-2xl');
+  }
+
+  // ---------- RENDER & BIND ----------
+  function renderSection() {
+    const root = $('#adm-content');
+    if (!root) return;
+    if (state.section === 'questions') root.innerHTML = renderQuestionsSection();
+    else if (state.section === 'handbook') root.innerHTML = renderHandbookSection();
+    else if (state.section === 'community') root.innerHTML = renderCommunitySection();
+    else if (state.section === 'library') root.innerHTML = renderLibrarySection();
+    else if (state.section === 'users') root.innerHTML = renderUsersSection();
+    else if (state.section === 'classes') root.innerHTML = renderClassesAndProfileSection();
+    else if (state.section === 'stats') root.innerHTML = renderStatsSection();
+    else if (state.section === 'feedback') root.innerHTML = renderFeedbackAndAuditSection();
+    bindSectionEvents();
+  }
+
+  function bindSectionEvents() {
+    // Questions & Topics
+    $$('[data-umode]').forEach(btn => btn.addEventListener('click', async () => {
+      const r = await api('/api/settings', { method: 'PUT', body: JSON.stringify({ unlock_mode: btn.dataset.umode }) });
+      if (r.ok) { state.unlockMode = btn.dataset.umode; toast('Đã lưu chế độ mở bản đồ!'); renderSection(); }
+    }));
+    $$('[data-tc-toggle]').forEach(btn => btn.addEventListener('click', async () => {
+      const slug = btn.dataset.tcToggle, cur = state.topicControls[slug] || { locked: false, deadline: '' };
+      const r = await api(`/api/topic-controls/${slug}`, { method: 'PUT', body: JSON.stringify({ locked: !cur.locked, deadline: cur.deadline || '' }) });
+      if (r.ok) { state.topicControls[slug] = { locked: r.data.locked, deadline: r.data.deadline }; toast(r.data.locked ? 'Đã khóa chủ đề.' : 'Đã mở chủ đề.'); renderSection(); }
+    }));
+    $$('[data-tc-date]').forEach(inp => inp.addEventListener('change', async () => {
+      const slug = inp.dataset.tcDate, cur = state.topicControls[slug] || { locked: false, deadline: '' };
+      const r = await api(`/api/topic-controls/${slug}`, { method: 'PUT', body: JSON.stringify({ locked: Boolean(cur.locked), deadline: inp.value }) });
+      if (r.ok) { state.topicControls[slug] = { locked: r.data.locked, deadline: r.data.deadline }; toast('Đã lưu hạn hoàn thành!'); }
+    }));
+    $$('[data-edit-topic]').forEach(btn => btn.addEventListener('click', () => openEditTopicModal(btn.dataset.editTopic)));
+    $('#btn-add-q')?.addEventListener('click', () => openQuestionModal(null));
+    $('#btn-import-q')?.addEventListener('click', openImportQuestionsModal);
+    $('#btn-export-q')?.addEventListener('click', exportQuestionsCsv);
+    $('#q-search')?.addEventListener('input', (e) => { state.qSearch = e.target.value; renderSection(); $('#q-search')?.focus(); });
+    $('#q-topic')?.addEventListener('change', (e) => { state.qTopic = e.target.value; renderSection(); });
+    $('#q-level')?.addEventListener('change', (e) => { state.qLevel = e.target.value; renderSection(); });
+    $('#q-diff')?.addEventListener('change', (e) => { state.qDiff = e.target.value; renderSection(); });
+    $$('[data-q-edit]').forEach(btn => btn.addEventListener('click', () => { const q = state.questions.find(x => String(x.id) === btn.dataset.qEdit); if (q) openQuestionModal(q); }));
+    $$('[data-q-del]').forEach(btn => btn.addEventListener('click', async () => {
+      if (!confirm(`Xóa tình huống #${btn.dataset.qDel}?`)) return;
+      const r = await api(`/api/questions/${btn.dataset.qDel}`, { method: 'DELETE' });
+      if (r.ok) { toast('Đã xóa tình huống!'); await loadAllData(); renderSection(); }
+    }));
+
+    // Handbook & Footer & Materials
+    $('#hb-config-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const body = { handbook_url: $('#hb-url').value.trim(), handbook_note: $('#hb-note').value.trim(), lesson_plan_url: $('#hb-lesson').value.trim() };
+      const r = await api('/api/settings', { method: 'PUT', body: JSON.stringify(body) });
+      if (!r.ok) return toast(r.data?.error || 'Chỉ Admin được lưu cấu hình này.', 'error');
+      Object.assign(state.settings, body); toast('Đã lưu cập nhật Cẩm nang & Giáo án!');
+    });
+    $('#footer-config-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const body = { site_author: $('#fc-author').value.trim(), site_email: $('#fc-email').value.trim(), site_phone: $('#fc-phone').value.trim(), site_hotline: $('#fc-hotline').value.trim(), site_org: $('#fc-org').value.trim() };
+      const r = await api('/api/settings', { method: 'PUT', body: JSON.stringify(body) });
+      if (!r.ok) return toast(r.data?.error || 'Chỉ Admin được lưu thông tin chân trang.', 'error');
+      Object.assign(state.settings, body); toast('Đã cập nhật thông tin chân trang đồng bộ sang Trang Học sinh!');
+    });
+    $('#btn-new-mat')?.addEventListener('click', openNewMaterialModal);
+    $$('[data-del-mat]').forEach(btn => btn.addEventListener('click', async () => {
+      if (!confirm('Xóa tài liệu này?')) return;
+      const r = await api(`/api/materials/${btn.dataset.delMat}`, { method: 'DELETE' });
+      if (r.ok) { toast('Đã xóa tài liệu.'); await loadAllData(); renderSection(); }
+    }));
+
+    // Community moderation
+    $('#kw-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const val = $('#kw-input').value.trim();
+      const r = await api('/api/settings', { method: 'PUT', body: JSON.stringify({ banned_keywords: val }) });
+      if (!r.ok) return toast(r.data?.error || 'Chỉ Admin được sửa bộ lọc từ khóa.', 'error');
+      state.settings.banned_keywords = val; toast('Đã lưu bộ lọc từ khóa cấm!'); renderSection();
+    });
+    $('#com-source')?.addEventListener('change', (e) => { state.comSource = e.target.value; renderSection(); });
+    $('#com-status')?.addEventListener('change', (e) => { state.comStatus = e.target.value; renderSection(); });
+    $$('[data-post-act]').forEach(btn => btn.addEventListener('click', async () => {
+      const r = await api(`/api/admin/community/posts/${btn.dataset.postAct}`, { method: 'PATCH', body: JSON.stringify({ status: btn.dataset.postSt }) });
+      if (r.ok) { toast(btn.dataset.postSt === 'approved' ? 'Đã duyệt hiển thị bài đăng!' : 'Đã ẩn bài đăng.'); await loadAllData(); renderSection(); }
+    }));
+    $$('[data-post-del]').forEach(btn => btn.addEventListener('click', async () => {
+      if (!confirm('Xóa vĩnh viễn bài đăng này?')) return;
+      const r = await api(`/api/admin/community/posts/${btn.dataset.postDel}`, { method: 'DELETE' });
+      if (r.ok) { toast('Đã xóa bài đăng.'); await loadAllData(); renderSection(); }
+    }));
+
+    // Library & 5-tier Certificates
+    $('#btn-save-media')?.addEventListener('click', async () => {
+      const media = getMediaLibrary();
+      $$('[data-media-reg]').forEach(inp => { const i = Number(inp.dataset.mediaReg); if (media.regions[i]) media.regions[i].image = inp.value.trim(); });
+      $$('[data-media-av]').forEach(inp => { const i = Number(inp.dataset.mediaAv); if (media.avatars[i]) media.avatars[i].image = inp.value.trim(); });
+      const r = await api('/api/settings', { method: 'PUT', body: JSON.stringify({ media_library_json: media }) });
+      if (!r.ok) return toast(r.data?.error || 'Chỉ Admin được lưu thư viện.', 'error');
+      state.settings.media_library_json = JSON.stringify(media); toast('Đã lưu Thư viện ảnh 5 vùng & Avatar 3D!'); renderSection();
+    });
+    $$('[data-cert-pick]').forEach(card => card.addEventListener('click', (e) => {
+      if (e.target.tagName === 'INPUT') return;
+      state.certPreviewIdx = Number(card.dataset.certPick); renderSection();
+    }));
+    $('#btn-save-certs')?.addEventListener('click', async () => {
+      const certs = getCertTemplates();
+      certs.forEach((c, i) => {
+        c.minPct = Number($(`[data-cert-min="${i}"]`)?.value ?? c.minPct);
+        c.title = $(`[data-cert-title="${i}"]`)?.value.trim() || c.title;
+        c.note = $(`[data-cert-note="${i}"]`)?.value.trim() || c.note;
+      });
+      const r = await api('/api/settings', { method: 'PUT', body: JSON.stringify({ certificate_templates_json: certs }) });
+      if (!r.ok) return toast(r.data?.error || 'Chỉ Admin được lưu mẫu Giấy khen.', 'error');
+      state.settings.certificate_templates_json = JSON.stringify(certs); toast('Đã lưu 5 mẫu Giấy khen (Xuất sắc → Kém)!'); renderSection();
+    });
+
+    // Users
+    $('#btn-new-user')?.addEventListener('click', () => openUserModal(null));
+    $$('[data-u-edit]').forEach(btn => btn.addEventListener('click', () => { const u = state.users.find(x => String(x.id) === btn.dataset.uEdit); if (u) openUserModal(u); }));
+    $$('[data-u-st]').forEach(btn => btn.addEventListener('click', async () => {
+      const r = await api(`/api/admin/users/${btn.dataset.uSt}/status`, { method: 'PATCH', body: JSON.stringify({ status: btn.dataset.uVal }) });
+      if (!r.ok) return toast(r.data?.error || 'Lỗi cập nhật trạng thái.', 'error');
+      toast(btn.dataset.uVal === 'active' ? 'Đã duyệt / mở khóa tài khoản!' : 'Đã khóa tài khoản.');
+      await loadAllData(); renderSection();
+    }));
+    $$('[data-u-del]').forEach(btn => btn.addEventListener('click', async () => {
+      if (!confirm(`Xóa tài khoản @${btn.dataset.uName}?`)) return;
+      const r = await api(`/api/admin/users/${btn.dataset.uDel}`, { method: 'DELETE' });
+      if (r.ok) { toast('Đã xóa tài khoản.'); await loadAllData(); renderSection(); }
+    }));
+
+    // Classes & Profile & Google OAuth
+    $('#btn-new-class')?.addEventListener('click', openCreateClassModal);
+    $$('[data-cls-qr]').forEach(btn => btn.addEventListener('click', () => { const c = state.classes.find(x => String(x.id) === btn.dataset.clsQr); if (c) openQrModal(c); }));
+    $$('[data-cls-codes]').forEach(btn => btn.addEventListener('click', () => { const c = state.classes.find(x => String(x.id) === btn.dataset.clsCodes); if (c) openCodesModal(c); }));
+    $$('[data-cls-toggle]').forEach(btn => btn.addEventListener('click', async () => {
+      const r = await api(`/api/classes/${btn.dataset.clsToggle}/toggle`, { method: 'PATCH' });
+      if (r.ok) { toast(r.data.is_open ? 'Đã mở phòng lớp.' : 'Đã đóng phòng lớp.'); await loadAllData(); renderSection(); }
+    }));
+    $$('[data-cls-del]').forEach(btn => btn.addEventListener('click', async () => {
+      if (!confirm('Xóa lớp học này?')) return;
+      const r = await api(`/api/classes/${btn.dataset.clsDel}`, { method: 'DELETE' });
+      if (r.ok) { toast('Đã xóa lớp học.'); await loadAllData(); renderSection(); }
+    }));
+    $('#adm-chpass-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if ($('#cp-new').value !== $('#cp-confirm').value) return toast('Mật khẩu xác nhận không khớp.', 'error');
+      const r = await api('/api/teacher/change-password', { method: 'PUT', body: JSON.stringify({ current_password: $('#cp-old').value, new_password: $('#cp-new').value }) });
+      if (!r.ok) return toast(r.data?.error || 'Lỗi đổi mật khẩu.', 'error');
+      toast('✅ Đã đổi mật khẩu thành công!'); $('#adm-chpass-form').reset();
+    });
+    $('#google-cfg-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const body = { google_client_id: $('#gc-cid').value.trim(), teacher_email_whitelist: $('#gc-wl').value.trim() };
+      const r = await api('/api/settings', { method: 'PUT', body: JSON.stringify(body) });
+      if (!r.ok) return toast(r.data?.error || 'Lỗi lưu cấu hình Google.', 'error');
+      Object.assign(state.settings, body); toast('✅ Đã lưu cấu hình GOOGLE_CLIENT_ID!');
+    });
+    $('#gemini-cfg-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const keyVal = $('#gm-key').value.trim();
+      const body = { gemini_model: $('#gm-model').value };
+      if (keyVal) body.gemini_api_key = keyVal;
+      const r = await api('/api/settings', { method: 'PUT', body: JSON.stringify(body) });
+      if (!r.ok) return toast(r.data?.error || 'Lỗi lưu cấu hình Gemini AI.', 'error');
+      toast('✅ Đã lưu cấu hình AI Gemini! Táo Bot 3D đã sẵn sàng.');
+      await loadAllData(); renderSection();
+    });
+    $('#btn-test-gemini')?.addEventListener('click', async () => {
+      const out = $('#gm-test-out');
+      out.className = 'rounded-xl bg-blue-50 border border-blue-200 text-blue-800 px-3 py-2 text-[11.5px] font-bold';
+      out.textContent = '⏳ Đang kiểm tra kết nối tới Google Gemini AI...';
+      out.classList.remove('hidden');
+      const r = await api('/api/admin/test-gemini', {
+        method: 'POST',
+        body: JSON.stringify({ gemini_api_key: $('#gm-key').value.trim(), gemini_model: $('#gm-model').value })
+      });
+      if (r.ok && r.data?.ok) {
+        out.className = 'rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 px-3 py-2 text-[11.5px] font-bold';
+        out.textContent = `✅ Kết nối thành công (${r.data.model}): "${r.data.reply}"`;
+      } else {
+        out.className = 'rounded-xl bg-rose-50 border border-rose-200 text-rose-700 px-3 py-2 text-[11.5px] font-bold';
+        out.textContent = `❌ ${r.data?.error || 'Kết nối thất bại. Kiểm tra lại GEMINI_API_KEY.'}`;
+      }
+    });
+
+    // Stats & Results + Chart.js
+    if (state.section === 'stats') renderStatsCharts();
+    $('#stat-level')?.addEventListener('change', async (e) => { state.statLevel = e.target.value; await refreshAnalyticsOnly(); renderSection(); });
+    $('#stat-class')?.addEventListener('change', async (e) => { state.statClass = e.target.value; await refreshAnalyticsOnly(); renderSection(); });
+    $('#res-search')?.addEventListener('input', (e) => { state.resSearch = e.target.value; renderSection(); $('#res-search')?.focus(); });
+    $('#btn-res-csv')?.addEventListener('click', exportResultsCsv);
+    $$('[data-stu-detail]').forEach(btn => btn.addEventListener('click', () => openStudentDetail(Number(btn.dataset.stuDetail))));
+    $$('[data-stu-del]').forEach(btn => btn.addEventListener('click', async () => {
+      if (!confirm(`Xóa dữ liệu học sinh "${btn.dataset.stuName}"?`)) return;
+      const r = await api(`/api/admin/students/${btn.dataset.stuDel}`, { method: 'DELETE' });
+      if (r.ok) { toast('Đã xóa học sinh.'); await loadAllData(); renderSection(); }
+    }));
+
+    // Feedback & Audit Log
+    $('#fb-type')?.addEventListener('change', (e) => { state.fbType = e.target.value; renderSection(); });
+    $('#fb-status')?.addEventListener('change', (e) => { state.fbStatus = e.target.value; renderSection(); });
+    $$('[data-fb-save]').forEach(btn => btn.addEventListener('click', async () => {
+      const id = btn.dataset.fbSave;
+      const status = $(`[data-fb-st="${id}"]`)?.value || 'in_progress';
+      const admin_note = $(`[data-fb-note="${id}"]`)?.value.trim() || '';
+      const r = await api(`/api/admin/feedback/${id}`, { method: 'PATCH', body: JSON.stringify({ status, admin_note }) });
+      if (r.ok) { toast('Đã cập nhật xử lý phản hồi!'); await loadAllData(); renderSection(); }
+    }));
+    $$('[data-fb-del]').forEach(btn => btn.addEventListener('click', async () => {
+      if (!confirm('Xóa phản hồi này?')) return;
+      const r = await api(`/api/admin/feedback/${btn.dataset.fbDel}`, { method: 'DELETE' });
+      if (r.ok) { toast('Đã xóa phản hồi.'); await loadAllData(); renderSection(); }
+    }));
+    $('#audit-search')?.addEventListener('input', (e) => { state.auditSearch = e.target.value; renderSection(); $('#audit-search')?.focus(); });
+  }
+
+  // ---------- CHART.JS RENDERING + EXPORT PNG ----------
+  let barChartInst = null;
+  let donutChartInst = null;
+
+  function downloadCanvasPng(canvas, filename) {
+    if (!canvas) return;
+    const tmp = document.createElement('canvas');
+    tmp.width = canvas.width;
+    tmp.height = canvas.height;
+    const ctx = tmp.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, tmp.width, tmp.height);
+    ctx.drawImage(canvas, 0, 0);
+    const a = document.createElement('a');
+    a.href = tmp.toDataURL('image/png');
+    a.download = filename;
+    a.click();
+    toast(`Đã tải ảnh biểu đồ ${filename}!`);
+  }
+
+  function renderStatsCharts() {
+    if (typeof window.Chart !== 'function') return;
+    if (barChartInst) { try { barChartInst.destroy(); } catch (_) {} barChartInst = null; }
+    if (donutChartInst) { try { donutChartInst.destroy(); } catch (_) {} donutChartInst = null; }
+
+    const dark = document.body.classList.contains('adm-dark');
+    const textColor = dark ? '#cbd5e1' : '#334155';
+    const gridColor = dark ? 'rgba(148,163,184,0.16)' : 'rgba(148,163,184,0.22)';
+    const an = state.analytics || {};
+    const ta = an.topic_accuracy || {};
+    const rd = an.rating_distribution || { 'Xuất sắc': 0, 'Giỏi': 0, 'Khá': 0, 'Trung bình': 0, 'Kém': 0 };
+
+    const barCanvas = $('#adm-chart-topics');
+    if (barCanvas) {
+      const labels = TOPICS.map(t => `${t.short} · ${t.label.split(' ')[0]}`);
+      const okData = TOPICS.map(t => Number(ta[t.slug]?.accuracy_pct || 0));
+      const errData = TOPICS.map(t => {
+        const tot = Number(ta[t.slug]?.total || 0);
+        return tot > 0 ? Math.max(0, 100 - Number(ta[t.slug]?.accuracy_pct || 0)) : 0;
+      });
+      barChartInst = new window.Chart(barCanvas.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Tỷ lệ Đúng (%)', data: okData, backgroundColor: '#10b981', borderRadius: 8 },
+            { label: 'Tỷ lệ Sai (%)', data: errData, backgroundColor: '#f43f5e', borderRadius: 8 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: { beginAtZero: true, max: 100, ticks: { color: textColor }, grid: { color: gridColor } },
+            x: { ticks: { color: textColor }, grid: { display: false } }
+          },
+          plugins: { legend: { labels: { color: textColor, font: { weight: '700' } } } }
+        }
+      });
+      $('#btn-dl-chart-bar')?.addEventListener('click', () => downloadCanvasPng(barCanvas, 'bieu-do-ty-le-dung-sai-5-chu-de.png'));
+    }
+
+    const donutCanvas = $('#adm-chart-ratings');
+    if (donutCanvas) {
+      const tierLabels = ['Xuất sắc', 'Giỏi', 'Khá', 'Trung bình', 'Kém'];
+      const tierData = tierLabels.map(k => Number(rd[k] || 0));
+      donutChartInst = new window.Chart(donutCanvas.getContext('2d'), {
+        type: 'doughnut',
+        data: {
+          labels: tierLabels,
+          datasets: [{
+            data: tierData,
+            backgroundColor: ['#f59e0b', '#10b981', '#3b82f6', '#f97316', '#f43f5e'],
+            borderWidth: 2,
+            borderColor: dark ? '#111c33' : '#ffffff'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '60%',
+          plugins: { legend: { position: 'bottom', labels: { color: textColor, boxWidth: 12, font: { size: 11, weight: '700' } } } }
+        }
+      });
+      $('#btn-dl-chart-donut')?.addEventListener('click', () => downloadCanvasPng(donutCanvas, 'bieu-do-5-muc-xep-loai.png'));
+    }
+  }
+
+  // ---------- INIT ----------
+  document.addEventListener('DOMContentLoaded', async () => {
+    try { applyTheme(localStorage.getItem(THEME_KEY) === '1'); } catch (_) {}
+    $('#adm-theme-toggle')?.addEventListener('click', () => {
+      applyTheme(!document.body.classList.contains('adm-dark'));
+      if (state.section === 'stats') renderStatsCharts();
+    });
+
+    // Quick Search chức năng
+    const qsInput = $('#adm-quick-search');
+    const qsBox = $('#adm-quick-results');
+    const renderQuick = (raw) => {
+      const q = String(raw || '').trim().toLowerCase();
+      if (!q) { qsBox.classList.add('hidden'); return; }
+      const hits = QUICK_INDEX.filter(it => (it.sec !== 'users' || isAdmin()) && (`${it.label} ${it.keys}`).toLowerCase().includes(q));
+      qsBox.innerHTML = hits.length
+        ? hits.map(h => `<button type="button" data-q-go="${h.sec}" class="w-full flex items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-bold hover:bg-indigo-50 text-slate-800"><span>${h.icon}</span><span>${esc(h.label)}</span></button>`).join('')
+        : '<div class="px-3 py-2 text-xs text-slate-400">Không tìm thấy chức năng phù hợp</div>';
+      qsBox.classList.remove('hidden');
+      $$('[data-q-go]', qsBox).forEach(b => b.addEventListener('click', () => {
+        qsInput.value = ''; qsBox.classList.add('hidden'); switchSection(b.dataset.qGo);
+      }));
+    };
+    qsInput?.addEventListener('input', (e) => renderQuick(e.target.value));
+    document.addEventListener('click', (e) => {
+      if (qsBox && !qsBox.contains(e.target) && e.target !== qsInput) qsBox.classList.add('hidden');
+      const nd = $('#adm-notif-dropdown');
+      const nb = $('#adm-notif-btn');
+      if (nd && !nd.contains(e.target) && !nb?.contains(e.target)) nd.classList.add('hidden');
+    });
+
+    // Notification bell toggle
+    $('#adm-notif-btn')?.addEventListener('click', () => $('#adm-notif-dropdown')?.classList.toggle('hidden'));
+
+    // Sidebar mobile
+    $('#adm-open-sidebar')?.addEventListener('click', () => { $('#adm-sidebar')?.classList.add('open'); $('#adm-backdrop')?.classList.remove('hidden'); });
+    const closeSb = () => { $('#adm-sidebar')?.classList.remove('open'); $('#adm-backdrop')?.classList.add('hidden'); };
+    $('#adm-close-sidebar')?.addEventListener('click', closeSb);
+    $('#adm-backdrop')?.addEventListener('click', closeSb);
+    $$('#adm-nav .adm-nav-btn').forEach(btn => btn.addEventListener('click', () => switchSection(btn.dataset.sec)));
+
+    $('#adm-refresh-btn')?.addEventListener('click', async () => { await loadAllData(); renderSection(); toast('Đã làm mới dữ liệu từ MySQL!'); });
+    $('#adm-logout-btn')?.addEventListener('click', () => { clearSession(); showLoginScreen(''); toast('Đã đăng xuất.'); });
+
+    // Login
+    $('#adm-login-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = $('#adm-login-error'); errEl.classList.add('hidden');
+      const btn = $('#adm-login-btn'); btn.disabled = true; btn.textContent = 'Đang xác thực...';
+      try {
+        const r = await api('/api/teacher/login', { method: 'POST', body: JSON.stringify({ username: $('#adm-login-user').value.trim(), password: $('#adm-login-pass').value }) });
+        if (!r.ok || !r.data?.token) { errEl.textContent = r.data?.error || 'Sai tên đăng nhập hoặc mật khẩu.'; errEl.classList.remove('hidden'); return; }
+        setSession(r.data.token, r.data.teacher);
+        await enterApp(r.data.teacher);
+        toast(`Chào mừng @${r.data.teacher.username}!`);
+      } catch (_) {
+        errEl.textContent = 'Không kết nối được máy chủ. Kiểm tra Node.js và XAMPP MySQL.'; errEl.classList.remove('hidden');
+      } finally { btn.disabled = false; btn.textContent = 'Đăng nhập vào Trang Quản trị →'; }
+    });
+
+    if (getToken()) {
+      const me = await api('/api/teacher/me');
+      if (me.ok && me.data?.teacher) { await enterApp(me.data.teacher); return; }
+      clearSession();
+    }
+    showLoginScreen('');
+  });
+})();

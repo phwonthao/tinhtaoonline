@@ -1,0 +1,485 @@
+/* ==========================================================================
+   Tỉnh Táo Online — Đồng bộ Trang Người Dùng (/) với Backend MySQL & /admin
+   - Đồng bộ Cấu hình chân trang (GET /api/settings)
+   - Đồng bộ Khóa/Mở chủ đề & Chế độ mở tuần tự (GET /api/topic-controls)
+   - Đồng bộ Thống kê thực tế (GET /api/stats/summary)
+   - Đồng bộ Tài liệu học tập (GET /api/materials)
+   - Đồng bộ kết quả hoàn thành Bản đồ 5 Vùng lên MySQL (POST /api/progress)
+   - Điều hướng Quản trị/Giáo viên sang trang độc lập /admin
+   ========================================================================== */
+(() => {
+  'use strict';
+
+  const TOPIC_ORDER = ['password', 'scam', 'privacy', 'netiquette', 'copyright'];
+  const TOPIC_LABELS = {
+    password: 'Vùng 1: Pháo Đài Mật Khẩu',
+    scam: 'Vùng 2: Chợ Tin Giả',
+    privacy: 'Vùng 3: Kho Lưu Trữ Cá Nhân',
+    netiquette: 'Vùng 4: Quảng Trường Giao Tiếp',
+    copyright: 'Vùng 5: Thư Viện Sáng Tạo'
+  };
+
+  window.__TOPIC_CONTROLS__ = {};
+  window.__UNLOCK_MODE__ = 'free';
+  window.__SERVER_MATERIALS__ = [];
+
+  function notify(msg, isErr) {
+    if (typeof window.showToast === 'function') {
+      window.showToast(msg, isErr);
+      return;
+    }
+    alert(msg);
+  }
+
+  async function syncSiteSettings() {
+    try {
+      const resp = await fetch('/api/settings');
+      if (!resp.ok) return;
+      const s = await resp.json();
+      if (!s || typeof s !== 'object') return;
+      if (s.unlock_mode) window.__UNLOCK_MODE__ = s.unlock_mode;
+      if (s.site_title) document.title = s.site_title;
+
+      const authorEl = document.getElementById('footer-author');
+      const emailEl = document.getElementById('footer-email');
+      const phoneEl = document.getElementById('footer-phone');
+      const contactEl = document.getElementById('footer-contact');
+
+      if (authorEl && s.site_author) authorEl.textContent = s.site_author;
+      if (emailEl && s.site_email) emailEl.textContent = s.site_email;
+      if (phoneEl && s.site_phone) phoneEl.textContent = s.site_phone;
+      if (contactEl && (s.site_org || s.site_hotline)) {
+        const orgSafe = String(s.site_org || 'Nền tảng Giáo dục Công dân số').replace(/</g, '&lt;');
+        const hotSafe = String(s.site_hotline || 'Tổng đài 111').replace(/</g, '&lt;');
+        contactEl.innerHTML = `${orgSafe} · <a href="tel:111" class="text-[#1769E8] hover:underline">${hotSafe}</a>`;
+      }
+      if (s.media_library_json) {
+        try {
+          const media = typeof s.media_library_json === 'string' ? JSON.parse(s.media_library_json) : s.media_library_json;
+          const cards = document.querySelectorAll('#world-map-regions-section .topic-3d-card img');
+          if (media && Array.isArray(media.regions) && cards.length) {
+            media.regions.forEach((r, idx) => {
+              if (cards[idx] && r.image) cards[idx].src = r.image;
+            });
+          }
+        } catch (_) {}
+      }
+    } catch (_) {}
+  }
+
+  function decorateWorldMapCards() {
+    const cards = document.querySelectorAll('#world-map-regions-section .topic-3d-card');
+    if (!cards.length) return;
+    cards.forEach((card, idx) => {
+      const slug = TOPIC_ORDER[idx];
+      if (!slug) return;
+      const cfg = window.__TOPIC_CONTROLS__[slug] || { locked: false, deadline: '' };
+      const oldBadge = card.querySelector('.sync-ctrl-badge');
+      if (oldBadge) oldBadge.remove();
+
+      const badge = document.createElement('div');
+      badge.className = 'sync-ctrl-badge absolute top-3 right-3 rounded-full px-2.5 py-1 text-[10px] font-extrabold shadow';
+      if (cfg.locked) {
+        badge.classList.add('bg-rose-600', 'text-white');
+        badge.textContent = '🔒 GV đang khóa';
+        card.classList.add('opacity-75', 'grayscale-[30%]');
+      } else if (cfg.deadline) {
+        badge.classList.add('bg-amber-500', 'text-white');
+        badge.textContent = `📅 Hạn: ${cfg.deadline}`;
+        card.classList.remove('opacity-75', 'grayscale-[30%]');
+      } else {
+        card.classList.remove('opacity-75', 'grayscale-[30%]');
+        return;
+      }
+      const art = card.querySelector('.topic-art-wrap');
+      if (art) art.appendChild(badge);
+    });
+  }
+
+  async function syncTopicControls() {
+    try {
+      const resp = await fetch('/api/topic-controls');
+      if (!resp.ok) return;
+      const data = await resp.json();
+      if (data && data.controls) {
+        window.__TOPIC_CONTROLS__ = data.controls;
+        if (data.unlock_mode) window.__UNLOCK_MODE__ = data.unlock_mode;
+        decorateWorldMapCards();
+      }
+    } catch (_) {}
+  }
+
+  async function syncPublicStats() {
+    try {
+      const resp = await fetch('/api/stats/summary');
+      if (!resp.ok) return;
+      const d = await resp.json();
+      const usersEl = document.getElementById('stat-real-users');
+      const clsEl = document.getElementById('stat-real-classes');
+      const xpEl = document.getElementById('stat-real-xp');
+      const srcEl = document.getElementById('real-stats-source');
+      if (usersEl) usersEl.textContent = String(d.total_students ?? 0);
+      if (clsEl) clsEl.textContent = String(d.total_classes ?? 0);
+      if (xpEl) xpEl.textContent = String(d.total_xp ?? 0);
+      if (srcEl) srcEl.textContent = '🟢 Đồng bộ trực tiếp từ MySQL';
+    } catch (_) {}
+  }
+
+  async function syncMaterialsFromServer() {
+    try {
+      const resp = await fetch('/api/materials');
+      if (!resp.ok) return;
+      const list = await resp.json();
+      if (!Array.isArray(list)) return;
+      window.__SERVER_MATERIALS__ = list.map(m => ({
+        id: `srv_${m.id}`,
+        title: m.title,
+        docType: m.type || 'khac',
+        schoolLevel: (m.school_level || 'ALL').toLowerCase(),
+        topicSlug: (m.topic_slug || 'ALL').toLowerCase(),
+        sourceType: m.type === 'video' ? 'video-link' : 'link',
+        url: m.url && m.url.startsWith('http') ? m.url : (m.url ? '/' + m.url.replace(/^\/+/, '') : '#'),
+        note: m.description || '',
+        uploadedAt: m.created_at ? new Date(m.created_at).toLocaleDateString('vi-VN') : '',
+        fromServer: true
+      }));
+      if (typeof window.renderStudentMaterialsPage === 'function') {
+        const panel = document.getElementById('tab-materials');
+        if (panel && !panel.classList.contains('hidden')) {
+          window.renderStudentMaterialsPage();
+        }
+      }
+    } catch (_) {}
+  }
+
+  function isRegionCompletedLocally(slug) {
+    try {
+      if (window.state && window.state.progressMap && window.state.progressMap[slug]?.completed) return true;
+    } catch (_) {}
+    return false;
+  }
+
+  function guardRegionAccess(slug) {
+    const cfg = window.__TOPIC_CONTROLS__[slug];
+    if (cfg && cfg.locked) {
+      notify(`🔒 ${TOPIC_LABELS[slug] || slug} hiện đang được giáo viên tạm khóa. Em hãy chọn vùng khác đang mở nhé!`, true);
+      return false;
+    }
+    if (window.__UNLOCK_MODE__ === 'sequential') {
+      const idx = TOPIC_ORDER.indexOf(slug);
+      if (idx > 0) {
+        const prevSlug = TOPIC_ORDER[idx - 1];
+        if (!isRegionCompletedLocally(prevSlug)) {
+          notify(`🪜 Giáo viên đang bật chế độ Mở tuần tự: Em cần hoàn thành ${TOPIC_LABELS[prevSlug]} trước khi mở ${TOPIC_LABELS[slug]} nhé!`, true);
+          return false;
+        }
+      }
+    }
+    return true;
+  }
+
+  function installStartLandGuard() {
+    if (typeof window.launchMapRegionIframe === 'function' && !window.__LAUNCH_GUARDED__) {
+      window.__LAUNCH_GUARDED__ = true;
+      const orig = window.launchMapRegionIframe;
+      window.launchMapRegionIframe = function (slug, overrideLevel) {
+        if (!guardRegionAccess(slug)) return;
+        return orig.call(this, slug, overrideLevel);
+      };
+    }
+  }
+
+  // Đồng bộ kết quả hoàn thành Bản đồ 5 vùng lên MySQL (/api/progress)
+  window.addEventListener('message', async (ev) => {
+    const data = ev && ev.data;
+    if (!data || data.type !== 'MAP_GAME_COMPLETE') return;
+    const regionMap = { 1: 'password', 2: 'scam', 3: 'privacy', 4: 'netiquette', 5: 'copyright' };
+    const topicSlug = data.topicSlug || regionMap[Number(data.regionId)] || '';
+    if (!topicSlug) return;
+
+    const studentToken = (() => {
+      try { return sessionStorage.getItem('dca_student_token') || localStorage.getItem('dca_student_token') || ''; } catch (_) { return ''; }
+    })();
+    if (!studentToken) return;
+
+    const score = Math.max(0, Number(data.score || 0));
+    const totalQ = Math.max(1, Number(data.totalQuestions || 4));
+    const correctCount = Math.min(totalQ, Math.max(0, Number(data.correctCount ?? Math.round((score / 40) * totalQ))));
+    try {
+      const resp = await fetch('/api/progress', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${studentToken}`
+        },
+        body: JSON.stringify({
+          topic_slug: topicSlug,
+          score,
+          correct_count: correctCount,
+          total_questions: totalQ,
+          completed: Boolean(data.passed),
+          hints_used: Number(data.hintsUsed || 0),
+          retries: Number(data.retries || 0),
+          play_time: Number(data.playTime || 0)
+        })
+      });
+      if (resp.ok) {
+        const res = await resp.json();
+        if (window.state && window.state.progressMap) {
+          window.state.progressMap[topicSlug] = {
+            topic_slug: topicSlug,
+            best_score: score,
+            correct_count: correctCount,
+            total_questions: totalQ,
+            completed: data.passed ? 1 : 0
+          };
+        }
+        if (window.state && window.state.student && typeof res.xp === 'number') {
+          window.state.student.xp = res.xp;
+          const hXp = document.getElementById('header-xp');
+          if (hXp) hXp.textContent = `${res.xp} XP`;
+          const mXp = document.getElementById('map-xp');
+          if (mXp) mXp.textContent = `${res.xp} XP`;
+        }
+        syncPublicStats();
+      }
+    } catch (_) {}
+  });
+
+  document.addEventListener('DOMContentLoaded', () => {
+    installStartLandGuard();
+    syncSiteSettings();
+    syncTopicControls();
+    syncPublicStats();
+    syncMaterialsFromServer();
+    mountCommunityTwoWayHub();
+
+    // Điều hướng nút thẻ "Quản trị Giáo viên" trên Trang chủ sang cổng độc lập /admin
+    const teacherCard = document.querySelector('.quick-card[data-quick="teacher"]');
+    if (teacherCard) {
+      const clone = teacherCard.cloneNode(true);
+      teacherCard.replaceWith(clone);
+      clone.addEventListener('click', () => {
+        window.location.href = '/admin';
+      });
+    }
+
+    // Thẻ "Tổ chức Dạy học" mở tab Tài liệu học tập (nơi có sẵn Giáo án 45 phút)
+    const guideCard = document.querySelector('.quick-card[data-quick="guide"]');
+    if (guideCard) {
+      const clone = guideCard.cloneNode(true);
+      guideCard.replaceWith(clone);
+      clone.addEventListener('click', () => {
+        if (typeof window.switchTab === 'function') window.switchTab('materials');
+      });
+    }
+
+    // Nút Góp ý / Báo cáo vi phạm ẩn danh (gửi lên /api/feedback, không thu thập PII)
+    const fbBtn = document.getElementById('btn-open-anon-feedback');
+    if (fbBtn) {
+      fbBtn.addEventListener('click', () => {
+        const old = document.getElementById('anon-feedback-modal');
+        if (old) old.remove();
+        const nick = (window.state && window.state.student && window.state.student.nickname) ? window.state.student.nickname : 'Ẩn danh';
+        const modal = document.createElement('div');
+        modal.id = 'anon-feedback-modal';
+        modal.className = 'fixed inset-0 z-[220] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs';
+        modal.innerHTML = `
+          <div class="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-base font-black text-slate-900">💬 Góp ý / Báo cáo vi phạm (Ẩn danh)</h3>
+              <button type="button" id="af-close" class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold">✕</button>
+            </div>
+            <p class="text-xs text-slate-500">Không cần nhập tên thật hay số điện thoại. Góp ý của em sẽ gửi thẳng tới Quản trị viên.</p>
+            <form id="af-form" class="space-y-3 text-xs">
+              <div>
+                <label class="font-bold block mb-1">Loại phản hồi</label>
+                <select id="af-type" class="w-full rounded-xl border border-slate-200 px-3 py-2 font-semibold">
+                  <option value="feedback">💬 Góp ý cải thiện trò chơi</option>
+                  <option value="violation">🚨 Báo cáo nội dung không phù hợp</option>
+                  <option value="bug">🐞 Báo lỗi kỹ thuật</option>
+                </select>
+              </div>
+              <div>
+                <label class="font-bold block mb-1">Chủ đề / Mục liên quan</label>
+                <input id="af-target" type="text" placeholder="VD: Vùng 2 Chợ Tin Giả, bài đăng cộng đồng..." class="w-full rounded-xl border border-slate-200 px-3 py-2" />
+              </div>
+              <div>
+                <label class="font-bold block mb-1">Nội dung chi tiết *</label>
+                <textarea id="af-content" rows="3" required placeholder="Nhập nội dung góp ý hoặc báo cáo..." class="w-full rounded-xl border border-slate-200 px-3 py-2"></textarea>
+              </div>
+              <button type="submit" class="brand-gradient w-full rounded-xl py-2.5 text-xs font-extrabold text-white shadow">Gửi phản hồi ẩn danh</button>
+            </form>
+          </div>`;
+        document.body.appendChild(modal);
+        modal.querySelector('#af-close').addEventListener('click', () => modal.remove());
+        modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
+        modal.querySelector('#af-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          try {
+            const resp = await fetch('/api/feedback', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                type: modal.querySelector('#af-type').value,
+                sender_alias: nick,
+                target_ref: modal.querySelector('#af-target').value.trim(),
+                content: modal.querySelector('#af-content').value.trim()
+              })
+            });
+            const d = await resp.json().catch(() => ({}));
+            if (resp.ok) {
+              modal.remove();
+              notify(d.message || 'Đã gửi phản hồi thành công!');
+            } else {
+              notify(d.error || 'Không gửi được phản hồi.', true);
+            }
+          } catch (_) {
+            notify('Không kết nối được máy chủ để gửi phản hồi.', true);
+          }
+        });
+      });
+    }
+  });
+
+  // =========================================================================
+  // ĐỒNG BỘ MẠNG XÃ HỘI GIẢ LẬP 2 CHIỀU VỚI KIỂM DUYỆT ADMIN (/admin)
+  // =========================================================================
+  function escHtml(s) {
+    return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function mountCommunityTwoWayHub() {
+    const tab = document.getElementById('tab-articles');
+    const grid = document.getElementById('articles-grid');
+    if (!tab || !grid || document.getElementById('community-live-hub')) return;
+
+    const hub = document.createElement('div');
+    hub.id = 'community-live-hub';
+    hub.className = 'mx-auto max-w-[620px] space-y-4 mb-5';
+    hub.innerHTML = `
+      <div class="rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50/70 via-white to-blue-50/60 p-4 shadow-xs space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-black text-indigo-900">✍️ Đăng bài Tuyên truyền An toàn mạng (Ẩn danh)</div>
+            <div class="text-[11px] text-slate-500">Bài viết đi qua Bộ lọc từ khóa cấm và hiển thị công khai sau khi Admin duyệt trên <code>/admin</code>.</div>
+          </div>
+          <button type="button" id="comm-toggle-form" class="rounded-xl bg-indigo-600 hover:bg-indigo-700 px-3.5 py-1.5 text-xs font-extrabold text-white shadow-xs transition">+ Viết bài mới</button>
+        </div>
+        <form id="comm-post-form" class="hidden space-y-2.5 pt-2 border-t border-indigo-100 text-xs">
+          <div class="grid gap-2 sm:grid-cols-2">
+            <select id="comm-topic" class="rounded-xl border border-slate-200 bg-white px-3 py-2 font-bold text-slate-700">
+              <option value="scam">🕵️ Phòng chống Lừa đảo</option>
+              <option value="password">🔐 Mật khẩu &amp; Bảo mật</option>
+              <option value="privacy">🛡️ Bảo vệ Dữ liệu cá nhân</option>
+              <option value="netiquette" selected>💬 Ứng xử Văn minh</option>
+              <option value="copyright">©️ Bản quyền Số &amp; AI</option>
+            </select>
+            <input id="comm-title" type="text" maxlength="160" required placeholder="Tiêu đề thông điệp tuyên truyền..." class="rounded-xl border border-slate-200 bg-white px-3 py-2 font-semibold" />
+          </div>
+          <textarea id="comm-content" rows="3" maxlength="1200" required placeholder="Chia sẻ mẹo an toàn mạng hoặc bài học của em (không ghi SĐT/tên thật)..." class="w-full rounded-xl border border-slate-200 bg-white p-3 font-medium"></textarea>
+          <div id="comm-msg" class="hidden rounded-xl px-3 py-2 text-[11px] font-bold"></div>
+          <div class="flex justify-end gap-2">
+            <button type="button" id="comm-cancel" class="rounded-xl border border-slate-200 bg-white px-3 py-1.5 font-bold text-slate-600">Hủy</button>
+            <button type="submit" class="brand-gradient rounded-xl px-4 py-1.5 font-extrabold text-white shadow-xs">📨 Gửi bài chờ duyệt</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="comm-approved-wrap" class="space-y-3"></div>
+    `;
+
+    grid.parentNode.insertBefore(hub, grid);
+
+    const form = hub.querySelector('#comm-post-form');
+    const msgEl = hub.querySelector('#comm-msg');
+    hub.querySelector('#comm-toggle-form')?.addEventListener('click', () => form.classList.toggle('hidden'));
+    hub.querySelector('#comm-cancel')?.addEventListener('click', () => form.classList.add('hidden'));
+
+    const loadApprovedPosts = async () => {
+      const wrap = document.getElementById('comm-approved-wrap');
+      if (!wrap) return;
+      try {
+        const resp = await fetch('/api/community/posts');
+        if (!resp.ok) return;
+        const posts = await resp.json();
+        if (!Array.isArray(posts) || !posts.length) {
+          wrap.innerHTML = '';
+          return;
+        }
+        const topicFilter = document.getElementById('art-topic-filter')?.value || 'ALL';
+        const q = (document.getElementById('social-search')?.value || '').trim().toLowerCase();
+        const filtered = posts.filter(p => {
+          if (topicFilter !== 'ALL' && p.topic_slug !== topicFilter) return false;
+          if (q && !`${p.title} ${p.content} ${p.author_alias}`.toLowerCase().includes(q)) return false;
+          return true;
+        });
+        if (!filtered.length) { wrap.innerHTML = ''; return; }
+        wrap.innerHTML = `
+          <div class="flex items-center justify-between text-[11px] font-extrabold uppercase tracking-wide text-emerald-700 px-1">
+            <span>✅ Bài viết cộng đồng đã được Admin kiểm duyệt (${filtered.length})</span>
+            <button type="button" id="comm-refresh-btn" class="text-blue-600 hover:underline normal-case">🔄 Cập nhật</button>
+          </div>
+          ${filtered.map(p => `
+            <article class="rounded-2xl border border-emerald-200/80 bg-white p-4 shadow-xs space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <div class="flex items-center gap-1.5">
+                  <span class="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 font-extrabold text-emerald-700">✓ Đã duyệt</span>
+                  <span class="rounded-full bg-indigo-50 px-2.5 py-0.5 font-bold text-indigo-700">${p.source === 'studio' ? '🎨 Góc Sáng tạo' : '🌐 Mạng xã hội'}</span>
+                  <span class="font-extrabold text-slate-800">👤 ${escHtml(p.author_alias)}${p.class_name ? ` · Lớp ${escHtml(p.class_name)}` : ''}</span>
+                </div>
+                <span class="text-[10px] text-slate-400">${p.created_at ? new Date(p.created_at).toLocaleDateString('vi-VN') : ''}</span>
+              </div>
+              <h4 class="text-sm font-black text-slate-900">${escHtml(p.title)}</h4>
+              <p class="text-xs text-slate-700 leading-relaxed whitespace-pre-line">${escHtml(p.content)}</p>
+            </article>`).join('')}
+        `;
+        document.getElementById('comm-refresh-btn')?.addEventListener('click', loadApprovedPosts);
+      } catch (_) {}
+    };
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const title = hub.querySelector('#comm-title').value.trim();
+      const content = hub.querySelector('#comm-content').value.trim();
+      const topic_slug = hub.querySelector('#comm-topic').value;
+      const piiRe = /(\b0\d{9,10}\b|[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-z]{2,})/;
+      if (piiRe.test(`${title} ${content}`)) {
+        msgEl.className = 'rounded-xl bg-amber-50 border border-amber-200 text-amber-800 px-3 py-2 text-[11px] font-bold';
+        msgEl.textContent = '⚠️ Vui lòng không nhập số điện thoại hoặc email cá nhân trong bài đăng nhé!';
+        msgEl.classList.remove('hidden');
+        return;
+      }
+      const nick = (window.state && window.state.student && window.state.student.nickname) ? window.state.student.nickname : 'Công dân số ẩn danh';
+      const cls = (window.state && window.state.student && window.state.student.class_name) ? window.state.student.class_name : '';
+      try {
+        const resp = await fetch('/api/community/posts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ source: 'social', author_alias: nick, class_name: cls, topic_slug, title, content })
+        });
+        const d = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          msgEl.className = 'rounded-xl bg-rose-50 border border-rose-200 text-rose-700 px-3 py-2 text-[11px] font-bold';
+          msgEl.textContent = d.error || 'Không gửi được bài viết.';
+          msgEl.classList.remove('hidden');
+          return;
+        }
+        msgEl.className = d.flagged_keywords
+          ? 'rounded-xl bg-amber-50 border border-amber-200 text-amber-800 px-3 py-2 text-[11px] font-bold'
+          : 'rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 px-3 py-2 text-[11px] font-bold';
+        msgEl.textContent = d.message || 'Đã gửi bài viết chờ Admin duyệt!';
+        msgEl.classList.remove('hidden');
+        hub.querySelector('#comm-title').value = '';
+        hub.querySelector('#comm-content').value = '';
+        notify(d.message || 'Đã gửi bài viết chờ kiểm duyệt!');
+      } catch (_) {
+        notify('Không kết nối được máy chủ.', true);
+      }
+    });
+
+    document.getElementById('art-topic-filter')?.addEventListener('change', loadApprovedPosts);
+    document.getElementById('social-search')?.addEventListener('input', loadApprovedPosts);
+    loadApprovedPosts();
+  }
+})();
