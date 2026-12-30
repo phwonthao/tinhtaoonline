@@ -151,7 +151,7 @@
             Cùng cô giáo 3D và <strong>Táo Bot</strong> chinh phục <strong>5 vùng đất công dân số</strong> với <strong>60 tình huống tương tác</strong> riêng biệt cho Tiểu học, THCS và THPT. Hoàn toàn miễn phí và bảo vệ quyền riêng tư tuyệt đối.
           </p>
           <div class="flex flex-wrap items-center gap-2.5 pt-1">
-            <a href="#start-form" class="inline-flex items-center gap-2 rounded-2xl bg-white px-5 py-3 text-sm font-black text-blue-700 shadow-lg hover:bg-blue-50 transition">
+            <a href="#start-form" onclick="event.preventDefault(); const el = document.getElementById('start-form'); const wrap = document.getElementById('app-scroll-wrap'); if (el && wrap) { const top = el.getBoundingClientRect().top - wrap.getBoundingClientRect().top + wrap.scrollTop - 24; wrap.scrollTo({ top: Math.max(0, top), behavior: 'smooth' }); }" class="inline-flex items-center gap-2 rounded-2xl bg-white px-5 py-3 text-sm font-black text-blue-700 shadow-lg hover:bg-blue-50 transition">
               🚀 Chọn cấp học &amp; Bắt đầu ngay
             </a>
             <button type="button" onclick="if(typeof switchTab==='function') switchTab('world');" class="inline-flex items-center gap-2 rounded-2xl bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/30 px-4 py-3 text-sm font-bold text-white transition">

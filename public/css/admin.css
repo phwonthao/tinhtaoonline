@@ -25,7 +25,7 @@ html.adm-locked,
 body.adm-locked {
   height: 100dvh;
   max-height: 100dvh;
-  overflow: hidden !important;
+  overflow: clip !important;
   overscroll-behavior: none;
 }
 body {
@@ -54,9 +54,9 @@ body {
 
 .adm-main {
   margin-left: 276px;
-  height: 100vh;
-  max-height: 100vh;
-  overflow: hidden;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: clip;
   display: flex;
   flex-direction: column;
 }
