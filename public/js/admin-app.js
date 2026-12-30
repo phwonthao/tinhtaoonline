@@ -882,9 +882,10 @@
               <div>
                 <label class="font-bold block mb-1">Model AI Gemini</label>
                 <select id="gm-model" class="adm-input">
-                  <option value="gemini-2.5-flash" ${(s.gemini_model || 'gemini-2.5-flash') === 'gemini-2.5-flash' ? 'selected' : ''}>gemini-2.5-flash (Khuyên dùng · Nhanh)</option>
-                  <option value="gemini-2.0-flash" ${s.gemini_model === 'gemini-2.0-flash' ? 'selected' : ''}>gemini-2.0-flash</option>
-                  <option value="gemini-1.5-flash" ${s.gemini_model === 'gemini-1.5-flash' ? 'selected' : ''}>gemini-1.5-flash</option>
+                  <option value="gemini-3.5-flash-lite" ${(s.gemini_model || 'gemini-3.5-flash-lite') === 'gemini-3.5-flash-lite' ? 'selected' : ''}>gemini-3.5-flash-lite (Khuyên dùng · Mới nhất)</option>
+                  <option value="gemini-3.0-flash" ${s.gemini_model === 'gemini-3.0-flash' ? 'selected' : ''}>gemini-3.0-flash</option>
+                  <option value="gemini-2.5-flash-lite" ${s.gemini_model === 'gemini-2.5-flash-lite' ? 'selected' : ''}>gemini-2.5-flash-lite</option>
+                  <option value="gemini-2.5-flash" ${s.gemini_model === 'gemini-2.5-flash' ? 'selected' : ''}>gemini-2.5-flash (Tài khoản cũ)</option>
                 </select>
               </div>
               <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="adm-btn-soft text-center">🔑 Lấy khóa miễn phí tại Google AI Studio ↗</a>

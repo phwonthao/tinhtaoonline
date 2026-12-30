@@ -106,7 +106,7 @@ function createChatbotRouter(requireTeacher) {
       const catalogSummary = await fetchCatalogSummary();
 
       let apiKey = (process.env.GEMINI_API_KEY || '').trim();
-      let model = (process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim();
+      let model = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
       if (db) {
         try {
           const [cfgRows] = await db.query(
@@ -132,11 +132,10 @@ function createChatbotRouter(requireTeacher) {
       }
       contents.push({ role: 'user', parts: [{ text: message }] });
 
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 8000);
-
-      try {
+      const callModel = async (mName) => {
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(mName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 8000);
         const apiRes = await fetch(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -148,13 +147,20 @@ function createChatbotRouter(requireTeacher) {
           })
         });
         clearTimeout(timer);
+        return apiRes;
+      };
+
+      try {
+        let apiRes = await callModel(model);
+        if (!apiRes.ok && model !== 'gemini-3.5-flash-lite') {
+          apiRes = await callModel('gemini-3.5-flash-lite');
+        }
         if (!apiRes.ok) return res.json({ ok: false, fallback: true, mode: 'offline', urgent111, piiWarning });
         const data = await apiRes.json();
         const reply = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim();
         if (!reply) return res.json({ ok: false, fallback: true, mode: 'offline', urgent111, piiWarning });
         return res.json({ ok: true, mode: 'ai', reply, urgent111, piiWarning });
       } catch (_) {
-        clearTimeout(timer);
         return res.json({ ok: false, fallback: true, mode: 'offline', urgent111, piiWarning });
       }
     } catch (_) {

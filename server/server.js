@@ -1866,7 +1866,7 @@ const DEFAULT_SITE_SETTINGS = {
   google_client_id: '',
   teacher_email_whitelist: '',
   gemini_api_key: '',
-  gemini_model: 'gemini-2.5-flash',
+  gemini_model: 'gemini-3.5-flash-lite',
   certificate_templates_json: JSON.stringify(DEFAULT_CERT_TEMPLATES),
   media_library_json: JSON.stringify(DEFAULT_MEDIA_LIBRARY)
 };
@@ -1901,30 +1901,43 @@ app.post('/api/admin/test-gemini', requireAdmin, async (req, res) => {
     }
     if (!model) {
       const [[mRow]] = await db.query("SELECT setting_value FROM site_settings WHERE setting_key = 'gemini_model' LIMIT 1");
-      model = (mRow?.setting_value || process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim();
+      model = (mRow?.setting_value || process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
     }
     if (!apiKey) {
       return res.status(400).json({ ok: false, error: 'Chưa nhập GEMINI_API_KEY.' });
     }
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 9000);
-    const apiRes = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      signal: controller.signal,
-      body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: 'Chào ngắn gọn 1 câu bằng tiếng Việt xác nhận Táo Bot 3D đã kết nối Gemini thành công.' }] }],
-        generationConfig: { temperature: 0.2, maxOutputTokens: 80 }
-      })
-    });
-    clearTimeout(timer);
-    const data = await apiRes.json().catch(() => ({}));
+    const callGemini = async (mName) => {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(mName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 9000);
+      const apiRes = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: 'Chào ngắn gọn 1 câu bằng tiếng Việt xác nhận Táo Bot 3D đã kết nối Gemini thành công.' }] }],
+          generationConfig: { temperature: 0.2, maxOutputTokens: 80 }
+        })
+      });
+      clearTimeout(timer);
+      const data = await apiRes.json().catch(() => ({}));
+      return { apiRes, data };
+    };
+
+    let usedModel = model;
+    let { apiRes, data } = await callGemini(usedModel);
+    if (!apiRes.ok && usedModel !== 'gemini-3.5-flash-lite' && /no longer available|not found|deprecated/i.test(String(data?.error?.message || ''))) {
+      usedModel = 'gemini-3.5-flash-lite';
+      ({ apiRes, data } = await callGemini(usedModel));
+      if (apiRes.ok) {
+        await db.query("INSERT INTO site_settings (setting_key, setting_value) VALUES ('gemini_model', ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)", [usedModel]).catch(() => {});
+      }
+    }
     if (!apiRes.ok) {
       return res.status(400).json({ ok: false, error: data?.error?.message || `Gemini trả về mã lỗi ${apiRes.status}. Kiểm tra lại API Key hoặc tên model.` });
     }
     const reply = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim() || 'Kết nối thành công!';
-    res.json({ ok: true, model, reply });
+    res.json({ ok: true, model: usedModel, reply });
   } catch (err) {
     return res.status(500).json({ ok: false, error: 'Không kết nối được máy chủ Google Gemini: ' + err.message });
   }
