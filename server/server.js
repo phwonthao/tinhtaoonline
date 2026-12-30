@@ -757,6 +757,8 @@ async function recalcStudentStats(studentId) {
     studentId
   ]);
 
+  if (typeof broadcastLeaderboardUpdate === 'function') broadcastLeaderboardUpdate();
+
   return { xp: totalXp, coins: Number(stu?.coins || 0), badges, achievements, progRows, rpgRows };
 }
 
@@ -983,11 +985,38 @@ app.post('/api/rpg/cosmetic', requireStudent, async (req, res) => {
   }
 });
 
+// Real-time Server-Sent Events (SSE) đẩy cập nhật Bảng xếp hạng tức thì
+const leaderboardSseClients = new Set();
+function broadcastLeaderboardUpdate() {
+  const payload = `event: leaderboard\ndata: ${JSON.stringify({ ts: Date.now() })}\n\n`;
+  for (const res of leaderboardSseClients) {
+    try { res.write(payload); } catch (_) { leaderboardSseClients.delete(res); }
+  }
+}
+
+app.get('/api/leaderboard/stream', (req, res) => {
+  res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
+  res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
+  if (typeof res.flushHeaders === 'function') res.flushHeaders();
+  res.write(`event: connected\ndata: ${JSON.stringify({ ok: true, ts: Date.now() })}\n\n`);
+  leaderboardSseClients.add(res);
+  const keepAlive = setInterval(() => {
+    try { res.write(': ping\n\n'); } catch (_) {}
+  }, 25000);
+  req.on('close', () => {
+    clearInterval(keepAlive);
+    leaderboardSseClients.delete(res);
+  });
+});
+
 // Bảng xếp hạng công khai (chỉ trả trường ẩn danh, không trả dữ liệu quản trị)
 app.get('/api/leaderboard', async (req, res) => {
   try {
+    res.setHeader('Cache-Control', 'no-store');
     const level = req.query.level;
-    let sql = 'SELECT id, nickname, school_level, class_name, avatar, xp, badges FROM students';
+    let sql = 'SELECT id, nickname, school_level, class_name, avatar, xp, badges, updated_at FROM students';
     const params = [];
     if (level && VALID_LEVELS.includes(level)) {
       sql += ' WHERE school_level = ?';
@@ -2220,6 +2249,7 @@ app.delete('/api/admin/students/:id', requireTeacher, async (req, res) => {
     const [existing] = await db.query('SELECT nickname, class_name FROM students WHERE id = ? LIMIT 1', [id]);
     if (!existing.length) return res.status(404).json({ error: 'Không tìm thấy học sinh.' });
     await db.query('DELETE FROM students WHERE id = ?', [id]);
+    broadcastLeaderboardUpdate();
     await writeAuditLog(req.teacher.username, 'Xóa dữ liệu học sinh', `${existing[0].nickname} (${existing[0].class_name})`);
     res.json({ ok: true, id });
   } catch (err) {

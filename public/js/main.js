@@ -1720,7 +1720,11 @@ function switchTab(tab) {
   if (tab === 'home') renderRealUserStats();
   if (tab === 'world') renderWorldMap();
   if (tab === 'lab' && typeof window.renderSafetyLabPage === 'function') window.renderSafetyLabPage();
-  if (tab === 'leaderboard') renderLeaderboard();
+  if (tab === 'leaderboard') {
+    startLiveLeaderboard();
+  } else {
+    stopLiveLeaderboard();
+  }
   if (tab === 'teacher') { if (typeof window.renderTeacherPortal === 'function') window.renderTeacherPortal(); else renderTeacher(); }
   if (tab === 'handbook' && typeof window.renderHandbookPage === 'function') window.renderHandbookPage();
   if (tab === 'articles' && typeof window.renderArticlesPage === 'function') window.renderArticlesPage();
@@ -2121,27 +2125,138 @@ async function finishLand() {
   renderWorldMap();
 }
 
+let _lbEventSource = null;
+let _lbPollTimer = null;
+let _lbPrevXpMap = {};
+let _lbControlsBound = false;
+
+async function refreshLeaderboardFromServer() {
+  if (!state.useServer) {
+    syncOfflineTeacherResults();
+    renderLeaderboard();
+    return;
+  }
+  try {
+    const fresh = await apiFetch('/api/leaderboard');
+    if (Array.isArray(fresh)) {
+      state.teacherResults = fresh;
+      const tsEl = document.getElementById('lb-last-updated');
+      if (tsEl) tsEl.textContent = `· Cập nhật lúc ${new Date().toLocaleTimeString('vi-VN')}`;
+    }
+  } catch (_) {}
+  renderLeaderboard();
+}
+
+function startLiveLeaderboard() {
+  if (!_lbControlsBound) {
+    _lbControlsBound = true;
+    document.getElementById('lb-search')?.addEventListener('input', () => renderLeaderboard());
+    document.getElementById('btn-lb-refresh')?.addEventListener('click', () => refreshLeaderboardFromServer());
+  }
+  refreshLeaderboardFromServer();
+
+  if (state.useServer && typeof EventSource === 'function' && !_lbEventSource) {
+    try {
+      _lbEventSource = new EventSource('/api/leaderboard/stream');
+      _lbEventSource.addEventListener('leaderboard', () => {
+        refreshLeaderboardFromServer();
+      });
+      _lbEventSource.onerror = () => {
+        // Tự dùng fallback polling nếu mạng tạm ngắt
+      };
+    } catch (_) {}
+  }
+
+  if (!_lbPollTimer) {
+    _lbPollTimer = setInterval(() => {
+      const panel = document.getElementById('tab-leaderboard');
+      if (panel && !panel.classList.contains('hidden')) {
+        refreshLeaderboardFromServer();
+      }
+    }, 8000);
+  }
+}
+
+function stopLiveLeaderboard() {
+  if (_lbEventSource) {
+    try { _lbEventSource.close(); } catch (_) {}
+    _lbEventSource = null;
+  }
+  if (_lbPollTimer) {
+    clearInterval(_lbPollTimer);
+    _lbPollTimer = null;
+  }
+}
+
 function renderLeaderboard() {
   if (!state.useServer) syncOfflineTeacherResults();
-  const filter = document.getElementById('lb-level-filter').value;
-  const rows = state.teacherResults.filter(r => filter === 'ALL' || r.school_level === filter);
+  const filter = document.getElementById('lb-level-filter')?.value || 'ALL';
+  const q = String(document.getElementById('lb-search')?.value || '').trim().toLowerCase();
+  const rows = (state.teacherResults || []).filter(r => {
+    if (filter !== 'ALL' && r.school_level !== filter) return false;
+    if (q) {
+      const hay = `${r.nickname || ''} ${r.class_name || ''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const podium = document.getElementById('lb-podium');
+  if (podium) {
+    const top3 = rows.slice(0, 3);
+    const styles = [
+      { rank: 'HẠNG 1', cls: 'border-amber-300 bg-gradient-to-br from-amber-50 via-white to-yellow-50 text-amber-900', pill: 'bg-amber-500 text-white' },
+      { rank: 'HẠNG 2', cls: 'border-slate-300 bg-gradient-to-br from-slate-50 via-white to-indigo-50 text-slate-800', pill: 'bg-slate-600 text-white' },
+      { rank: 'HẠNG 3', cls: 'border-orange-200 bg-gradient-to-br from-orange-50 via-white to-rose-50 text-orange-900', pill: 'bg-orange-500 text-white' }
+    ];
+    podium.innerHTML = top3.length
+      ? top3.map((r, i) => `
+          <div class="rounded-2xl border-2 p-4 flex items-center justify-between gap-3 shadow-xs ${styles[i].cls}">
+            <div class="min-w-0">
+              <span class="inline-block rounded-full px-2.5 py-0.5 text-[10px] font-black tracking-wide ${styles[i].pill}">${styles[i].rank}</span>
+              <div class="mt-1.5 text-sm sm:text-base font-black truncate">${escapeHtml(r.nickname)}</div>
+              <div class="text-[11px] font-semibold opacity-75">${escapeHtml(LEVEL_LABELS[r.school_level] || r.school_level)} • Lớp ${escapeHtml(r.class_name)}</div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-xl font-black text-pink-600">${Number(r.xp || 0)}</div>
+              <div class="text-[10px] font-extrabold uppercase text-slate-500">XP</div>
+            </div>
+          </div>`).join('')
+      : '';
+  }
+
   const tbody = document.getElementById('lb-body');
+  if (!tbody) return;
   tbody.innerHTML = '';
   if (!rows.length) {
-    tbody.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-xs font-semibold text-slate-500">Chưa có dữ liệu học sinh thật. Hãy đăng nhập hoặc hoàn thành thử thách trên Bản đồ để ghi danh!</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-xs font-semibold text-slate-500">Chưa có dữ liệu học sinh phù hợp. Hãy hoàn thành thử thách trên Trang chủ hoặc Bản đồ 5 Vùng để ghi danh ngay!</td></tr>';
     return;
   }
 
+  const curNick = String(state.student?.nickname || '').toLowerCase();
+  const curCls = String(state.student?.class_name || '').toLowerCase();
+
   rows.forEach((r, idx) => {
-    const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+    const key = `${r.id || r.nickname}_${r.class_name}`;
+    const xpNum = Number(r.xp || 0);
+    const justIncreased = _lbPrevXpMap[key] !== undefined && xpNum > _lbPrevXpMap[key];
+    _lbPrevXpMap[key] = xpNum;
+
+    const isMe = curNick && String(r.nickname || '').toLowerCase() === curNick && (!curCls || String(r.class_name || '').toLowerCase() === curCls);
+    const rankBadge = idx === 0 ? '#1' : idx === 1 ? '#2' : idx === 2 ? '#3' : `#${idx + 1}`;
     const badges = Array.isArray(r.badges) ? r.badges : [];
     const tr = document.createElement('tr');
+    tr.className = `${isMe ? 'bg-indigo-50/70' : ''} ${justIncreased ? 'bg-emerald-50 transition-colors duration-700' : ''}`;
     tr.innerHTML = `
-      <td class="py-3 px-3 font-extrabold text-pink-700">${medal}</td>
-      <td class="py-3 px-3 font-bold text-slate-900">${escapeHtml(r.avatar || '🦊')} ${escapeHtml(r.nickname)}</td>
+      <td class="py-3 px-3 font-extrabold ${idx < 3 ? 'text-amber-600' : 'text-pink-700'}">${rankBadge}</td>
+      <td class="py-3 px-3 font-bold text-slate-900">
+        ${escapeHtml(r.nickname)}
+        ${isMe ? '<span class="ml-1.5 rounded-full bg-indigo-600 px-2 py-0.5 text-[10px] font-extrabold text-white">Bạn</span>' : ''}
+        ${justIncreased ? '<span class="ml-1 rounded-full bg-emerald-500 px-2 py-0.5 text-[10px] font-extrabold text-white">+XP mới</span>' : ''}
+      </td>
       <td class="py-3 px-3 text-slate-600">${escapeHtml(LEVEL_LABELS[r.school_level] || r.school_level)} • ${escapeHtml(r.class_name)}</td>
       <td class="py-3 px-3"><span class="rounded-full bg-purple-50 px-2.5 py-0.5 text-xs font-semibold text-purple-800">${escapeHtml(badges[badges.length - 1] || 'Tân binh số')}</span></td>
-      <td class="py-3 px-3 text-right font-extrabold text-pink-600">${Number(r.xp || 0)} XP</td>
+      <td class="py-3 px-3 text-right font-extrabold text-pink-600">${xpNum} XP</td>
     `;
     tbody.appendChild(tr);
   });

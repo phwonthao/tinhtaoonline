@@ -1115,28 +1115,44 @@
       </div>
     </section>
 
-    <!-- GIAI ĐOẠN 5: BẢNG THÀNH TÍCH & XẾP HẠNG -->
+    <!-- GIAI ĐOẠN 5: BẢNG THÀNH TÍCH & XẾP HẠNG THỜI GIAN THỰC -->
     <section id="tab-leaderboard" class="tab-panel hidden space-y-5">
-      <div class="glass-card rounded-3xl p-5 sm:p-6">
+      <div class="glass-card rounded-3xl p-5 sm:p-6 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="text-xl font-extrabold text-pink-900">🏆 Bảng Thành Tích Công Dân Số</h2>
-            <p class="text-xs text-slate-500">Lưu trữ XP, huy hiệu và tiến độ từ cơ sở dữ liệu MySQL.</p>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-xl font-extrabold text-pink-900">Bảng Thành Tích Công Dân Số</h2>
+              <span id="lb-live-badge" class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-700">
+                <span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span>Trực tiếp (Live)</span>
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Tự động cập nhật điểm XP &amp; huy hiệu theo thời gian thực từ máy chủ.
+              <span id="lb-last-updated" class="font-semibold text-indigo-600"></span>
+            </p>
           </div>
-          <select id="lb-level-filter" class="rounded-xl border border-pink-200 bg-white px-3 py-2 text-xs font-bold text-slate-700">
-            <option value="ALL">Tất cả cấp học</option>
-            <option value="tieuhoc">Tiểu học</option>
-            <option value="thcs">THCS</option>
-            <option value="thpt">THPT</option>
-          </select>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="lb-search" type="search" placeholder="Tìm biệt danh / lớp..." class="rounded-xl border border-pink-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 w-40 sm:w-48 focus:outline-none focus:border-pink-400" />
+            <select id="lb-level-filter" class="rounded-xl border border-pink-200 bg-white px-3 py-2 text-xs font-bold text-slate-700">
+              <option value="ALL">Tất cả cấp học</option>
+              <option value="tieuhoc">Tiểu học</option>
+              <option value="thcs">THCS</option>
+              <option value="thpt">THPT</option>
+            </select>
+            <button type="button" id="btn-lb-refresh" class="rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 px-3 py-2 text-xs font-extrabold text-indigo-700 transition">Làm mới</button>
+          </div>
         </div>
 
-        <div class="mt-4 overflow-x-auto">
+        <!-- Top 3 Vinh Danh -->
+        <div id="lb-podium" class="grid gap-3 sm:grid-cols-3"></div>
+
+        <div class="overflow-x-auto">
           <table class="w-full min-w-[540px] border-collapse text-left text-sm">
             <thead>
               <tr class="border-b border-pink-100 text-xs uppercase text-pink-800">
                 <th class="py-3 px-3">Hạng</th>
-                <th class="py-3 px-3">Nhân vật & Biệt danh</th>
+                <th class="py-3 px-3">Nhân vật &amp; Biệt danh</th>
                 <th class="py-3 px-3">Cấp / Lớp</th>
                 <th class="py-3 px-3">Huy hiệu</th>
                 <th class="py-3 px-3 text-right">Tổng XP</th>
