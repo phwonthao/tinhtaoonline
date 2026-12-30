@@ -1237,7 +1237,8 @@ app.get('/api/classes', async (req, res) => {
     res.json(rows.map(r => ({
       ...r,
       is_open: r.is_open !== 0,
-      student_codes: parseJsonArray(r.student_codes_json)
+      student_codes: parseJsonArray(r.student_codes_json),
+      custom_questions: parseJsonArray(r.custom_questions_json)
     })));
   } catch (err) {
     return serverError(res, err, 'GET /api/classes');
@@ -2284,6 +2285,37 @@ app.put('/api/classes/:id/codes', requireTeacher, async (req, res) => {
   }
 });
 
+// Lưu bộ câu hỏi riêng của lớp (từ file CSV / Excel / Word của giáo viên)
+app.put('/api/classes/:id/questions', requireTeacher, async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'ID lớp không hợp lệ.' });
+    const rawList = Array.isArray(req.body?.questions) ? req.body.questions.slice(0, 120) : [];
+    const cleaned = rawList.map((q, idx) => ({
+      id: `cls_${id}_${idx + 1}`,
+      topic_slug: VALID_TOPICS.includes(q.topic_slug) ? q.topic_slug : 'password',
+      difficulty: VALID_DIFFS.includes(q.difficulty) ? q.difficulty : 'Hiểu',
+      question_text: String(q.question_text || '').trim().slice(0, 600),
+      option_a: String(q.option_a || '').trim().slice(0, 300),
+      option_b: String(q.option_b || '').trim().slice(0, 300),
+      option_c: String(q.option_c || '').trim().slice(0, 300),
+      option_d: String(q.option_d || '').trim().slice(0, 300),
+      correct_index: Math.min(3, Math.max(0, Number(q.correct_index) || 0)),
+      explanation: String(q.explanation || 'Đáp án đúng theo bộ câu hỏi của giáo viên.').trim().slice(0, 600),
+      hint: String(q.hint || '').trim().slice(0, 300)
+    })).filter(q => q.question_text.length >= 3 && q.option_a && q.option_b);
+
+    await db.query(
+      'UPDATE classes SET custom_questions_json = ?, question_count = ? WHERE id = ?',
+      [JSON.stringify(cleaned), cleaned.length || 10, id]
+    );
+    await writeAuditLog(req.teacher.username, 'Đẩy bộ câu hỏi riêng cho lớp', `Lớp ID ${id} (${cleaned.length} câu)`);
+    res.json({ ok: true, id, count: cleaned.length, custom_questions: cleaned });
+  } catch (err) {
+    return serverError(res, err, 'PUT /api/classes/:id/questions');
+  }
+});
+
 // Hybrid Chatbot Táo Bot 3D (AI Gemini + Offline fallback, bảo vệ endpoint quản trị bằng JWT)
 const createChatbotRouter = require('./routes/chatbot');
 app.use('/api/chatbot', createChatbotRouter(requireTeacher));
@@ -2301,6 +2333,7 @@ async function ensureExtendedSchema() {
   await safeAlter('ALTER TABLE teachers ADD COLUMN is_active TINYINT(1) NOT NULL DEFAULT 1');
   await safeAlter('ALTER TABLE classes ADD COLUMN is_open TINYINT(1) NOT NULL DEFAULT 1');
   await safeAlter('ALTER TABLE classes ADD COLUMN student_codes_json TEXT NULL');
+  await safeAlter('ALTER TABLE classes ADD COLUMN custom_questions_json LONGTEXT NULL');
   await safeAlter('ALTER TABLE classes ADD COLUMN created_by INT DEFAULT NULL');
 
   try {

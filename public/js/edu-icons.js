@@ -46,7 +46,29 @@
     play: '<path d="M8 5.5v13l11-6.5-11-6.5Z" fill="currentColor"/>',
     sparkle: '<path d="M12 3.2 13.9 9l5.8 1.9-5.8 1.9-1.9 5.8-1.9-5.8-5.8-1.9L10.1 9 12 3.2Z" fill="#fde047" stroke="#ca8a04" stroke-width="1.5" stroke-linejoin="round"/>',
     music: '<path d="M9.5 17.5V6.5l9-2v11" fill="none" stroke="#7c3aed" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7.2" cy="17.5" r="2.3" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.8"/><circle cx="16.2" cy="15.5" r="2.3" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.8"/>',
-    image: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8"/><circle cx="8.5" cy="9.2" r="1.6" fill="#2563eb"/><path d="m4.5 17 4.5-4.5 3.2 3.2 2.8-2.8 4.5 4.1" fill="none" stroke="#2563eb" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'
+    image: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8"/><circle cx="8.5" cy="9.2" r="1.6" fill="#2563eb"/><path d="m4.5 17 4.5-4.5 3.2 3.2 2.8-2.8 4.5 4.1" fill="none" stroke="#2563eb" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+    robot: '<rect x="4.5" y="7" width="15" height="11.5" rx="3" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.8"/><path d="M12 3.5V7M8.5 12h.01M15.5 12h.01M9.5 15.2h5" fill="none" stroke="#1d4ed8" stroke-width="2" stroke-linecap="round"/>',
+    moon: '<path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z" fill="#e0e7ff" stroke="#4338ca" stroke-width="1.8" stroke-linejoin="round"/>',
+    sun: '<circle cx="12" cy="12" r="4.2" fill="#fef3c7" stroke="#d97706" stroke-width="1.8"/><path d="M12 2.8v2.2m0 14v2.2M4.8 4.8l1.6 1.6m11.2 11.2 1.6 1.6M2.8 12H5m14 0h2.2M4.8 19.2l1.6-1.6m11.2-11.2 1.6-1.6" stroke="#d97706" stroke-width="1.8" stroke-linecap="round"/>',
+    flag: '<path d="M5.5 3.5v17M5.5 4.5h11.5l-2.2 4.2 2.2 4.3H5.5" fill="#ffe4e6" stroke="#e11d48" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>',
+    ticket: '<path d="M4 7.5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2.7a2 2 0 0 0 0 3.6v2.7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2.7a2 2 0 0 0 0-3.6V7.5Z" fill="#fef3c7" stroke="#b45309" stroke-width="1.8"/>',
+    eyeOff: '<path d="M3 3l18 18M10.6 10.6a2.5 2.5 0 0 0 2.8 2.8M9.9 5.3A9.6 9.6 0 0 1 12 5c6 0 9.5 7 9.5 7a16 16 0 0 1-2.8 3.6M6.5 6.8C4 8.6 2.5 12 2.5 12s3.5 7 9.5 7c1.6 0 3-.4 4.2-1" fill="none" stroke="#64748b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+    pause: '<rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="#e2e8f0" stroke="#475569" stroke-width="1.8"/><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="#e2e8f0" stroke="#475569" stroke-width="1.8"/>',
+    dotGreen: '<circle cx="12" cy="12" r="5.5" fill="#10b981"/>',
+    dotBlue: '<circle cx="12" cy="12" r="5.5" fill="#2563eb"/>',
+    dotRed: '<circle cx="12" cy="12" r="5.5" fill="#e11d48"/>',
+    dotAmber: '<circle cx="12" cy="12" r="5.5" fill="#f59e0b"/>',
+    plus: '<path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+    bag: '<path d="M6 8h12l-1 11.5a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 7 19.5L6 8Z" fill="#fef3c7" stroke="#d97706" stroke-width="1.8"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8" fill="none" stroke="#d97706" stroke-width="1.8"/>',
+    coin: '<circle cx="12" cy="12" r="8.5" fill="#fde047" stroke="#ca8a04" stroke-width="1.8"/><path d="M12 7.5v9m-2-6.5h3.2a1.5 1.5 0 0 1 0 3H10.5a1.5 1.5 0 0 0 0 3H14" fill="none" stroke="#92400e" stroke-width="1.6" stroke-linecap="round"/>',
+    sprout: '<path d="M7 20h10M12 20v-8m0 0c-3.8 0-6.5-2.5-6.5-6 3.5 0 6.5 2.2 6.5 6Zm0 0c3.8 0 6.5-2.5 6.5-6-3.5 0-6.5 2.2-6.5 6Z" fill="#dcfce7" stroke="#16a34a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+    search: '<circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><line x1="20" y1="20" x2="16" y2="16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+    book: '<path d="M4.5 19A2.5 2.5 0 0 1 7 16.5h12.5M7 3.5h12.5v17H7A2.5 2.5 0 0 1 4.5 18V6A2.5 2.5 0 0 1 7 3.5Z" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.8" stroke-linejoin="round"/>',
+    edit: '<path d="M12 20h8M16.5 4.2a2.1 2.1 0 0 1 3 3L8.2 18.5 4.5 19.5l1-3.7L16.5 4.2Z" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8" stroke-linejoin="round"/>',
+    qrcode: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.2" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.2" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.2" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.8"/><path d="M14 14h2.5v2.5H14zm4 0h2.5v2.5H18zm-4 4h2.5v2.5H14zm4 0h2.5v2.5H18z" fill="#1d4ed8"/>',
+    folder: '<path d="M3.5 7.5A2 2 0 0 1 5.5 5.5h4.2l2 2h6.8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-10Z" fill="#fef3c7" stroke="#d97706" stroke-width="1.8" stroke-linejoin="round"/>',
+    users: '<circle cx="9" cy="8" r="3.2" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.8"/><path d="M3.5 19c.7-3 2.8-4.5 5.5-4.5s4.8 1.5 5.5 4.5M15.5 5.5a2.8 2.8 0 0 1 0 5.4M16.5 14.8c2 .4 3.5 1.7 4 4.2" fill="none" stroke="#1d4ed8" stroke-width="1.8" stroke-linecap="round"/>',
+    chart: '<path d="M4.5 19.5h15M7.5 16v-5m4.5 5V7.5m4.5 8.5v-3" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-linecap="round"/>'
   };
 
   // Map Unicode emojis -> either '3d:<key>' (from user's 12 education icons) or 'svg:<key>'
@@ -105,7 +127,15 @@
     '©️': 'svg:copyright', '©': 'svg:copyright',
     '💾': 'svg:save', '🖨️': 'svg:printer', '🖨': 'svg:printer',
     '🎵': 'svg:music', '🎶': 'svg:music', '🎧': 'svg:music',
-    '🖼️': 'svg:image', '🖼': 'svg:image', '📷': 'svg:image', '📸': 'svg:image'
+    '🖼️': 'svg:image', '🖼': 'svg:image', '📷': 'svg:image', '📸': 'svg:image',
+    '🤖': 'svg:robot', '🌙': 'svg:moon', '☀️': 'svg:sun', '☀': 'svg:sun',
+    '🚩': 'svg:flag', '🎫': 'svg:ticket', '🙈': 'svg:eyeOff', '⏸️': 'svg:pause', '⏸': 'svg:pause',
+    '🟢': 'svg:dotGreen', '🔵': 'svg:dotBlue', '🔴': 'svg:dotRed', '🟠': 'svg:dotAmber', '🟡': 'svg:dotAmber',
+    '➕': 'svg:plus', '🛍️': 'svg:bag', '🛍': 'svg:bag', '🪙': 'svg:coin', '🌱': 'svg:sprout',
+    '🎒': '3d:grad-cap', '🛰️': '3d:telescope', '🛰': '3d:telescope',
+    '🌲': 'svg:lock', '🏙️': 'svg:warn', '🏙': 'svg:warn', '🏰': 'svg:shield', '⛰️': 'svg:copyright', '⛰': 'svg:copyright',
+    '📽️': '3d:elearning-monitor', '📽': '3d:elearning-monitor', '🆘': 'svg:warn', '💡': '3d:idea-books',
+    '🦊': '3d:grad-cap', '🎣': 'svg:warn', '🛡️': 'svg:shield', '👥': 'svg:users', '✏️': 'svg:edit', '✏': 'svg:edit'
   };
 
   function createIconEl(spec) {
@@ -172,8 +202,8 @@
       if (match.index > lastIdx) {
         frag.appendChild(document.createTextNode(txt.slice(lastIdx, match.index)));
       }
-      const cleanRaw = raw.replace(/️/g, '');
-      const spec = EMOJI_MAP[raw] || EMOJI_MAP[cleanRaw] || '3d:idea-books';
+      const cleanRaw = raw.replace(/\uFE0F/g, '');
+      const spec = EMOJI_MAP[raw] || EMOJI_MAP[cleanRaw] || 'svg:sparkle';
       frag.appendChild(createIconEl(spec));
       lastIdx = match.index + raw.length;
     }
@@ -205,7 +235,7 @@
     }
   }
 
-  // Strip emojis from input placeholders too so placeholders stay clean
+  // Strip emojis from input placeholders AND <option> text so dropdowns never show keyboard emojis
   function cleanPlaceholders(root) {
     if (!root || !root.querySelectorAll) return;
     root.querySelectorAll('input[placeholder], textarea[placeholder]').forEach(el => {
@@ -213,6 +243,13 @@
       if (ph && EMOJI_RE.test(ph)) {
         EMOJI_RE.lastIndex = 0;
         el.setAttribute('placeholder', ph.replace(EMOJI_RE, '').replace(/^\s+/, ''));
+      }
+    });
+    root.querySelectorAll('option').forEach(opt => {
+      const txt = opt.textContent;
+      if (txt && EMOJI_RE.test(txt)) {
+        EMOJI_RE.lastIndex = 0;
+        opt.textContent = txt.replace(EMOJI_RE, '').replace(/\s{2,}/g, ' ').trim();
       }
     });
   }

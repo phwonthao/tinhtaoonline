@@ -21,15 +21,15 @@
     { slug: 'copyright', short: 'V5', label: 'Bản quyền số', land: 'Thư Viện Sáng Tạo', icon: '©️' }
   ];
 
-  const LEVEL_MAP = { tieuhoc: 'Tiểu học', thcs: 'THCS', thpt: 'THPT', sinhvien: 'Sinh viên', ALL: 'Tất cả cấp' };
+  const LEVEL_MAP = { tieuhoc: 'Tiểu học', thcs: 'THCS', thpt: 'THPT', sinhvien: 'Sinh viên', ALL: 'Dùng chung 3 cấp' };
   const MAT_TYPES = {
-    giaon: '📘 Kế hoạch bài dạy / Giáo án',
-    phieu: '📝 Phiếu học tập',
-    thaoluan: '💬 Câu hỏi thảo luận',
-    rubric: '✅ Tiêu chí đánh giá',
-    video: '🎬 Video bài giảng',
-    slide: '📊 Bài giảng / Slide',
-    khac: '📁 Tài liệu khác'
+    giaon: 'Kế hoạch bài dạy / Giáo án',
+    slide: 'Slide bài giảng',
+    phieu: 'Phiếu học tập',
+    thaoluan: 'Câu hỏi thảo luận',
+    rubric: 'Tiêu chí đánh giá (Rubric)',
+    video: 'Video bài giảng',
+    khac: 'Cẩm nang / Tài liệu khác'
   };
 
   const QUICK_INDEX = [
@@ -510,32 +510,87 @@
         </div>
       </div>
 
-      <!-- Kho Tài liệu dạy học -->
+      <!-- Kho Tài liệu dạy học phân theo 3 Cấp học & Loại tài liệu -->
       <div class="adm-card p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 class="text-sm font-black text-slate-900">📚 Kho Tài liệu học tập &amp; Giảng dạy (${state.materials.length})</h3>
-            <p class="text-xs text-slate-500">Tài liệu công khai sẽ tự động hiển thị ở mục Tài liệu học tập trên Trang Học sinh.</p>
+            <h3 class="text-sm font-black text-slate-900">Kho Tài liệu Học tập &amp; Giảng dạy (${state.materials.length})</h3>
+            <p class="text-xs text-slate-500">Phân khu rõ ràng theo <strong>Tiểu học · THCS · THPT · Dùng chung</strong> và từng loại tài liệu (Giáo án, Slide, Phiếu HT, Video, Thảo luận, Rubric).</p>
           </div>
-          <button type="button" id="btn-new-mat" class="adm-btn-primary">+ Thêm tài liệu / Video / Slide</button>
+          <button type="button" id="btn-new-mat" class="adm-btn-primary">+ Thêm tài liệu theo cấp &amp; loại</button>
         </div>
-        <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          ${state.materials.map(m => `
-            <div class="rounded-2xl border border-slate-200 p-4 flex flex-col justify-between gap-3">
-              <div class="space-y-1.5">
-                <div class="flex flex-wrap gap-1.5">
-                  <span class="adm-badge bg-indigo-50 text-indigo-700">${esc(MAT_TYPES[m.type] || m.type)}</span>
-                  <span class="adm-badge bg-slate-100 text-slate-700">${esc(LEVEL_MAP[m.school_level] || m.school_level)}</span>
+
+        <div class="grid gap-2 grid-cols-2 sm:grid-cols-5">
+          ${[
+            { k: 'ALL_VIEW', lbl: 'Tất cả', cnt: state.materials.length },
+            { k: 'tieuhoc', lbl: 'Tiểu học (1–5)', cnt: state.materials.filter(m => m.school_level === 'tieuhoc').length },
+            { k: 'thcs', lbl: 'THCS (6–9)', cnt: state.materials.filter(m => m.school_level === 'thcs').length },
+            { k: 'thpt', lbl: 'THPT (10–12)', cnt: state.materials.filter(m => m.school_level === 'thpt').length },
+            { k: 'ALL', lbl: 'Dùng chung 3 cấp', cnt: state.materials.filter(m => !['tieuhoc','thcs','thpt'].includes(m.school_level)).length }
+          ].map(tb => `
+            <button type="button" data-adm-mat-lvl="${tb.k}" class="rounded-xl border px-3 py-2 text-left text-xs font-extrabold transition ${(state.matLvl || 'ALL_VIEW') === tb.k ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-indigo-300'}">
+              <div>${tb.lbl}</div>
+              <div class="text-[11px] opacity-80">${tb.cnt} tài liệu</div>
+            </button>`).join('')}
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[11px] font-bold text-slate-500">Loại:</span>
+          <button type="button" data-adm-mat-type="ALL" class="rounded-full border px-2.5 py-1 text-[11px] font-bold ${(state.matType || 'ALL') === 'ALL' ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200'}">Tất cả</button>
+          ${Object.entries(MAT_TYPES).map(([k, v]) => `
+            <button type="button" data-adm-mat-type="${k}" class="rounded-full border px-2.5 py-1 text-[11px] font-bold ${(state.matType || 'ALL') === k ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-700 border-slate-200'}">${esc(v)}</button>
+          `).join('')}
+        </div>
+
+        ${(() => {
+          const lvF = state.matLvl || 'ALL_VIEW';
+          const tpF = state.matType || 'ALL';
+          const filtered = state.materials.filter(m => {
+            if (tpF !== 'ALL' && m.type !== tpF) return false;
+            if (lvF === 'ALL') return !['tieuhoc', 'thcs', 'thpt'].includes(m.school_level);
+            if (lvF !== 'ALL_VIEW' && m.school_level !== lvF) return false;
+            return true;
+          });
+          if (!filtered.length) return '<div class="rounded-2xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-400">Chưa có tài liệu nào trong phân khu này. Bấm "+ Thêm tài liệu theo cấp &amp; loại" để bổ sung.</div>';
+          const groups = lvF === 'ALL_VIEW'
+            ? [
+                { k: 'tieuhoc', title: 'Khu vực Tiểu học (Lớp 1–5)', pill: 'bg-sky-600 text-white' },
+                { k: 'thcs', title: 'Khu vực THCS (Lớp 6–9)', pill: 'bg-indigo-600 text-white' },
+                { k: 'thpt', title: 'Khu vực THPT (Lớp 10–12)', pill: 'bg-purple-600 text-white' },
+                { k: 'ALL', title: 'Tài liệu Dùng chung 3 Cấp', pill: 'bg-emerald-600 text-white' }
+              ]
+            : [{ k: lvF, title: LEVEL_MAP[lvF] || 'Tài liệu', pill: 'bg-indigo-600 text-white' }];
+          return `<div class="space-y-4">${groups.map(g => {
+            const list = g.k === 'ALL'
+              ? filtered.filter(m => !['tieuhoc', 'thcs', 'thpt'].includes(m.school_level))
+              : (lvF === 'ALL_VIEW' ? filtered.filter(m => m.school_level === g.k) : filtered);
+            if (!list.length) return '';
+            return `
+              <div class="space-y-2">
+                <div class="flex items-center justify-between text-xs font-black text-slate-800">
+                  <span class="inline-flex items-center gap-2"><span class="rounded-full px-2.5 py-0.5 text-[10px] ${g.pill}">${esc(g.title)}</span></span>
+                  <span class="text-slate-500">${list.length} mục</span>
                 </div>
-                <div class="text-sm font-extrabold text-slate-900">${esc(m.title)}</div>
-                <p class="text-xs text-slate-500">${esc(m.description || '')}</p>
-              </div>
-              <div class="flex items-center justify-between border-t border-slate-100 pt-2">
-                <a href="${esc(m.url.startsWith('http') ? m.url : '/' + m.url.replace(/^\/+/, ''))}" target="_blank" class="text-xs font-extrabold text-blue-600 hover:underline">↗ Mở tài liệu</a>
-                <button type="button" data-del-mat="${m.id}" class="rounded-lg bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-700">Xóa</button>
-              </div>
-            </div>`).join('')}
-        </div>
+                <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                  ${list.map(m => `
+                    <div class="rounded-2xl border border-slate-200 p-4 flex flex-col justify-between gap-3">
+                      <div class="space-y-1.5">
+                        <div class="flex flex-wrap gap-1.5">
+                          <span class="adm-badge bg-indigo-50 text-indigo-700">${esc(MAT_TYPES[m.type] || m.type)}</span>
+                          <span class="adm-badge bg-slate-100 text-slate-700">${esc(LEVEL_MAP[m.school_level] || m.school_level)}</span>
+                        </div>
+                        <div class="text-sm font-extrabold text-slate-900">${esc(m.title)}</div>
+                        <p class="text-xs text-slate-500">${esc(m.description || '')}</p>
+                      </div>
+                      <div class="flex items-center justify-between border-t border-slate-100 pt-2">
+                        <a href="${esc(m.url.startsWith('http') ? m.url : '/' + m.url.replace(/^\/+/, ''))}" target="_blank" class="text-xs font-extrabold text-blue-600 hover:underline">Mở tài liệu</a>
+                        <button type="button" data-del-mat="${m.id}" class="rounded-lg bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-700">Xóa</button>
+                      </div>
+                    </div>`).join('')}
+                </div>
+              </div>`;
+          }).filter(Boolean).join('')}</div>`;
+        })()}
       </div>`;
   }
 
@@ -1584,6 +1639,8 @@
       Object.assign(state.settings, body); toast('Đã cập nhật thông tin chân trang đồng bộ sang Trang Học sinh!');
     });
     $('#btn-new-mat')?.addEventListener('click', openNewMaterialModal);
+    $$('[data-adm-mat-lvl]').forEach(btn => btn.addEventListener('click', () => { state.matLvl = btn.dataset.admMatLvl; renderSection(); }));
+    $$('[data-adm-mat-type]').forEach(btn => btn.addEventListener('click', () => { state.matType = btn.dataset.admMatType; renderSection(); }));
     $$('[data-del-mat]').forEach(btn => btn.addEventListener('click', async () => {
       if (!confirm('Xóa tài liệu này?')) return;
       const r = await api(`/api/materials/${btn.dataset.delMat}`, { method: 'DELETE' });

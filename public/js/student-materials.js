@@ -6,13 +6,35 @@
   const LP_IDB_STORE = 'files';
 
   const LP_TYPES = {
-    giaon: { icon: '📘', label: 'Kế hoạch bài dạy', short: 'Giáo án', badge: 'bg-blue-50 text-blue-700 border-blue-200' },
-    phieu: { icon: '📝', label: 'Phiếu học tập', short: 'Phiếu HT', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-    thaoluan: { icon: '💬', label: 'Câu hỏi thảo luận', short: 'Thảo luận', badge: 'bg-amber-50 text-amber-700 border-amber-200' },
-    rubric: { icon: '✅', label: 'Tiêu chí đánh giá', short: 'Rubric', badge: 'bg-purple-50 text-purple-700 border-purple-200' },
-    video: { icon: '🎬', label: 'Video bài giảng', short: 'Video', badge: 'bg-rose-50 text-rose-700 border-rose-200' },
-    khac: { icon: '📁', label: 'Tài liệu khác', short: 'Khác', badge: 'bg-slate-100 text-slate-700 border-slate-200' }
+    giaon: { label: 'Kế hoạch bài dạy (Giáo án)', short: 'Giáo án', badge: 'bg-blue-50 text-blue-700 border-blue-200' },
+    slide: { label: 'Slide bài giảng', short: 'Slide', badge: 'bg-orange-50 text-orange-700 border-orange-200' },
+    phieu: { label: 'Phiếu học tập', short: 'Phiếu HT', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+    thaoluan: { label: 'Câu hỏi thảo luận', short: 'Thảo luận', badge: 'bg-amber-50 text-amber-700 border-amber-200' },
+    rubric: { label: 'Tiêu chí đánh giá (Rubric)', short: 'Rubric', badge: 'bg-purple-50 text-purple-700 border-purple-200' },
+    video: { label: 'Video bài giảng', short: 'Video', badge: 'bg-rose-50 text-rose-700 border-rose-200' },
+    khac: { label: 'Cẩm nang / Tài liệu khác', short: 'Cẩm nang / Khác', badge: 'bg-slate-100 text-slate-700 border-slate-200' }
   };
+
+  const LEVEL_SECTIONS = [
+    { key: 'tieuhoc', label: 'Tiểu học (Lớp 1–5)', short: 'Tiểu học', accent: 'border-sky-200 bg-sky-50/70 text-sky-900', pill: 'bg-sky-600 text-white' },
+    { key: 'thcs', label: 'THCS (Lớp 6–9)', short: 'THCS', accent: 'border-indigo-200 bg-indigo-50/70 text-indigo-900', pill: 'bg-indigo-600 text-white' },
+    { key: 'thpt', label: 'THPT (Lớp 10–12)', short: 'THPT', accent: 'border-purple-200 bg-purple-50/70 text-purple-900', pill: 'bg-purple-600 text-white' },
+    { key: 'all', label: 'Tài liệu Dùng chung 3 Cấp', short: 'Dùng chung', accent: 'border-emerald-200 bg-emerald-50/70 text-emerald-900', pill: 'bg-emerald-600 text-white' }
+  ];
+
+  const SM_ICONS = {
+    book: '<svg class="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
+    video: '<svg class="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><polygon points="10 9 15 12 10 15 10 9"/></svg>',
+    link: '<svg class="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>',
+    file: '<svg class="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>',
+    eye: '<svg class="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="3"/></svg>'
+  };
+
+  function normLevelKey(lv) {
+    const v = String(lv || 'all').toLowerCase();
+    if (v === 'tieuhoc' || v === 'thcs' || v === 'thpt') return v;
+    return 'all';
+  }
 
   const LEVELS = { tieuhoc: 'Tiểu học', thcs: 'THCS', thpt: 'THPT' };
   const TOPICS = [
@@ -327,13 +349,70 @@
     });
   }
 
+  function renderMaterialCard(item) {
+    const tm = LP_TYPES[item.docType] || LP_TYPES.khac;
+    const ext = getExtBadge(item.fileName, item.sourceType);
+    const lvKey = normLevelKey(item.schoolLevel);
+    const lvSec = LEVEL_SECTIONS.find(s => s.key === lvKey) || LEVEL_SECTIONS[3];
+    const topicObj = TOPICS.find(t => t.slug === item.topicSlug);
+    const topicText = topicObj ? topicObj.label : 'Chung 5 chủ đề';
+    const isLink = item.sourceType === 'link' || item.sourceType === 'video-link';
+    const isVideo = item.sourceType === 'video' || item.sourceType === 'video-link' || /\.(mp4|webm|mov|m4v|ogg)$/i.test(item.fileName || '');
+    return `
+      <div class="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs hover:shadow-md transition flex flex-col justify-between gap-3.5">
+        <div class="flex items-start gap-3.5">
+          <div class="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-2xl border font-black shadow-2xs ${ext.cls}">
+            <span>${isVideo ? SM_ICONS.video : (isLink ? SM_ICONS.link : SM_ICONS.file)}</span>
+            <span class="mt-1 text-[9px] tracking-wider">${ext.label}</span>
+          </div>
+          <div class="min-w-0 flex-1 space-y-1.5">
+            <div class="text-sm font-black text-slate-900 line-clamp-2">${esc(item.title)}</div>
+            <div class="flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
+              <span class="rounded-full px-2 py-0.5 ${lvSec.pill}">${esc(lvSec.short)}</span>
+              <span class="rounded-full border px-2 py-0.5 ${tm.badge}">${esc(tm.short)}</span>
+              <span class="rounded-full bg-slate-100 px-2 py-0.5 text-slate-600">${esc(topicText)}</span>
+            </div>
+            ${item.note ? `<p class="text-[11px] text-slate-500 line-clamp-2">${esc(item.note)}</p>` : ''}
+            <div class="text-[10px] text-slate-400 truncate">
+              ${isLink ? esc(item.url || '') : `${esc(item.fileName || '')} · ${formatFileSize(item.size)}`} ${item.uploadedAt ? `· ${esc(item.uploadedAt)}` : ''}
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-slate-100">
+          <button type="button" data-sm-preview="${esc(item.id)}" class="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 hover:bg-indigo-100 px-4 py-2 text-xs font-extrabold text-indigo-700 transition">
+            ${isVideo ? SM_ICONS.video : SM_ICONS.eye}<span>${isVideo ? 'Xem video' : 'Xem nhanh'}</span>
+          </button>
+          ${isLink
+            ? `<a href="${esc(item.url || '#')}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 rounded-full bg-cyan-50 hover:bg-cyan-100 px-4 py-2 text-xs font-extrabold text-cyan-700 transition">${SM_ICONS.link}<span>Mở tài liệu</span></a>`
+            : `<div class="ux u004 u004-inline" data-state="idle" data-sm-u004-id="${esc(item.id)}">
+                 <button class="u004-btn" type="button" aria-label="Tải xuống ${esc(item.title)}">
+                   <span class="u004-track" aria-hidden="true"><span class="u004-bar"></span></span>
+                   <span class="u004-idle" aria-hidden="true">
+                     <span class="u004-arw"><svg viewBox="0 0 24 24"><g class="u004-a"><path d="M12 4.5v11M7 11l5 5 5-5"/></g><path d="M5 19.5h14"/></svg></span>
+                     <b>Tải xuống</b><small>${formatFileSize(item.size)}</small>
+                   </span>
+                   <span class="u004-run" aria-hidden="true"><b class="u004-pct">0%</b><small class="u004-eta">Đang tải...</small></span>
+                   <span class="u004-ok" aria-hidden="true"><i><svg viewBox="0 0 16 16"><path d="M3.5 8.4l3 3 6-6.4"/></svg></i><span>Đã lưu vào máy</span></span>
+                 </button>
+                 <span class="u004-live" aria-live="polite"></span>
+               </div>`
+          }
+        </div>
+      </div>`;
+  }
+
   function renderStudentMaterialsPage() {
     const root = document.getElementById('student-materials-root');
     if (!root) return;
     const all = getMaterials();
+    const countByLevel = { tieuhoc: 0, thcs: 0, thpt: 0, all: 0 };
+    all.forEach(item => { countByLevel[normLevelKey(item.schoolLevel)]++; });
+
     const filtered = all.filter(item => {
       if (smFilterType !== 'ALL' && item.docType !== smFilterType) return false;
-      if (smFilterLevel !== 'ALL' && item.schoolLevel !== 'all' && item.schoolLevel !== smFilterLevel) return false;
+      const lvKey = normLevelKey(item.schoolLevel);
+      if (smFilterLevel !== 'ALL' && lvKey !== smFilterLevel) return false;
       if (smFilterTopic !== 'ALL' && item.topicSlug !== 'all' && item.topicSlug !== smFilterTopic) return false;
       if (smSearch) {
         const q = smSearch.toLowerCase();
@@ -346,36 +425,72 @@
     const videoCount = all.filter(i => i.sourceType === 'video' || i.sourceType === 'video-link' || i.docType === 'video').length;
     const linkCount = all.filter(i => i.sourceType === 'link' || i.sourceType === 'video-link').length;
 
+    const groupedHtml = smFilterLevel === 'ALL'
+      ? LEVEL_SECTIONS.map(sec => {
+          const items = filtered.filter(it => normLevelKey(it.schoolLevel) === sec.key);
+          if (!items.length) return '';
+          return `
+            <div class="space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border px-4 py-2.5 ${sec.accent}">
+                <div class="flex items-center gap-2 font-black text-sm">
+                  <span class="rounded-full px-2.5 py-0.5 text-[10px] font-black ${sec.pill}">${esc(sec.short)}</span>
+                  <span>Khu vực ${esc(sec.label)}</span>
+                </div>
+                <span class="text-xs font-extrabold opacity-80">${items.length} tài liệu</span>
+              </div>
+              <div class="grid gap-4 md:grid-cols-2">${items.map(renderMaterialCard).join('')}</div>
+            </div>`;
+        }).filter(Boolean).join('')
+      : `<div class="grid gap-4 md:grid-cols-2">${filtered.map(renderMaterialCard).join('')}</div>`;
+
     root.innerHTML = `
       <div class="space-y-5">
         <div class="sm-hero-banner rounded-3xl p-5 sm:p-6 text-white shadow-lg flex flex-wrap items-center justify-between gap-4">
           <div class="space-y-1.5 max-w-2xl">
             <div class="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-[11px] font-extrabold">
-              <span>📚 KHO TÀI LIỆU TỪ GIÁO VIÊN</span>
+              ${SM_ICONS.book}<span>KHO TÀI LIỆU PHÂN THEO 3 CẤP HỌC &amp; LOẠI TÀI LIỆU</span>
               <span class="rounded-full bg-emerald-400/25 px-2 py-0.5 text-emerald-100">${all.length} tài liệu</span>
             </div>
             <h2 class="text-xl sm:text-2xl font-black tracking-tight text-white">Tài Liệu Học Tập</h2>
             <p class="text-xs sm:text-sm text-indigo-100/95">
-              Xem trực tiếp bài giảng, phiếu học tập, video và đường link hữu ích do giáo viên đăng tải — có thể xem nhanh ngay hoặc tải về máy.
+              Phân khu riêng cho Tiểu học, THCS, THPT và từng loại học liệu (Giáo án, Slide, Phiếu học tập, Video, Thảo luận, Rubric).
             </p>
           </div>
           <div class="flex flex-wrap gap-2 text-xs font-extrabold">
-            <div class="rounded-2xl bg-white/15 px-3.5 py-2 backdrop-blur-xs">📄 Tài liệu: ${all.length - videoCount}</div>
-            <div class="rounded-2xl bg-white/15 px-3.5 py-2 backdrop-blur-xs">🎬 Video: ${videoCount}</div>
-            <div class="rounded-2xl bg-white/15 px-3.5 py-2 backdrop-blur-xs">🔗 Đường link: ${linkCount}</div>
+            <div class="inline-flex items-center gap-1.5 rounded-2xl bg-white/15 px-3.5 py-2 backdrop-blur-xs">${SM_ICONS.file}<span>Tài liệu: ${all.length - videoCount}</span></div>
+            <div class="inline-flex items-center gap-1.5 rounded-2xl bg-white/15 px-3.5 py-2 backdrop-blur-xs">${SM_ICONS.video}<span>Video: ${videoCount}</span></div>
+            <div class="inline-flex items-center gap-1.5 rounded-2xl bg-white/15 px-3.5 py-2 backdrop-blur-xs">${SM_ICONS.link}<span>Liên kết: ${linkCount}</span></div>
           </div>
         </div>
 
+        <!-- Thanh phân khu 3 Cấp học + Dùng chung -->
+        <div class="grid gap-2.5 grid-cols-2 sm:grid-cols-5">
+          <button type="button" data-sm-lvl-tab="ALL" class="rounded-2xl border-2 px-3.5 py-3 text-left transition ${smFilterLevel === 'ALL' ? 'border-indigo-600 bg-indigo-600 text-white shadow-md' : 'border-slate-200 bg-white hover:border-indigo-300 text-slate-800'}">
+            <div class="text-[11px] font-extrabold opacity-80">Toàn bộ kho</div>
+            <div class="text-sm font-black mt-0.5">Tất cả (${all.length})</div>
+          </button>
+          ${LEVEL_SECTIONS.map(sec => `
+            <button type="button" data-sm-lvl-tab="${sec.key}" class="rounded-2xl border-2 px-3.5 py-3 text-left transition ${smFilterLevel === sec.key ? 'border-indigo-600 bg-indigo-600 text-white shadow-md' : 'border-slate-200 bg-white hover:border-indigo-300 text-slate-800'}">
+              <div class="text-[11px] font-extrabold opacity-80">${esc(sec.label)}</div>
+              <div class="text-sm font-black mt-0.5">${esc(sec.short)} (${countByLevel[sec.key]})</div>
+            </button>`).join('')}
+        </div>
+
         <div class="glass-card rounded-3xl p-4 sm:p-5 bg-white/95 border border-indigo-100 shadow-sm space-y-4">
-          <div class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-            <input id="sm-search" type="text" value="${esc(smSearch)}" placeholder="🔍 Tìm tên tài liệu, ghi chú..." class="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium outline-none focus:border-indigo-500" />
+          <!-- Chip lọc nhanh theo Loại tài liệu -->
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[11px] font-extrabold text-slate-500 mr-1">Loại tài liệu:</span>
+            <button type="button" data-sm-type-chip="ALL" class="rounded-full border px-3 py-1 text-[11px] font-extrabold transition ${smFilterType === 'ALL' ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200 hover:border-indigo-300'}">Tất cả</button>
+            ${Object.entries(LP_TYPES).map(([k, v]) => `
+              <button type="button" data-sm-type-chip="${k}" class="rounded-full border px-3 py-1 text-[11px] font-extrabold transition ${smFilterType === k ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-700 border-slate-200 hover:border-indigo-300'}">${esc(v.short)}</button>
+            `).join('')}
+          </div>
+
+          <div class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+            <input id="sm-search" type="text" value="${esc(smSearch)}" placeholder="Tìm tên tài liệu, ghi chú..." class="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium outline-none focus:border-indigo-500" />
             <select id="sm-filter-type" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-indigo-900 outline-none">
               <option value="ALL">Tất cả loại tài liệu</option>
-              ${Object.entries(LP_TYPES).map(([k, v]) => `<option value="${k}" ${smFilterType === k ? 'selected' : ''}>${v.icon} ${v.label}</option>`).join('')}
-            </select>
-            <select id="sm-filter-level" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-indigo-900 outline-none">
-              <option value="ALL">Tất cả cấp học</option>
-              ${Object.entries(LEVELS).map(([k, v]) => `<option value="${k}" ${smFilterLevel === k ? 'selected' : ''}>${v}</option>`).join('')}
+              ${Object.entries(LP_TYPES).map(([k, v]) => `<option value="${k}" ${smFilterType === k ? 'selected' : ''}>${esc(v.label)}</option>`).join('')}
             </select>
             <select id="sm-filter-topic" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-indigo-900 outline-none">
               <option value="ALL">Tất cả 5 chủ đề</option>
@@ -383,66 +498,12 @@
             </select>
           </div>
 
-          ${filtered.length ? `
-            <div class="grid gap-4 md:grid-cols-2">
-              ${filtered.map(item => {
-                const tm = LP_TYPES[item.docType] || LP_TYPES.khac;
-                const ext = getExtBadge(item.fileName, item.sourceType);
-                const lvlText = item.schoolLevel === 'all' ? 'Tất cả cấp' : (LEVELS[item.schoolLevel] || 'Chung');
-                const topicObj = TOPICS.find(t => t.slug === item.topicSlug);
-                const topicText = topicObj ? topicObj.label : 'Chung 5 chủ đề';
-                const isLink = item.sourceType === 'link' || item.sourceType === 'video-link';
-                const isVideo = item.sourceType === 'video' || item.sourceType === 'video-link' || /\.(mp4|webm|mov|m4v|ogg)$/i.test(item.fileName || '');
-                return `
-                  <div class="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs hover:shadow-md transition flex flex-col justify-between gap-3.5">
-                    <div class="flex items-start gap-3.5">
-                      <div class="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-2xl border font-black shadow-2xs ${ext.cls}">
-                        <span class="text-xl leading-none">${isVideo ? '🎬' : (isLink ? '🔗' : tm.icon)}</span>
-                        <span class="mt-1 text-[9px] tracking-wider">${ext.label}</span>
-                      </div>
-                      <div class="min-w-0 flex-1 space-y-1.5">
-                        <div class="text-sm font-black text-slate-900 line-clamp-2">${esc(item.title)}</div>
-                        <div class="flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
-                          <span class="rounded-full border px-2 py-0.5 ${tm.badge}">${tm.icon} ${tm.short}</span>
-                          <span class="rounded-full bg-indigo-50 px-2 py-0.5 text-indigo-700">${esc(lvlText)}</span>
-                          <span class="rounded-full bg-slate-100 px-2 py-0.5 text-slate-600">${esc(topicText)}</span>
-                        </div>
-                        ${item.note ? `<p class="text-[11px] text-slate-500 line-clamp-2">${esc(item.note)}</p>` : ''}
-                        <div class="text-[10px] text-slate-400 truncate">
-                          ${isLink ? `🔗 ${esc(item.url || '')}` : `${esc(item.fileName || '')} · ${formatFileSize(item.size)}`} · ${esc(item.uploadedAt || '')}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-slate-100">
-                      <button type="button" data-sm-preview="${esc(item.id)}" class="rounded-full bg-indigo-50 hover:bg-indigo-100 px-4 py-2 text-xs font-extrabold text-indigo-700 transition">
-                        ${isVideo ? '▶ Xem video' : '👁 Xem nhanh'}
-                      </button>
-                      ${isLink
-                        ? `<a href="${esc(item.url || '#')}" target="_blank" rel="noopener noreferrer" class="rounded-full bg-cyan-50 hover:bg-cyan-100 px-4 py-2 text-xs font-extrabold text-cyan-700 transition">↗ Mở đường link</a>`
-                        : `<div class="ux u004 u004-inline" data-state="idle" data-sm-u004-id="${esc(item.id)}">
-                             <button class="u004-btn" type="button" aria-label="Tải xuống ${esc(item.title)}">
-                               <span class="u004-track" aria-hidden="true"><span class="u004-bar"></span></span>
-                               <span class="u004-idle" aria-hidden="true">
-                                 <span class="u004-arw"><svg viewBox="0 0 24 24"><g class="u004-a"><path d="M12 4.5v11M7 11l5 5 5-5"/></g><path d="M5 19.5h14"/></svg></span>
-                                 <b>Tải xuống</b><small>${formatFileSize(item.size)}</small>
-                               </span>
-                               <span class="u004-run" aria-hidden="true"><b class="u004-pct">0%</b><small class="u004-eta">Đang tải...</small></span>
-                               <span class="u004-ok" aria-hidden="true"><i><svg viewBox="0 0 16 16"><path d="M3.5 8.4l3 3 6-6.4"/></svg></i><span>Đã lưu vào máy</span></span>
-                             </button>
-                             <span class="u004-live" aria-live="polite"></span>
-                           </div>`
-                      }
-                    </div>
-                  </div>`;
-              }).join('')}
-            </div>
-          ` : `
+          ${filtered.length ? `<div class="space-y-6">${groupedHtml}</div>` : `
             <div class="rounded-2xl border-2 border-dashed border-indigo-200 bg-indigo-50/40 p-10 text-center space-y-2.5">
-              <div class="text-4xl">📚</div>
-              <div class="text-sm font-black text-indigo-950">${all.length ? 'Không có tài liệu nào khớp bộ lọc' : 'Chưa có tài liệu học tập nào được giáo viên đăng tải'}</div>
+              <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700">${SM_ICONS.book}</div>
+              <div class="text-sm font-black text-indigo-950">${all.length ? 'Chưa có tài liệu nào trong phân khu / bộ lọc này' : 'Chưa có tài liệu học tập nào được giáo viên đăng tải'}</div>
               <p class="text-xs text-slate-500 max-w-md mx-auto">
-                ${all.length ? 'Thử xóa từ khóa hoặc chọn "Tất cả" ở bộ lọc phía trên nhé.' : 'Khi giáo viên đăng tài liệu, video hoặc đường link trong mục Tài liệu & Giáo án, toàn bộ sẽ tự động hiển thị ngay tại đây.'}
+                ${all.length ? 'Thử chọn cấp học khác hoặc bấm "Tất cả" để xem toàn bộ tài liệu hiện có.' : 'Khi giáo viên đăng tài liệu theo từng cấp học (Tiểu học, THCS, THPT), toàn bộ sẽ tự động hiển thị đúng khu vực tại đây.'}
               </p>
             </div>
           `}
@@ -451,8 +512,13 @@
 
     root.querySelector('#sm-search')?.addEventListener('input', (e) => { smSearch = e.target.value; renderStudentMaterialsPage(); });
     root.querySelector('#sm-filter-type')?.addEventListener('change', (e) => { smFilterType = e.target.value; renderStudentMaterialsPage(); });
-    root.querySelector('#sm-filter-level')?.addEventListener('change', (e) => { smFilterLevel = e.target.value; renderStudentMaterialsPage(); });
     root.querySelector('#sm-filter-topic')?.addEventListener('change', (e) => { smFilterTopic = e.target.value; renderStudentMaterialsPage(); });
+    root.querySelectorAll('[data-sm-lvl-tab]').forEach(btn => {
+      btn.addEventListener('click', () => { smFilterLevel = btn.dataset.smLvlTab; renderStudentMaterialsPage(); });
+    });
+    root.querySelectorAll('[data-sm-type-chip]').forEach(btn => {
+      btn.addEventListener('click', () => { smFilterType = btn.dataset.smTypeChip; renderStudentMaterialsPage(); });
+    });
     root.querySelectorAll('[data-sm-preview]').forEach(btn => {
       btn.addEventListener('click', () => previewMaterial(btn.dataset.smPreview));
     });

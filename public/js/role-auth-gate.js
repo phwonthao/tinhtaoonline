@@ -376,11 +376,22 @@
       loginBtn.innerHTML = `<span class="inline-flex items-center gap-2">${renderAvatarHtml(loadTeacherAvatar(), 22)}<span>Đổi vai trò / Thoát GV</span></span>`;
       loginBtn.className = 'rounded-full bg-white px-3.5 py-1.5 text-xs font-extrabold text-indigo-800 shadow transition hover:bg-indigo-50 whitespace-nowrap';
     } else if (role === 'student') {
-      loginBtn.textContent = '🔄 Đổi vai trò';
+      loginBtn.innerHTML = '<span class="inline-flex items-center gap-1.5"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12a7.5 7.5 0 1 1-2.1-5.2L20 9.4M20 4.5v4.9h-4.9"/></svg><span>Đổi vai trò</span></span>';
       loginBtn.className = 'rounded-full bg-white/20 px-3 py-1.5 text-xs font-extrabold text-white transition hover:bg-white/30 whitespace-nowrap';
     } else {
       loginBtn.textContent = 'Đăng nhập';
       loginBtn.className = 'rounded-full bg-white/20 px-3 py-1.5 text-xs font-extrabold text-white transition hover:bg-white/30 whitespace-nowrap';
+    }
+    if (role !== 'teacher') {
+      const teacherPanel = document.getElementById('tab-teacher');
+      if (teacherPanel && !teacherPanel.classList.contains('hidden')) {
+        teacherPanel.classList.add('hidden');
+        if (typeof window.switchTab === 'function') {
+          window.switchTab('home');
+        } else {
+          document.getElementById('tab-home')?.classList.remove('hidden');
+        }
+      }
     }
     if (typeof window.applyClassroomRoleFilter === 'function') {
       window.applyClassroomRoleFilter();
@@ -814,7 +825,10 @@
         pendingPlayAction = null;
         roleGateNotice = '';
         closeRoleGate(true);
-        toast(`Chào mừng ${avatar} ${nickname} (Lớp ${class_name}${LEVEL_NAMES[school_level] ? ' · ' + LEVEL_NAMES[school_level] : ''})! Đã mở đúng cấp học.`);
+        if (typeof window.switchTab === 'function') {
+          window.switchTab('home');
+        }
+        toast(`Chào mừng ${nickname} (Lớp ${class_name}${LEVEL_NAMES[school_level] ? ' · ' + LEVEL_NAMES[school_level] : ''})! Đã mở đúng cấp học.`);
         if (typeof nextAction === 'function') {
           setTimeout(() => { try { nextAction(); } catch (err) { console.error(err); } }, 120);
         }

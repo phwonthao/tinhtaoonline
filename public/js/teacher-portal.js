@@ -36,12 +36,13 @@
   const LEVELS = { tieuhoc: 'Tiểu học', thcs: 'THCS', thpt: 'THPT' };
 
   const LP_TYPES = {
-    giaon: { label: 'Kế hoạch bài dạy', short: 'Kế hoạch bài dạy', icon: '📘', badge: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
-    phieu: { label: 'Phiếu học tập', short: 'Phiếu học tập', icon: '📝', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-    thaoluan: { label: 'Câu hỏi thảo luận', short: 'Thảo luận', icon: '💬', badge: 'bg-sky-50 text-sky-700 border-sky-200' },
-    rubric: { label: 'Tiêu chí đánh giá', short: 'Tiêu chí ĐG', icon: '✅', badge: 'bg-purple-50 text-purple-700 border-purple-200' },
-    slide: { label: 'Bài giảng / Slide', short: 'Slide', icon: '📊', badge: 'bg-amber-50 text-amber-700 border-amber-200' },
-    khac: { label: 'Tài liệu khác', short: 'Khác', icon: '📎', badge: 'bg-slate-100 text-slate-700 border-slate-200' }
+    giaon: { label: 'Kế hoạch bài dạy (Giáo án)', short: 'Giáo án', icon: '', badge: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
+    slide: { label: 'Slide bài giảng', short: 'Slide', icon: '', badge: 'bg-amber-50 text-amber-700 border-amber-200' },
+    phieu: { label: 'Phiếu học tập', short: 'Phiếu HT', icon: '', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+    thaoluan: { label: 'Câu hỏi thảo luận', short: 'Thảo luận', icon: '', badge: 'bg-sky-50 text-sky-700 border-sky-200' },
+    rubric: { label: 'Tiêu chí đánh giá (Rubric)', short: 'Rubric', icon: '', badge: 'bg-purple-50 text-purple-700 border-purple-200' },
+    video: { label: 'Video bài giảng', short: 'Video', icon: '', badge: 'bg-rose-50 text-rose-700 border-rose-200' },
+    khac: { label: 'Cẩm nang / Tài liệu khác', short: 'Cẩm nang / Khác', icon: '', badge: 'bg-slate-100 text-slate-700 border-slate-200' }
   };
 
   const NAV_ITEMS = [
@@ -116,7 +117,9 @@
         const local = getClasses();
         const merged = clsR.value.data.map(sc => {
           const hit = local.find(lc => String(lc.class_name || '').toLowerCase() === String(sc.class_name || '').toLowerCase());
-          return hit && Array.isArray(hit.student_codes) ? Object.assign({}, sc, { student_codes: hit.student_codes }) : sc;
+          const codes = (Array.isArray(sc.student_codes) && sc.student_codes.length) ? sc.student_codes : (hit && Array.isArray(hit.student_codes) ? hit.student_codes : []);
+          const customQs = (Array.isArray(sc.custom_questions) && sc.custom_questions.length) ? sc.custom_questions : (hit && Array.isArray(hit.custom_questions) ? hit.custom_questions : []);
+          return Object.assign({}, sc, { student_codes: codes, custom_questions: customQs });
         });
         writeJson(CLASSES_KEY, merged);
         anyOk = true;
@@ -836,14 +839,21 @@
               </div>
 
               <div class="p-4 sm:p-5 space-y-3.5 flex-1 flex flex-col justify-between">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                  <span class="rounded-full px-2.5 py-0.5 font-extrabold ${(Array.isArray(c.custom_questions) && c.custom_questions.length) ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-600'}">
+                    ${(Array.isArray(c.custom_questions) && c.custom_questions.length) ? `Bộ câu hỏi riêng của lớp: ${c.custom_questions.length} câu` : 'Đang dùng bộ câu hỏi chuẩn theo cấp học'}
+                  </span>
+                </div>
                 <div class="flex flex-wrap gap-2">
-                  <button type="button" data-tp-toggle-codes="${idx}" class="rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 text-[11px] font-extrabold text-[#1769E8] transition">${isExpanded ? 'Ẩn mã HS' : `👁️ Xem mã HS (${stuCodes.length})`}</button>
-                  <button type="button" data-tp-print-codes="${idx}" class="rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 text-[11px] font-extrabold text-emerald-700 transition">🖨️ In danh sách mã</button>
-                  <button type="button" data-tp-regen-cls="${idx}" class="rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 px-3 py-1.5 text-[11px] font-bold text-amber-800 transition">↻ Cấp lại mã</button>
+                  <button type="button" data-tp-class-qr="${idx}" class="rounded-xl bg-gradient-to-r from-[#123A83] to-[#1769E8] hover:opacity-95 px-3 py-1.5 text-[11px] font-extrabold text-white shadow-xs transition">Mã QR vào lớp</button>
+                  <button type="button" data-tp-class-qs="${idx}" class="rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 text-[11px] font-extrabold text-indigo-800 transition">Đẩy câu hỏi (CSV/Excel/Word)</button>
+                  <button type="button" data-tp-toggle-codes="${idx}" class="rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 text-[11px] font-extrabold text-[#1769E8] transition">${isExpanded ? 'Ẩn mã HS' : `Xem mã HS (${stuCodes.length})`}</button>
+                  <button type="button" data-tp-print-codes="${idx}" class="rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 text-[11px] font-extrabold text-emerald-700 transition">In danh sách mã</button>
+                  <button type="button" data-tp-regen-cls="${idx}" class="rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 px-3 py-1.5 text-[11px] font-bold text-amber-800 transition">Cấp lại mã</button>
                   ${isDelConfirm
                     ? `<button type="button" data-tp-del-cls-ok="${idx}" class="rounded-xl bg-rose-600 hover:bg-rose-700 px-3 py-1.5 text-[11px] font-extrabold text-white">Xác nhận xóa</button>
                        <button type="button" data-tp-del-cls-cancel="1" class="rounded-xl bg-slate-100 px-2.5 py-1.5 text-[11px] font-bold text-slate-600">Hủy</button>`
-                    : `<button type="button" data-tp-del-cls="${idx}" class="rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 px-3 py-1.5 text-[11px] font-bold text-rose-700 transition">🗑️ Xóa lớp</button>`
+                    : `<button type="button" data-tp-del-cls="${idx}" class="rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 px-3 py-1.5 text-[11px] font-bold text-rose-700 transition">Xóa lớp</button>`
                   }
                 </div>
 
@@ -877,6 +887,262 @@
         </div>
       `}
     </div>`;
+  }
+
+  function openClassQrModal(cls) {
+    document.getElementById('tp-class-qr-modal')?.remove();
+    const origin = (window.location.origin && window.location.origin.startsWith('http')) ? window.location.origin : 'https://tinhtaoonline.onrender.com';
+    const joinUrl = `${origin}/?room=${encodeURIComponent(cls.invite_code)}&lvl=${encodeURIComponent(cls.school_level || 'thcs')}`;
+    const qCount = Array.isArray(cls.custom_questions) && cls.custom_questions.length ? cls.custom_questions.length : 10;
+
+    const modal = document.createElement('div');
+    modal.id = 'tp-class-qr-modal';
+    modal.className = 'fixed inset-0 z-[196] flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-xs';
+    modal.innerHTML = `
+      <div class="w-full max-w-md rounded-3xl bg-white shadow-2xl overflow-hidden text-center">
+        <div class="bg-gradient-to-r from-[#123A83] via-[#1769E8] to-[#4f46e5] px-6 py-4 text-white flex items-center justify-between">
+          <div class="text-left">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-blue-100">Quét mã QR vào lớp làm bài</div>
+            <h3 class="text-lg font-black">Lớp ${esc(cls.class_name)} (${esc(LEVELS[cls.school_level] || 'THCS')})</h3>
+          </div>
+          <button type="button" id="tp-qr-close" class="rounded-full bg-white/20 hover:bg-white/30 px-2.5 py-1 text-xs font-extrabold">✕</button>
+        </div>
+        <div class="p-6 space-y-4">
+          <div class="inline-block rounded-2xl border-2 border-indigo-100 bg-white p-3 shadow-sm">
+            <canvas id="tp-qr-canvas" width="240" height="240"></canvas>
+          </div>
+          <div class="space-y-1">
+            <div class="text-xs font-bold text-slate-500">MÃ VÀO LỚP</div>
+            <div class="font-mono text-3xl font-black tracking-widest text-[#123A83]">${esc(cls.invite_code)}</div>
+            <div class="text-[11px] font-semibold text-emerald-700">
+              ${Array.isArray(cls.custom_questions) && cls.custom_questions.length
+                ? `Học sinh quét QR sẽ trả lời ngay bộ ${qCount} câu hỏi giáo viên đã đẩy lên!`
+                : `Học sinh quét QR sẽ vào làm ${qCount} câu hỏi theo cấp học.`}
+            </div>
+          </div>
+          <div class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-[11px] font-mono text-slate-600 break-all">${esc(joinUrl)}</div>
+          <div class="flex flex-wrap justify-center gap-2">
+            <button type="button" id="tp-qr-copy" class="rounded-xl bg-[#1769E8] hover:bg-blue-700 px-4 py-2 text-xs font-extrabold text-white">Sao chép link vào lớp</button>
+            <button type="button" id="tp-qr-print" class="rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-4 py-2 text-xs font-extrabold text-slate-700">In / Chiếu mã QR</button>
+          </div>
+        </div>
+      </div>`;
+    document.body.appendChild(modal);
+
+    const canvas = modal.querySelector('#tp-qr-canvas');
+    if (canvas && window.QRCode && typeof window.QRCode.toCanvas === 'function') {
+      window.QRCode.toCanvas(canvas, joinUrl, { width: 240, margin: 1 }, () => {});
+    }
+    const close = () => modal.remove();
+    modal.querySelector('#tp-qr-close')?.addEventListener('click', close);
+    modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+    modal.querySelector('#tp-qr-copy')?.addEventListener('click', () => {
+      if (navigator.clipboard) navigator.clipboard.writeText(joinUrl).catch(() => {});
+      toast(`Đã sao chép đường link vào lớp ${cls.class_name}!`);
+    });
+    modal.querySelector('#tp-qr-print')?.addEventListener('click', () => {
+      const dataUrl = canvas ? canvas.toDataURL('image/png') : '';
+      const w = window.open('', '_blank', 'width=680,height=740');
+      if (!w) return toast('Trình duyệt chặn cửa sổ in.', 'error');
+      w.document.write(`<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>Mã QR Lớp ${esc(cls.class_name)}</title><style>body{font-family:Segoe UI,Arial,sans-serif;text-align:center;padding:36px;color:#0f172a}h1{font-size:28px;margin-bottom:6px}.code{font-family:monospace;font-size:44px;font-weight:900;letter-spacing:6px;color:#1d4ed8;margin:14px 0}img{border:8px solid #e0e7ff;border-radius:20px;margin:12px auto;display:block;width:320px;height:320px}</style></head><body><h1>QUÉT MÃ QR VÀO LỚP ${esc(cls.class_name)}</h1><div>Mã vào phòng:</div><div class="code">${esc(cls.invite_code)}</div><img src="${dataUrl}" /><p style="font-size:14px;color:#475569">${esc(joinUrl)}</p><script>window.onload=()=>window.print()</script></body></html>`);
+      w.document.close();
+    });
+  }
+
+  function parseQuestionsFromTextWord(rawText) {
+    const blocks = String(rawText || '').replace(/\r/g, '').split(/(?=^(?:Câu|Cau)\s*\d+\s*[:.)])/gim).filter(b => b.trim());
+    const out = [];
+    blocks.forEach(block => {
+      const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
+      if (lines.length < 3) return;
+      const qLine = lines[0].replace(/^(?:Câu|Cau)\s*\d+\s*[:.)]\s*/i, '').trim();
+      let a = '', b = '', c = '', d = '', ans = 'A', exp = '';
+      lines.slice(1).forEach(line => {
+        if (/^A\s*[:.)]/i.test(line)) a = line.replace(/^A\s*[:.)]\s*/i, '').trim();
+        else if (/^B\s*[:.)]/i.test(line)) b = line.replace(/^B\s*[:.)]\s*/i, '').trim();
+        else if (/^C\s*[:.)]/i.test(line)) c = line.replace(/^C\s*[:.)]\s*/i, '').trim();
+        else if (/^D\s*[:.)]/i.test(line)) d = line.replace(/^D\s*[:.)]\s*/i, '').trim();
+        else if (/^(?:Đáp án|Dap an|ĐA|Answer)\s*[:.)]/i.test(line)) {
+          const m = line.match(/[ABCD]/i);
+          if (m) ans = m[0].toUpperCase();
+        } else if (/^(?:Giải thích|Giai thich)\s*[:.)]/i.test(line)) {
+          exp = line.replace(/^(?:Giải thích|Giai thich)\s*[:.)]\s*/i, '').trim();
+        }
+      });
+      if (qLine.length >= 3 && a && b) {
+        out.push({
+          question_text: qLine,
+          option_a: a,
+          option_b: b,
+          option_c: c,
+          option_d: d,
+          correct_index: Math.max(0, ['A', 'B', 'C', 'D'].indexOf(ans)),
+          explanation: exp || 'Đáp án đúng theo bộ câu hỏi giáo viên cung cấp.',
+          topic_slug: 'password',
+          difficulty: 'Hiểu'
+        });
+      }
+    });
+    return out;
+  }
+
+  function openClassQuestionsModal(cls, clsIdx) {
+    document.getElementById('tp-class-qs-modal')?.remove();
+    let parsedList = Array.isArray(cls.custom_questions) ? cls.custom_questions.slice() : [];
+
+    const modal = document.createElement('div');
+    modal.id = 'tp-class-qs-modal';
+    modal.className = 'fixed inset-0 z-[196] flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-xs';
+    modal.innerHTML = `
+      <div class="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-3xl bg-white shadow-2xl overflow-hidden">
+        <div class="bg-gradient-to-r from-[#123A83] to-[#1769E8] px-6 py-4 text-white flex items-center justify-between">
+          <div>
+            <div class="text-[11px] font-bold uppercase text-blue-100">Bộ câu hỏi riêng cho lớp · CSV / Excel / Word</div>
+            <h3 class="text-lg font-black">Lớp ${esc(cls.class_name)} (Mã phòng: ${esc(cls.invite_code)})</h3>
+          </div>
+          <button type="button" id="tp-cqs-close" class="rounded-full bg-white/20 hover:bg-white/30 px-2.5 py-1 text-xs font-extrabold">✕</button>
+        </div>
+        <div class="p-5 overflow-y-auto space-y-4 text-xs">
+          <div class="rounded-2xl border border-indigo-200 bg-indigo-50/60 p-4 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="font-extrabold text-indigo-950">Đẩy file câu hỏi (.CSV, .XLSX, .XLS hoặc .DOCX)</div>
+              <button type="button" id="tp-cqs-sample" class="rounded-xl border border-indigo-200 bg-white hover:bg-indigo-50 px-3 py-1 text-[11px] font-extrabold text-indigo-700">Tải file mẫu CSV</button>
+            </div>
+            <p class="text-[11px] text-slate-600 leading-relaxed">
+              • <strong>Excel / CSV:</strong> 7 cột <code>Câu hỏi | A | B | C | D | Đáp án (A/B/C/D) | Giải thích</code>.<br/>
+              • <strong>Word (.docx):</strong> viết theo mẫu <code>Câu 1: ...</code> xuống dòng <code>A. ...</code> <code>B. ...</code> <code>C. ...</code> <code>D. ...</code> <code>Đáp án: A</code> <code>Giải thích: ...</code>.
+            </p>
+            <input id="tp-cqs-file" type="file" accept=".csv,.xlsx,.xls,.docx" class="w-full rounded-xl border border-indigo-200 bg-white px-3 py-2 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-600 file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-white" />
+            <div id="tp-cqs-status" class="font-bold text-emerald-700"></div>
+          </div>
+
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <div id="tp-cqs-count" class="font-black text-slate-800">Danh sách câu hỏi hiện có của lớp (${parsedList.length} câu)</div>
+              <button type="button" id="tp-cqs-clear" class="rounded-lg bg-rose-50 hover:bg-rose-100 px-2.5 py-1 text-[11px] font-bold text-rose-700">Xóa bộ đề riêng (dùng đề chuẩn)</button>
+            </div>
+            <div id="tp-cqs-list" class="max-h-60 overflow-y-auto space-y-2 rounded-2xl border border-slate-200 bg-slate-50 p-3"></div>
+          </div>
+
+          <div class="flex justify-end gap-2 border-t border-slate-100 pt-3">
+            <button type="button" id="tp-cqs-cancel" class="rounded-xl bg-slate-100 px-4 py-2 font-bold text-slate-700">Đóng</button>
+            <button type="button" id="tp-cqs-save" class="rounded-xl bg-[#1769E8] hover:bg-blue-700 px-5 py-2 font-extrabold text-white shadow-sm">Lưu bộ câu hỏi cho lớp</button>
+          </div>
+        </div>
+      </div>`;
+    document.body.appendChild(modal);
+
+    const renderList = () => {
+      const cntEl = modal.querySelector('#tp-cqs-count');
+      const box = modal.querySelector('#tp-cqs-list');
+      if (cntEl) cntEl.textContent = `Danh sách câu hỏi sẽ áp dụng khi học sinh quét QR vào lớp (${parsedList.length} câu)`;
+      if (!box) return;
+      if (!parsedList.length) {
+        box.innerHTML = '<div class="py-6 text-center text-slate-400">Chưa có bộ câu hỏi riêng. Hãy tải file CSV / Excel / Word ở khung trên!</div>';
+        return;
+      }
+      box.innerHTML = parsedList.map((q, i) => `
+        <div class="rounded-xl border border-slate-200 bg-white p-3 space-y-1">
+          <div class="font-extrabold text-slate-900">Câu ${i + 1}: ${esc(q.question_text)}</div>
+          <div class="grid gap-1 sm:grid-cols-2 text-[11px] text-slate-600">
+            <div class="${q.correct_index === 0 ? 'font-extrabold text-emerald-700' : ''}">A. ${esc(q.option_a)}</div>
+            <div class="${q.correct_index === 1 ? 'font-extrabold text-emerald-700' : ''}">B. ${esc(q.option_b)}</div>
+            ${q.option_c ? `<div class="${q.correct_index === 2 ? 'font-extrabold text-emerald-700' : ''}">C. ${esc(q.option_c)}</div>` : ''}
+            ${q.option_d ? `<div class="${q.correct_index === 3 ? 'font-extrabold text-emerald-700' : ''}">D. ${esc(q.option_d)}</div>` : ''}
+          </div>
+        </div>`).join('');
+    };
+    renderList();
+
+    const close = () => modal.remove();
+    modal.querySelector('#tp-cqs-close')?.addEventListener('click', close);
+    modal.querySelector('#tp-cqs-cancel')?.addEventListener('click', close);
+    modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+
+    modal.querySelector('#tp-cqs-sample')?.addEventListener('click', () => {
+      const csv = '\uFEFFCâu hỏi,A,B,C,D,Đáp án,Giải thích\n"Mật khẩu nào mạnh nhất?",123456,ngaysinh,AnToan@2026!,matkhau,C,"Kết hợp chữ hoa, chữ thường, số và ký tự đặc biệt."\n"Gặp tin nhắn báo trúng thưởng yêu cầu gửi mã OTP thì làm gì?",Gửi mã ngay,Không gửi và báo người lớn,Bấm link lạ thử xem,Chuyển tiếp cho bạn,B,"Tuyệt đối không chia sẻ mã OTP cho bất kỳ ai."';
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `mau_cau_hoi_lop_${cls.class_name}.csv`;
+      a.click();
+    });
+
+    modal.querySelector('#tp-cqs-file')?.addEventListener('change', async (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const st = modal.querySelector('#tp-cqs-status');
+      const ext = f.name.split('.').pop().toLowerCase();
+      let imported = [];
+      try {
+        if (ext === 'docx' && window.mammoth) {
+          const res = await window.mammoth.extractRawText({ arrayBuffer: await f.arrayBuffer() });
+          imported = parseQuestionsFromTextWord(res.value || '');
+        } else if (['xlsx', 'xls', 'csv'].includes(ext) && window.XLSX) {
+          const wb = window.XLSX.read(await f.arrayBuffer(), { type: 'array' });
+          const rows = window.XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 });
+          for (let i = 1; i < rows.length; i++) {
+            const r = rows[i] || [];
+            const qText = String(r[0] || '').trim();
+            const a = String(r[1] || '').trim();
+            const b = String(r[2] || '').trim();
+            const c = String(r[3] || '').trim();
+            const d = String(r[4] || '').trim();
+            const ans = String(r[5] || 'A').trim().toUpperCase();
+            if (qText.length >= 3 && a && b) {
+              imported.push({
+                question_text: qText,
+                option_a: a,
+                option_b: b,
+                option_c: c,
+                option_d: d,
+                correct_index: Math.max(0, ['A', 'B', 'C', 'D'].indexOf(ans[0] || 'A')),
+                explanation: String(r[6] || 'Đáp án đúng theo bộ câu hỏi giáo viên cung cấp.').trim(),
+                topic_slug: 'password',
+                difficulty: 'Hiểu'
+              });
+            }
+          }
+        }
+      } catch (err) {
+        if (st) st.textContent = 'Không đọc được tệp. Kiểm tra lại định dạng CSV / Excel / Word.';
+        return;
+      }
+      if (!imported.length) {
+        if (st) st.textContent = 'Không tìm thấy câu hỏi hợp lệ trong tệp. Bạn có thể tải File mẫu CSV để đối chiếu.';
+        return;
+      }
+      parsedList = imported;
+      if (st) st.textContent = `Đã đọc thành công ${imported.length} câu hỏi từ tệp ${f.name}! Nhấn "Lưu bộ câu hỏi cho lớp" bên dưới.`;
+      renderList();
+    });
+
+    modal.querySelector('#tp-cqs-clear')?.addEventListener('click', () => {
+      parsedList = [];
+      renderList();
+    });
+
+    modal.querySelector('#tp-cqs-save')?.addEventListener('click', async () => {
+      const list = getClasses();
+      if (list[clsIdx]) {
+        list[clsIdx].custom_questions = parsedList;
+        list[clsIdx].question_count = parsedList.length || 10;
+        writeJson(CLASSES_KEY, list);
+      }
+      if (hasLiveToken() && cls.id && !String(cls.id).startsWith('cls_')) {
+        const resp = await apiFetch(`/api/classes/${cls.id}/questions`, {
+          method: 'PUT',
+          body: JSON.stringify({ questions: parsedList })
+        });
+        if (!resp.ok) {
+          toast(resp.data?.error || 'Đã lưu cục bộ (chưa đồng bộ được máy chủ).', 'error');
+        }
+      }
+      logAudit('Đẩy bộ câu hỏi cho lớp', `Lớp ${cls.class_name}: ${parsedList.length} câu`);
+      close();
+      renderPortal();
+      toast(parsedList.length ? `Đã lưu ${parsedList.length} câu hỏi riêng cho Lớp ${cls.class_name}! Học sinh quét QR vào lớp sẽ trả lời ngay bộ câu hỏi này.` : `Đã chuyển Lớp ${cls.class_name} về bộ câu hỏi chuẩn.`);
+    });
   }
 
   function printStudentCodes(cls) {
@@ -1337,15 +1603,30 @@
         <p class="u432-live" role="status"></p>
       </div>
 
+      <div class="grid gap-2 grid-cols-2 sm:grid-cols-5">
+        ${[
+          { k: 'ALL', lbl: 'Tất cả kho', cnt: all.length },
+          { k: 'tieuhoc', lbl: 'Tiểu học (1–5)', cnt: all.filter(i => i.schoolLevel === 'tieuhoc').length },
+          { k: 'thcs', lbl: 'THCS (6–9)', cnt: all.filter(i => i.schoolLevel === 'thcs').length },
+          { k: 'thpt', lbl: 'THPT (10–12)', cnt: all.filter(i => i.schoolLevel === 'thpt').length },
+          { k: 'all', lbl: 'Dùng chung 3 cấp', cnt: all.filter(i => !['tieuhoc', 'thcs', 'thpt'].includes(i.schoolLevel)).length }
+        ].map(tb => `
+          <button type="button" data-lp-lvl-tab="${tb.k}" class="rounded-2xl border-2 px-3 py-2.5 text-left text-xs font-extrabold transition ${lpFilterLevel === tb.k ? 'border-[#1769E8] bg-[#1769E8] text-white shadow-sm' : 'border-slate-200 bg-white text-[#123A83] hover:border-blue-300'}">
+            <div>${tb.lbl}</div>
+            <div class="text-[11px] opacity-80 mt-0.5">${tb.cnt} tài liệu</div>
+          </button>`).join('')}
+      </div>
+
       <div class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-        <input id="lp-search" type="text" value="${esc(lpSearch)}" placeholder="🔍 Tìm tên tài liệu, ghi chú..." class="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium outline-none focus:border-[#1769E8]" />
+        <input id="lp-search" type="text" value="${esc(lpSearch)}" placeholder="Tìm tên tài liệu, ghi chú..." class="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium outline-none focus:border-[#1769E8]" />
         <select id="lp-filter-type" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-[#123A83] outline-none">
           <option value="ALL">Tất cả loại tài liệu</option>
-          ${Object.entries(LP_TYPES).map(([k, v]) => `<option value="${k}" ${lpFilterType === k ? 'selected' : ''}>${v.icon} ${v.label}</option>`).join('')}
+          ${Object.entries(LP_TYPES).map(([k, v]) => `<option value="${k}" ${lpFilterType === k ? 'selected' : ''}>${v.label}</option>`).join('')}
         </select>
         <select id="lp-filter-level" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-[#123A83] outline-none">
           <option value="ALL">Tất cả cấp học</option>
           ${Object.entries(LEVELS).map(([k, v]) => `<option value="${k}" ${lpFilterLevel === k ? 'selected' : ''}>${v}</option>`).join('')}
+          <option value="all" ${lpFilterLevel === 'all' ? 'selected' : ''}>Dùng chung 3 cấp</option>
         </select>
         <select id="lp-filter-topic" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-[#123A83] outline-none">
           <option value="ALL">Tất cả 5 chủ đề</option>
@@ -1551,6 +1832,9 @@
         const title = titleInput.value.trim() || url;
         list.unshift({ id: `lp_${Date.now()}`, sourceType: 'link', url, title, docType, schoolLevel, topicSlug, note, size: 0, uploadedAt: new Date().toLocaleDateString('vi-VN') });
         saveLessonPlans(list);
+        if (hasLiveToken()) {
+          apiFetch('/api/materials', { method: 'POST', body: JSON.stringify({ title, type: docType, school_level: schoolLevel === 'all' ? 'ALL' : schoolLevel, topic_slug: topicSlug === 'all' ? 'ALL' : topicSlug, url, description: note, visible_to_students: true }) }).catch(() => {});
+        }
         logAudit('Thêm đường link tài liệu', title);
         close(); renderPortal(); toast('Đã thêm đường link tài liệu!'); return;
       }
@@ -1562,6 +1846,9 @@
           const title = titleInput.value.trim() || 'Video bài giảng';
           list.unshift({ id: `lp_${Date.now()}`, sourceType: 'video-link', url, title, docType: docType || 'video', schoolLevel, topicSlug, note, size: 0, uploadedAt: new Date().toLocaleDateString('vi-VN') });
           saveLessonPlans(list);
+          if (hasLiveToken()) {
+            apiFetch('/api/materials', { method: 'POST', body: JSON.stringify({ title, type: 'video', school_level: schoolLevel === 'all' ? 'ALL' : schoolLevel, topic_slug: topicSlug === 'all' ? 'ALL' : topicSlug, url, description: note, visible_to_students: true }) }).catch(() => {});
+          }
           logAudit('Thêm video trực tuyến', title);
           close(); renderPortal(); toast('Đã thêm video trực tiếp vào trang web!'); return;
         }
@@ -1910,32 +2197,57 @@
     shell.querySelector('#tp-ov-class-filter')?.addEventListener('change', (e) => { selectedClassFilter = e.target.value; renderPortal(); });
 
     // Classes
-    shell.querySelector('#tp-create-class-form')?.addEventListener('submit', (e) => {
+    shell.querySelector('#tp-create-class-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const name = shell.querySelector('#tp-new-cls-name').value.trim();
       const lvl = shell.querySelector('#tp-new-cls-level').value;
       const count = Math.min(60, Math.max(1, Number(shell.querySelector('#tp-new-cls-count').value) || 30));
       if (!name) return;
-      const list = getClasses();
+      const codes = generateStudentCodesList(name, count);
       const newCls = {
         id: `cls_${Date.now()}`,
-        class_name: name,
+        class_name: name.toUpperCase(),
         school_level: lvl,
         student_count: count,
         invite_code: makeClassInviteCode(name),
-        student_codes: generateStudentCodesList(name, count),
+        student_codes: codes,
+        custom_questions: [],
         is_open: true,
         created_at: new Date().toLocaleDateString('vi-VN')
       };
+      if (hasLiveToken()) {
+        try {
+          const resp = await apiFetch('/api/classes', {
+            method: 'POST',
+            body: JSON.stringify({ class_name: name, school_level: lvl, student_count: count })
+          });
+          if (resp.ok && resp.data && resp.data.id) {
+            newCls.id = resp.data.id;
+            if (resp.data.invite_code) newCls.invite_code = resp.data.invite_code;
+            apiFetch(`/api/classes/${newCls.id}/codes`, { method: 'PUT', body: JSON.stringify({ student_codes: codes }) }).catch(() => {});
+          }
+        } catch (_) {}
+      }
+      const list = getClasses();
       list.unshift(newCls);
       writeJson(CLASSES_KEY, list);
       clsExpandCodesIdx = 0;
-      if (hasLiveToken()) {
-        apiFetch('/api/classes', { method: 'POST', body: JSON.stringify({ class_name: name, school_level: lvl, student_count: count }) }).catch(() => {});
-      }
-      logAudit('Tạo lớp học', `Lớp ${name} (${count} mã HS)`);
-      toast(`Đã tạo lớp ${name} và sinh ${count} mã học sinh!`);
+      logAudit('Tạo lớp học', `Lớp ${newCls.class_name} (${count} mã HS · QR ${newCls.invite_code})`);
+      toast(`Đã tạo lớp ${newCls.class_name} (Mã QR: ${newCls.invite_code})!`);
       renderPortal();
+    });
+    shell.querySelectorAll('[data-tp-class-qr]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const cls = getClasses()[Number(btn.dataset.tpClassQr)];
+        if (cls) openClassQrModal(cls);
+      });
+    });
+    shell.querySelectorAll('[data-tp-class-qs]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.tpClassQs);
+        const cls = getClasses()[idx];
+        if (cls) openClassQuestionsModal(cls, idx);
+      });
     });
     shell.querySelectorAll('[data-tp-toggle-codes]').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -2111,6 +2423,9 @@
     shell.querySelector('#lp-filter-type')?.addEventListener('change', (e) => { lpFilterType = e.target.value; renderPortal(); });
     shell.querySelector('#lp-filter-level')?.addEventListener('change', (e) => { lpFilterLevel = e.target.value; renderPortal(); });
     shell.querySelector('#lp-filter-topic')?.addEventListener('change', (e) => { lpFilterTopic = e.target.value; renderPortal(); });
+    shell.querySelectorAll('[data-lp-lvl-tab]').forEach(btn => {
+      btn.addEventListener('click', () => { lpFilterLevel = btn.dataset.lpLvlTab; renderPortal(); });
+    });
 
     const dropzone = shell.querySelector('#lp-dropzone');
     const quickInput = shell.querySelector('#lp-quick-file-input');

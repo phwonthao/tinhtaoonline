@@ -1565,6 +1565,24 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
   // TRANG TRẢ LỜI CÂU HỎI RIÊNG CHO TỪNG KHỐI LỚP TRONG PHÒNG HỌC
   // =========================================================================
   function buildClassroomQuestions(roomObj) {
+    // Nếu giáo viên đã đẩy bộ câu hỏi riêng cho lớp từ file CSV / Excel / Word -> ưu tiên dùng ngay bộ câu hỏi đó!
+    if (Array.isArray(roomObj.custom_questions) && roomObj.custom_questions.length > 0) {
+      return roomObj.custom_questions.map((q, idx) => ({
+        id: q.id || `cls_q_${idx + 1}`,
+        topic_slug: q.topic_slug || 'password',
+        school_level: roomObj.school_level || 'thcs',
+        difficulty: q.difficulty || 'Hiểu',
+        question_text: q.question_text || '',
+        option_a: q.option_a || '',
+        option_b: q.option_b || '',
+        option_c: q.option_c || '',
+        option_d: q.option_d || '',
+        correct_index: Number(q.correct_index) || 0,
+        explanation: q.explanation || 'Đáp án đúng theo bộ câu hỏi giáo viên cung cấp.',
+        hint: q.hint || ''
+      })).filter(q => q.question_text && q.option_a && q.option_b);
+    }
+
     const rawLvl = roomObj.school_level || 'thcs';
     const targetLvl = rawLvl === 'sinhvien' ? 'thpt' : rawLvl;
     const tCode = TOPIC_CODE_MAP[roomObj.topic_choice] || 'all';
@@ -1684,7 +1702,7 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
       roomTimerId = setInterval(() => {
         secondsLeft -= 1;
         const el = document.getElementById('clq-timer');
-        if (el) el.textContent = `⏱️ ${formatTime(Math.max(0, secondsLeft))}`;
+        if (el) el.innerHTML = `${(window.QuestionVisuals?.icons.clock) || ''} <span>${formatTime(Math.max(0, secondsLeft))}</span>`;
         if (secondsLeft <= 0) {
           clearInterval(roomTimerId);
           roomTimerId = null;
@@ -1696,9 +1714,13 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
     function renderQuestion() {
       const q = allQs[idx];
       if (!q) { renderSummary(); return; }
-      const t = (state.topics || []).find(x => x.slug === q.topic_slug) || { icon: '🛡️', title: q.topic_slug };
+      const qv = window.QuestionVisuals;
+      const ic = qv ? qv.icons : {};
+      const t = (state.topics || []).find(x => x.slug === q.topic_slug) || { title: q.topic_slug };
+      const tSvg = (qv && qv.topics[q.topic_slug]) ? qv.topics[q.topic_slug].icon : (ic.shield || '');
       const pct = Math.round(((idx + 1) / allQs.length) * 100);
-      const opts = [q.option_a, q.option_b, q.option_c, q.option_d];
+      const opts = [q.option_a, q.option_b, q.option_c, q.option_d].filter(o => String(o || '').trim().length > 0);
+      const visualCard = qv ? qv.renderQuestionVisualCard(q.topic_slug || 'password', q.question_text, '') : '';
       let answered = false;
 
       quizEl.innerHTML = `
@@ -1707,32 +1729,34 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
             <button type="button" id="clq-back" class="rounded-xl bg-pink-50 px-3 py-1.5 text-xs font-extrabold text-pink-700 hover:bg-pink-100">← Thoát phòng</button>
             <div class="flex flex-wrap items-center gap-1.5">
               <span class="rounded-full bg-indigo-100 px-3 py-1 text-xs font-extrabold text-indigo-800">Lớp ${escH(roomObj.class_name)} (${lvlLabel})</span>
-              <span class="rounded-full bg-purple-100 px-3 py-1 text-xs font-bold text-purple-800">${t.icon} ${t.title}</span>
-              <span class="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800">${q.difficulty || 'Biết'}</span>
+              <span class="inline-flex items-center gap-1 rounded-full bg-purple-100 px-3 py-1 text-xs font-bold text-purple-800">${tSvg}<span>${escH(t.title)}</span></span>
+              <span class="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800">${escH(q.difficulty || 'Hiểu')}</span>
             </div>
             <div class="flex items-center gap-2">
-              <span id="clq-timer" class="rounded-full bg-amber-100 px-2.5 py-1 font-mono text-xs font-extrabold text-amber-800">⏱️ ${formatTime(secondsLeft)}</span>
-              <span class="rounded-full bg-pink-100 px-3 py-1 text-xs font-extrabold text-pink-800">⭐ ${totalXp} XP</span>
+              <span id="clq-timer" class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 font-mono text-xs font-extrabold text-amber-800">${ic.clock || ''}<span>${formatTime(secondsLeft)}</span></span>
+              <span class="inline-flex items-center gap-1 rounded-full bg-pink-100 px-3 py-1 text-xs font-extrabold text-pink-800">${ic.star || ''}<span>${totalXp} XP</span></span>
             </div>
           </div>
 
           <div class="flex justify-between text-xs font-semibold text-slate-500">
-            <span>👤 ${studentAvatar} <strong>${studentNick}</strong> • Câu ${idx + 1} / ${allQs.length}</span>
-            <span class="font-bold text-pink-600">${combo >= 2 ? `🔥 Combo x${combo}` : ''}</span>
+            <span><strong>${escH(studentNick)}</strong> • Câu ${idx + 1} / ${allQs.length}</span>
+            <span class="inline-flex items-center gap-1 font-bold text-pink-600">${combo >= 2 ? `${ic.bolt || ''}<span>Combo x${combo}</span>` : ''}</span>
           </div>
           <div class="h-2.5 w-full overflow-hidden rounded-full bg-pink-100">
             <div class="brand-gradient h-full rounded-full transition-all" style="width: ${pct}%"></div>
           </div>
 
+          ${visualCard}
+
           <div class="rounded-2xl border border-pink-100 bg-pink-50/50 p-4 sm:p-5">
-            <h3 class="text-base font-bold leading-relaxed text-slate-900 sm:text-lg">${q.question_text}</h3>
+            <h3 class="text-base font-bold leading-relaxed text-slate-900 sm:text-lg">${escH(qv ? qv.stripKeyboardEmojis(q.question_text) : q.question_text)}</h3>
           </div>
 
           <div id="clq-options" class="space-y-2.5">
             ${opts.map((opt, i) => `
               <button type="button" data-i="${i}" class="clq-opt option-btn flex w-full items-center gap-3 rounded-2xl border-2 border-pink-100 bg-white p-3.5 text-left text-sm font-medium text-slate-800">
                 <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-pink-100 text-xs font-extrabold text-pink-700">${String.fromCharCode(65 + i)}</span>
-                <span>${opt}</span>
+                <span>${escH(qv ? qv.stripKeyboardEmojis(opt) : opt)}</span>
               </button>
             `).join('')}
           </div>
