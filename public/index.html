@@ -34,19 +34,19 @@
   <!-- DEEP NAVY SIDEBAR: Large Logo + Illustrated Menu + 3D Robot Mascot -->
   <aside id="app-sidebar" aria-label="Điều hướng chính">
     <!-- Large Brand Header -->
-    <div class="p-5 border-b border-white/10">
+    <div class="sb-brand-header p-5 border-b border-white/10">
       <div class="flex flex-col items-start gap-1.5">
         <img src="assets/logo-tinh-tao-online.png" alt="Tỉnh Táo Online" class="planet-float h-16 w-auto max-w-[210px] object-contain drop-shadow-[0_4px_14px_rgba(59,130,246,0.45)]" />
         <div id="brand-subtitle" class="text-[11px] font-medium text-blue-200/85 truncate w-full">Học mà chơi · Kết nối an toàn</div>
       </div>
-      <div class="mt-3.5 flex flex-wrap gap-1.5" data-no-edu-icon="1">
+      <div class="sb-mode-badges mt-3.5 flex flex-wrap gap-1.5" data-no-edu-icon="1">
         <span id="student-mode-badge" class="inline-flex items-center rounded-md bg-white/10 border border-white/20 px-2.5 py-1 text-[10px] font-bold tracking-wider text-blue-100">CỔNG HỌC SINH</span>
         <span id="teacher-mode-badge" class="hidden inline-flex items-center rounded-md bg-amber-400/20 border border-amber-300/35 px-2.5 py-1 text-[10px] font-bold tracking-wider text-amber-100">CỔNG GIÁO VIÊN</span>
       </div>
     </div>
 
     <!-- Navigation Links (Strictly separated Student vs Teacher) -->
-    <div class="flex-1 overflow-y-auto px-3.5 py-4 space-y-4">
+    <div class="sb-nav-scroll flex-1 overflow-y-auto px-3.5 py-4 space-y-4">
       <div class="px-2 text-[10px] font-extrabold uppercase tracking-[0.14em] text-blue-300/65">Menu điều hướng</div>
 
       <div id="student-nav-links" class="flex flex-col gap-1.5">
@@ -71,16 +71,18 @@
     </div>
 
     <!-- Portal Links & Robot Mascot Card -->
-    <div class="p-3.5 border-t border-white/10 space-y-2.5" data-no-edu-icon="1">
-      <div class="grid grid-cols-2 gap-1.5">
-        <a href="/giaovien" class="flex items-center justify-center rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 px-2.5 py-2 text-[11px] font-bold text-white transition">
-          Cổng Giáo viên
+    <div class="sb-footer-area p-3.5 border-t border-white/10 space-y-2.5" data-no-edu-icon="1">
+      <div class="sb-portal-links grid grid-cols-2 gap-1.5">
+        <a href="/giaovien" title="Cổng Giáo viên" class="sb-portal-link flex items-center justify-center gap-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 px-2.5 py-2 text-[11px] font-bold text-white transition">
+          <svg class="sb-portal-ico hidden h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+          <span class="sb-portal-label">Cổng Giáo viên</span>
         </a>
-        <a href="/admin" class="flex items-center justify-center rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 px-2.5 py-2 text-[11px] font-bold text-blue-100 transition">
-          Quản trị
+        <a href="/admin" title="Trang Quản trị Admin" class="sb-portal-link flex items-center justify-center gap-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 px-2.5 py-2 text-[11px] font-bold text-blue-100 transition">
+          <svg class="sb-portal-ico hidden h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span class="sb-portal-label">Quản trị</span>
         </a>
       </div>
-      <div class="mascot-card flex items-center gap-3">
+      <div class="mascot-card flex items-center gap-3" title="Hỏi Táo Bot 3D — Trợ lý an toàn số">
         <img src="assets/mascot-robot-3d.jpg" alt="Táo Bot — Robot Mascot Tỉnh Táo Online" class="mascot-avatar" />
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">

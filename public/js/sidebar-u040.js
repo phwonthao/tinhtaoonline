@@ -25,6 +25,8 @@
         var collapsed = document.body.classList.toggle('u040-collapsed');
         tog.setAttribute('aria-expanded', String(!collapsed));
         tog.setAttribute('aria-label', collapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng');
+        window.dispatchEvent(new Event('resize'));
+        setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 260);
       });
     }
 

@@ -3304,72 +3304,135 @@ body.edtech-shell > main {
 
 /* 2. Lucian UX/UI Prompt #040 — Collapsible Sidebar Rail & Spring Highlight */
 #app-sidebar {
-  transition: width 0.55s cubic-bezier(.34, 1.32, .64, 1), transform 0.28s ease;
+  transition: width 0.42s cubic-bezier(.34, 1.18, .64, 1), transform 0.28s ease;
 }
 @media (min-width: 1024px) {
   body.edtech-shell {
-    transition: padding-left 0.55s cubic-bezier(.34, 1.32, .64, 1);
+    transition: padding-left 0.42s cubic-bezier(.34, 1.18, .64, 1);
   }
   body.u040-collapsed {
-    --sidebar-w: 82px;
+    --sidebar-w: 76px;
+  }
+  body.u040-collapsed #app-sidebar .sb-brand-header {
+    padding: 14px 8px 12px !important;
+  }
+  body.u040-collapsed #app-sidebar .sb-brand-header > div:first-child {
+    align-items: center !important;
+    gap: 0 !important;
   }
   body.u040-collapsed #app-sidebar #brand-subtitle,
+  body.u040-collapsed #app-sidebar .sb-mode-badges,
   body.u040-collapsed #app-sidebar #student-mode-badge,
   body.u040-collapsed #app-sidebar #teacher-mode-badge,
   body.u040-collapsed #app-sidebar .u040-nav-heading,
   body.u040-collapsed #app-sidebar .mascot-card > div,
   body.u040-collapsed #app-sidebar .nav-btn > span:not(.sb-icon),
-  body.u040-collapsed #app-sidebar .tp-top-btn > span:not(.sb-icon) {
-    opacity: 0;
-    width: 0;
-    overflow: hidden;
-    pointer-events: none;
-    transform: translateX(-8px);
-    margin: 0;
-    padding: 0;
+  body.u040-collapsed #app-sidebar .tp-top-btn > span:not(.sb-icon),
+  body.u040-collapsed #app-sidebar .sb-portal-label {
+    display: none !important;
+  }
+  body.u040-collapsed #app-sidebar .sb-nav-scroll {
+    padding: 12px 8px !important;
+    scrollbar-width: none;
+  }
+  body.u040-collapsed #app-sidebar .sb-nav-scroll::-webkit-scrollbar {
+    display: none;
+  }
+  body.u040-collapsed #app-sidebar #student-nav-links,
+  body.u040-collapsed #app-sidebar #teacher-nav-links {
+    align-items: center !important;
+    gap: 0.4rem !important;
   }
   body.u040-collapsed #app-sidebar .nav-btn,
   body.u040-collapsed #app-sidebar .tp-top-btn {
-    justify-content: center;
-    padding-left: 0 !important;
-    padding-right: 0 !important;
+    width: 44px !important;
+    height: 44px !important;
+    margin: 0 auto !important;
+    justify-content: center !important;
+    padding: 0 !important;
     gap: 0 !important;
+    border-radius: 12px !important;
+  }
+  body.u040-collapsed #app-sidebar .nav-btn:not(.bg-white):hover,
+  body.u040-collapsed #app-sidebar .tp-top-btn:not(.bg-white):hover {
+    transform: scale(1.06) !important;
+  }
+  body.u040-collapsed #app-sidebar .u040-hl {
+    left: 50% !important;
+    right: auto !important;
+    width: 44px !important;
+    margin-left: -22px !important;
+    border-radius: 12px !important;
+  }
+  body.u040-collapsed #app-sidebar .u040-hl::before {
+    left: -14px !important;
+  }
+  body.u040-collapsed #app-sidebar .sb-footer-area {
+    padding: 10px 8px 12px !important;
+  }
+  body.u040-collapsed #app-sidebar .sb-portal-links {
+    grid-template-columns: 1fr !important;
+    gap: 6px !important;
+    justify-items: center !important;
+  }
+  body.u040-collapsed #app-sidebar .sb-portal-link {
+    width: 40px !important;
+    height: 40px !important;
+    padding: 0 !important;
+    border-radius: 11px !important;
+  }
+  body.u040-collapsed #app-sidebar .sb-portal-ico {
+    display: block !important;
   }
   body.u040-collapsed #app-sidebar .mascot-card {
-    justify-content: center;
-    padding: 8px;
+    width: 46px !important;
+    height: 46px !important;
+    margin: 0 auto !important;
+    justify-content: center !important;
+    padding: 3px !important;
+    border-radius: 14px !important;
+    gap: 0 !important;
+  }
+  body.u040-collapsed #app-sidebar .mascot-avatar {
+    width: 38px !important;
+    height: 38px !important;
   }
   body.u040-collapsed #app-sidebar img[alt="Tỉnh Táo Online"] {
-    height: 36px;
-    margin: 0 auto;
+    height: 38px !important;
+    max-width: 56px !important;
+    margin: 0 auto !important;
   }
 }
 
 .u040-tog {
   position: absolute;
-  right: 0;
+  right: -13px;
   top: 22px;
-  z-index: 20;
+  z-index: 60;
   width: 26px;
-  height: 34px;
-  border: 0;
+  height: 26px;
+  border: 1.5px solid rgba(148, 163, 184, 0.35);
   padding: 0;
-  border-radius: 10px 0 0 10px;
-  background: rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: #132245;
   color: #ffffff;
   display: none;
   place-items: center;
   cursor: pointer;
-  opacity: 0.72;
-  transition: opacity 0.2s ease, background-color 0.2s ease, transform 0.25s ease;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.32);
+  opacity: 0.94;
+  transition: opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
 }
 @media (min-width: 1024px) {
   .u040-tog { display: grid; }
 }
 #app-sidebar:hover .u040-tog,
+.u040-tog:hover,
 .u040-tog:focus-visible {
   opacity: 1;
-  background: rgba(255, 255, 255, 0.22);
+  background: #1e3a8a;
+  border-color: rgba(147, 197, 253, 0.65);
+  transform: scale(1.06);
 }
 .u040-tog svg {
   width: 15px;
@@ -5209,10 +5272,21 @@ header#app-topbar #nav-login-btn.ui-account-pill:hover {
   width: 36px;
   height: 36px;
   padding: 0;
-  border-radius: 10px;
-  background: #f8fafc;
-  color: #334155;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #1e3a8a;
   border: 1px solid #cbd5e1;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+.ui-icon-btn:hover {
+  background: #eff6ff;
+  border-color: #93c5fd;
+  color: #1d4ed8;
+}
+.ui-icon-btn[aria-pressed="false"] {
+  background: #f1f5f9;
+  color: #64748b;
+  border-color: #cbd5e1;
 }
 
 .ui-account-pill {
