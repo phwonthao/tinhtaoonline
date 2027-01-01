@@ -393,11 +393,11 @@
         if (stuBadge) {
           stuBadge.classList.remove('hidden');
           const curStu = window.state?.student || loadSavedStudent();
-          if (curStu && curStu.study_mode === 'classroom' && curStu.room_code) {
-            stuBadge.innerHTML = `${RG_ICO.school}<span>LỚP ${esc(curStu.class_name || '')} · MÃ ${esc(curStu.room_code)}</span>`;
-            stuBadge.className = 'inline-flex items-center gap-1.5 rounded-full bg-sky-400/20 border border-sky-300/40 px-3 py-1 text-[10px] font-extrabold tracking-wide text-sky-100';
+          if (curStu && curStu.class_name && String(curStu.class_name).toUpperCase() !== 'TUDO') {
+            stuBadge.innerHTML = `${RG_ICO.user}<span>CỔNG HỌC SINH · LỚP ${esc(curStu.class_name)}</span>`;
+            stuBadge.className = 'inline-flex items-center gap-1.5 rounded-full bg-emerald-400/20 border border-emerald-300/35 px-3 py-1 text-[10px] font-extrabold tracking-wide text-emerald-100';
           } else {
-            stuBadge.innerHTML = `${RG_ICO.user}<span>CỔNG HỌC SINH · TỰ DO</span>`;
+            stuBadge.innerHTML = `${RG_ICO.user}<span>CỔNG HỌC SINH</span>`;
             stuBadge.className = 'inline-flex items-center gap-1.5 rounded-full bg-emerald-400/20 border border-emerald-300/35 px-3 py-1 text-[10px] font-extrabold tracking-wide text-emerald-100';
           }
         }
@@ -460,7 +460,7 @@
     const role = getActiveRole();
     if (role === 'teacher') {
       try {
-        return !!(sessionStorage.getItem(TEACHER_TOKEN_KEY) || sessionStorage.getItem(TEACHER_DEMO_KEY));
+        return !!sessionStorage.getItem(TEACHER_TOKEN_KEY);
       } catch (_) {
         return false;
       }
@@ -500,12 +500,6 @@
     const isLegacyGuest = !savedStu?.class_name || String(savedStu.class_name).trim().toUpperCase() === 'TUDO';
     const defNick = isLegacyGuest ? '' : (savedStu?.nickname || '');
     const defCls = isLegacyGuest ? '' : (savedStu?.class_name || '');
-    const defRoomCode = isLegacyGuest ? '' : (savedStu?.room_code || '');
-    const defStuCode = isLegacyGuest ? '' : (savedStu?.student_code || '');
-    if (!selectedStudentMode) {
-      selectedStudentMode = (savedStu?.study_mode === 'classroom' && defRoomCode) ? 'classroom' : 'free';
-    }
-    const isClassMode = selectedStudentMode === 'classroom';
     if (savedStu?.avatar && AVATARS.includes(savedStu.avatar)) {
       selectedAvatar = savedStu.avatar;
     }
@@ -554,47 +548,11 @@
           </div>
 
           ${isStu ? `
-            <!-- Student quick profile form -->
+            <!-- Student quick profile form (1 vai trò Học sinh duy nhất) -->
             <form id="rg-student-form" class="space-y-4">
-              <!-- Chọn chế độ học tập: Học sinh tự do vs Học sinh của lớp -->
-              <div>
-                <div class="mb-1.5 block text-xs font-extrabold uppercase text-slate-700">Chế độ tham gia học tập</div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <button type="button" data-rg-stu-mode="free" class="rounded-xl border-2 px-3.5 py-2.5 text-left transition ${!isClassMode ? 'border-[#1e3a8a] bg-blue-50/70 shadow-2xs' : 'border-slate-200 bg-white hover:border-blue-300'}">
-                    <div class="flex items-center justify-between gap-2">
-                      <span class="inline-flex items-center gap-1.5 text-xs font-extrabold ${!isClassMode ? 'text-[#1e3a8a]' : 'text-slate-800'}">${RG_ICO.compass}<span>Học sinh tự do</span></span>
-                      ${!isClassMode ? `<span class="text-[#1e3a8a]">${RG_ICO.check}</span>` : ''}
-                    </div>
-                    <div class="mt-0.5 text-[11px] text-slate-500">Tự học 5 chủ đề &amp; luyện tập ẩn danh, không cần mã lớp.</div>
-                  </button>
-
-                  <button type="button" data-rg-stu-mode="classroom" class="rounded-xl border-2 px-3.5 py-2.5 text-left transition ${isClassMode ? 'border-[#1e3a8a] bg-blue-50/70 shadow-2xs' : 'border-slate-200 bg-white hover:border-blue-300'}">
-                    <div class="flex items-center justify-between gap-2">
-                      <span class="inline-flex items-center gap-1.5 text-xs font-extrabold ${isClassMode ? 'text-[#1e3a8a]' : 'text-slate-800'}">${RG_ICO.school}<span>Học sinh của lớp</span></span>
-                      ${isClassMode ? `<span class="text-[#1e3a8a]">${RG_ICO.check}</span>` : ''}
-                    </div>
-                    <div class="mt-0.5 text-[11px] text-slate-500">Nhập Mã phòng / Mã HS do giáo viên cấp để vào lớp.</div>
-                  </button>
-                </div>
-              </div>
-
-              <!-- Ô nhập mã phòng lớp khi chọn chế độ Học sinh của lớp -->
-              <div id="rg-class-mode-box" class="${isClassMode ? '' : 'hidden '}rounded-2xl border border-blue-200 bg-blue-50/55 p-3.5 space-y-3">
-                <div class="flex items-center gap-2 text-xs font-extrabold text-[#1e3a8a]">
-                  ${RG_ICO.key}
-                  <span>Thông tin phòng lớp do giáo viên cung cấp</span>
-                </div>
-                <div class="grid gap-3 sm:grid-cols-2">
-                  <div>
-                    <label for="rg-stu-room-code" class="mb-1 block text-[11px] font-extrabold uppercase text-slate-700">Mã phòng lớp <span class="text-rose-600">*</span></label>
-                    <input id="rg-stu-room-code" type="text" maxlength="16" value="${esc(defRoomCode)}" placeholder="VD: 8A1-492" class="h-10 w-full rounded-xl border border-blue-200 bg-white px-3 text-sm font-bold uppercase tracking-wider outline-none focus:border-blue-600" />
-                  </div>
-                  <div>
-                    <label for="rg-stu-code" class="mb-1 block text-[11px] font-extrabold uppercase text-slate-700">Mã HS ẩn danh (nếu có)</label>
-                    <input id="rg-stu-code" type="text" maxlength="16" value="${esc(defStuCode)}" placeholder="VD: HS01" class="h-10 w-full rounded-xl border border-blue-200 bg-white px-3 text-sm font-semibold uppercase outline-none focus:border-blue-600" />
-                  </div>
-                </div>
-                <p class="text-[11px] text-slate-600 leading-relaxed">Sau khi xác nhận, hệ thống tự động đưa em vào đúng phòng lớp để làm bộ câu hỏi thầy/cô giao và ghi nhận kết quả cho giáo viên.</p>
+              <div class="rounded-2xl border border-blue-200 bg-blue-50/55 px-4 py-3 text-xs text-slate-700 leading-relaxed flex items-start gap-2.5">
+                <span class="mt-0.5 text-[#1e3a8a]">${RG_ICO.school}</span>
+                <span><strong>1 vai trò Học sinh duy nhất:</strong> Sau khi vào trang, em có thể <strong>quét mã QR / nhập mã phòng &amp; chọn mã HS</strong> tại mục <strong>Lớp học</strong> để vào lớp của thầy/cô, hoặc tự luyện tập 5 chủ đề ngay — mọi kết quả đều tự động gửi về trang Giáo viên.</span>
               </div>
 
               <div class="grid gap-3.5 sm:grid-cols-12 items-end">
@@ -606,7 +564,7 @@
                   </div>
                 </div>
                 <div class="sm:col-span-5">
-                  <label for="rg-stu-class" class="mb-1.5 block text-xs font-extrabold uppercase text-pink-900">Lớp${isClassMode ? ' (tự điền theo mã phòng)' : ''}</label>
+                  <label for="rg-stu-class" class="mb-1.5 block text-xs font-extrabold uppercase text-pink-900">Lớp</label>
                   <input id="rg-stu-class" type="text" maxlength="12" value="${esc(defCls)}" placeholder="VD: 3A, 8A1, 11C" class="h-11 w-full rounded-xl border border-pink-200 bg-white px-3.5 text-sm font-medium uppercase outline-none focus:border-pink-500" />
                 </div>
                 <div id="rg-class-level-hint" role="status" aria-live="polite" class="sm:col-span-12 hidden rounded-xl border px-3 py-2 text-xs font-bold"></div>
@@ -637,17 +595,21 @@
               <div id="rg-stu-err" role="alert" aria-live="assertive" class="hidden rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-bold text-rose-700"></div>
 
               <button type="submit" id="rg-stu-submit" class="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#14213d] via-[#1d4ed8] to-[#0f766e] py-3.5 text-sm font-extrabold text-white shadow-lg hover:opacity-95 active:scale-[0.99] transition">
-                ${isClassMode ? `${RG_ICO.school}<span>Xác Nhận &amp; Vào Phòng Lớp Học</span>` : `${RG_ICO.check}<span>${defNick ? 'Lưu & Tiếp Tục Tự Học' : 'Xác Nhận & Vào Tự Học Ngay'}</span>`}
+                ${RG_ICO.check}<span>${defNick ? 'Lưu & Tiếp Tục Học Tập' : 'Xác Nhận Vai Trò Học Sinh'}</span>
               </button>
 
               <div class="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-[11px] font-semibold text-slate-700 flex items-center gap-2">
                 <span class="text-[#1e3a8a]">${RG_ICO.shield}</span>
-                <span>Tài khoản sẽ được <strong>tự động ghi nhớ</strong> trên trình duyệt này — hệ thống không yêu cầu tên thật, SĐT, email hay địa chỉ.</span>
+                <span>Tài khoản ẩn danh sẽ được <strong>tự động ghi nhớ</strong> — không thu thập tên thật, SĐT, email hay địa chỉ.</span>
               </div>
             </form>
           ` : `
-            <!-- Teacher form -->
+            <!-- Teacher form (bảo mật chặt — chỉ tài khoản đã được Admin duyệt mới được truy cập) -->
             <form id="rg-teacher-form" class="space-y-3.5">
+              <div class="rounded-2xl border border-indigo-200 bg-indigo-50/60 px-3.5 py-2.5 text-[11.5px] font-semibold text-indigo-950 flex items-start gap-2">
+                <span class="mt-0.5 text-indigo-700">${RG_ICO.shield}</span>
+                <span>Cổng Giáo viên được bảo vệ xác thực máy chủ. Mọi tài khoản đăng ký mới đều ở trạng thái <strong>Chờ Admin duyệt</strong> — học sinh không thể tự mở khóa để xem đề hay dữ liệu lớp.</span>
+              </div>
               <div>
                 <div class="mb-1.5 flex items-center justify-between gap-2">
                   <label class="block text-xs font-extrabold uppercase text-indigo-900">Chọn ảnh đại diện giáo viên (${TEACHER_AVATARS.length} mẫu 3D)</label>
@@ -671,7 +633,7 @@
               </div>
               <div>
                 <label class="mb-1 block text-xs font-extrabold text-slate-700">Tên đăng nhập giáo viên</label>
-                <input id="rg-tc-user" type="text" autocomplete="username" placeholder="Nhập tên đăng nhập giáo viên" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-bold outline-none focus:border-indigo-500" />
+                <input id="rg-tc-user" type="text" autocomplete="username" placeholder="Nhập tên đăng nhập đã được cấp" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-bold outline-none focus:border-indigo-500" />
               </div>
               <div>
                 <label class="mb-1 block text-xs font-extrabold text-slate-700">Mật khẩu</label>
@@ -679,9 +641,10 @@
               </div>
 
               <div id="rg-tc-err" class="hidden rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs font-bold text-rose-700"></div>
+              <div id="rg-tc-ok" class="hidden rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs font-bold text-emerald-800"></div>
 
               <button type="submit" class="w-full rounded-2xl bg-gradient-to-r from-indigo-700 to-purple-600 py-3 text-sm font-extrabold text-white shadow-lg hover:opacity-95 active:scale-[0.99] transition">
-                🔐 Đăng nhập Giáo viên
+                Đăng nhập Giáo viên
               </button>
 
               <div class="relative flex items-center py-0.5">
@@ -698,60 +661,26 @@
                     <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/>
                     <path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.7-.4-3.9z"/>
                   </svg>
-                  <span>Đăng ký / Đăng nhập bằng Google</span>
+                  <span>Đăng nhập Giáo viên bằng Google (Đã duyệt)</span>
                 </button>
                 <div id="rg-google-gsi-slot" class="w-full flex justify-center"></div>
               </div>
 
-              <div id="rg-google-panel" class="hidden rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50/80 via-white to-sky-50/70 p-3.5 space-y-3 text-left">
-                <div class="flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-2">
-                    <span class="flex h-7 w-7 items-center justify-center rounded-full bg-white shadow-xs border border-slate-200 text-xs font-black text-indigo-700">G</span>
-                    <div>
-                      <div class="text-xs font-black text-indigo-950">Đăng ký / Đăng nhập Giáo viên bằng Google</div>
-                      <div class="text-[10.5px] text-slate-500">Dùng tài khoản Gmail hoặc email trường học để vào ngay Cổng Giáo viên</div>
-                    </div>
-                  </div>
-                  <button type="button" id="rg-google-panel-close" class="rounded-full bg-slate-100 hover:bg-slate-200 px-2 py-0.5 text-[11px] font-bold text-slate-600">✕</button>
-                </div>
-
-                <div id="rg-google-saved-list" class="space-y-1.5 hidden"></div>
-
-                <div class="space-y-2">
-                  <div>
-                    <label class="mb-0.5 block text-[11px] font-extrabold text-slate-700">Email Google giáo viên <span class="text-rose-500">*</span></label>
-                    <input id="rg-g-email" type="email" autocomplete="email" placeholder="VD: co.minhanh@gmail.com hoặc gv@truong.edu.vn" class="w-full rounded-xl border border-indigo-200 bg-white px-3 py-2 text-xs font-bold outline-none focus:border-indigo-500" />
+              <details id="rg-tc-register-box" class="rounded-2xl border border-slate-200 bg-slate-50/80 px-3.5 py-2.5 text-left">
+                <summary class="cursor-pointer text-xs font-extrabold text-indigo-800 hover:text-indigo-600">Chưa có tài khoản Giáo viên? Gửi yêu cầu đăng ký (Chờ Admin duyệt)</summary>
+                <div class="mt-3 space-y-2.5">
+                  <p class="text-[11px] text-slate-600 leading-relaxed">Hồ sơ đăng ký sẽ được gửi tới <strong>Quản trị viên (/admin)</strong> xác minh đúng giáo viên rồi mới kích hoạt. Không thể tự vào Cổng Giáo viên khi chưa được duyệt.</p>
+                  <div class="grid gap-2 sm:grid-cols-2">
+                    <input id="rg-reg-name" type="text" placeholder="Họ tên giáo viên *" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold outline-none focus:border-indigo-500" />
+                    <input id="rg-reg-school" type="text" placeholder="Trường / Đơn vị công tác *" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold outline-none focus:border-indigo-500" />
                   </div>
                   <div class="grid gap-2 sm:grid-cols-2">
-                    <div>
-                      <label class="mb-0.5 block text-[11px] font-extrabold text-slate-700">Họ tên hiển thị <span class="text-rose-500">*</span></label>
-                      <input id="rg-g-name" type="text" placeholder="VD: Cô Nguyễn Minh Anh" class="w-full rounded-xl border border-indigo-200 bg-white px-3 py-2 text-xs font-bold outline-none focus:border-indigo-500" />
-                    </div>
-                    <div>
-                      <label class="mb-0.5 block text-[11px] font-extrabold text-slate-700">Trường / Đơn vị</label>
-                      <input id="rg-g-school" type="text" placeholder="VD: THCS Nguyễn Du" class="w-full rounded-xl border border-indigo-200 bg-white px-3 py-2 text-xs font-bold outline-none focus:border-indigo-500" />
-                    </div>
+                    <input id="rg-reg-user" type="text" placeholder="Tên đăng nhập / Email *" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold outline-none focus:border-indigo-500" />
+                    <input id="rg-reg-pass" type="password" placeholder="Mật khẩu (≥ 6 ký tự) *" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold outline-none focus:border-indigo-500" />
                   </div>
-                  <button type="button" id="rg-g-submit" class="w-full rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:opacity-95 py-2.5 text-xs font-extrabold text-white shadow-md transition">
-                    ✅ Tiếp tục & Đăng ký bằng Google
-                  </button>
+                  <button type="button" id="rg-reg-submit" class="w-full rounded-xl bg-slate-800 hover:bg-slate-900 py-2.5 text-xs font-extrabold text-white transition">Gửi hồ sơ đăng ký chờ Admin duyệt</button>
                 </div>
-
-                <details class="rounded-xl border border-slate-200/80 bg-white/90 px-3 py-2 text-[11px]">
-                  <summary class="cursor-pointer font-extrabold text-slate-600 hover:text-indigo-700">⚙️ Dùng Google Cloud OAuth thật (nhập Client ID)</summary>
-                  <div class="mt-2 space-y-2">
-                    <p class="text-[10.5px] leading-relaxed text-slate-500">Nếu bạn đã tạo OAuth Client ID trên <strong>Google Cloud Console</strong>, dán vào đây để bật nút xác thực Google trực tiếp (hoặc thêm <code>GOOGLE_CLIENT_ID=...</code> vào file <code>.env</code> khi chạy server Node.js).</p>
-                    <div class="flex gap-1.5">
-                      <input id="rg-g-cid-input" type="text" placeholder="123456-xyz.apps.googleusercontent.com" class="flex-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-[11px] font-mono outline-none focus:border-indigo-500" />
-                      <button type="button" id="rg-g-cid-save" class="shrink-0 rounded-lg bg-indigo-600 hover:bg-indigo-700 px-3 py-1.5 text-[11px] font-extrabold text-white">Lưu</button>
-                    </div>
-                  </div>
-                </details>
-              </div>
-
-              <button type="button" id="rg-tc-demo" class="w-full rounded-2xl border border-indigo-200 bg-indigo-50 py-2.5 text-xs font-extrabold text-indigo-800 hover:bg-indigo-100 transition">
-                👁️ Xem thử giao diện Giáo viên (Chế độ Offline / Demo)
-              </button>
+              </details>
             </form>
           `}
         </div>
@@ -775,38 +704,18 @@
     if (isStu) {
       const nickInput = modal.querySelector('#rg-stu-nick');
       const clsInput = modal.querySelector('#rg-stu-class');
-      const roomCodeInput = modal.querySelector('#rg-stu-room-code');
-      const stuCodeInput = modal.querySelector('#rg-stu-code');
       const errEl = modal.querySelector('#rg-stu-err');
       const showErr = (m) => { errEl.textContent = m; errEl.classList.remove('hidden'); };
 
       const preserveAndRerender = () => {
         const curNick = nickInput?.value || '';
         const curCls = clsInput?.value || '';
-        const curRoom = roomCodeInput?.value || '';
-        const curStuCode = stuCodeInput?.value || '';
         renderRoleGateContent(modal);
         const n2 = modal.querySelector('#rg-stu-nick');
         const c2 = modal.querySelector('#rg-stu-class');
-        const r2 = modal.querySelector('#rg-stu-room-code');
-        const s2 = modal.querySelector('#rg-stu-code');
         if (n2) n2.value = curNick;
         if (c2) { c2.value = curCls; c2.dispatchEvent(new Event('input')); }
-        if (r2) r2.value = curRoom;
-        if (s2) s2.value = curStuCode;
       };
-
-      modal.querySelectorAll('[data-rg-stu-mode]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const nextMode = btn.dataset.rgStuMode === 'classroom' ? 'classroom' : 'free';
-          if (selectedStudentMode === nextMode) return;
-          selectedStudentMode = nextMode;
-          preserveAndRerender();
-          if (nextMode === 'classroom') {
-            modal.querySelector('#rg-stu-room-code')?.focus();
-          }
-        });
-      });
 
       const hintEl = modal.querySelector('#rg-class-level-hint');
       const updateClassHint = () => {
@@ -858,40 +767,16 @@
         e.preventDefault();
         errEl.classList.add('hidden');
 
-        const isClassroomEntry = selectedStudentMode === 'classroom';
-        const rawRoomCode = String(roomCodeInput?.value || '').trim().toUpperCase();
-        const stuCode = String(stuCodeInput?.value || '').trim().toUpperCase().slice(0, 16);
-        let matchedRoom = null;
-
-        if (isClassroomEntry) {
-          if (!rawRoomCode) {
-            roomCodeInput?.focus();
-            return showErr('Vui lòng nhập Mã phòng lớp do giáo viên cung cấp (hoặc chuyển sang "Học sinh tự do").');
-          }
-          matchedRoom = await findRoomByCode(rawRoomCode);
-          if (!matchedRoom) {
-            roomCodeInput?.focus();
-            return showErr(`Không tìm thấy phòng lớp có mã "${rawRoomCode}". Em hãy kiểm tra lại mã từ thầy/cô hoặc chọn "Học sinh tự do".`);
-          }
-          if (matchedRoom.is_open === false) {
-            return showErr(`Phòng lớp "${rawRoomCode}" hiện đang tạm đóng bởi giáo viên.`);
-          }
-        }
-
         const nickCheck = validateStudentNick(nickInput.value);
         if (nickCheck.error) return showErr(nickCheck.error);
         const nickname = nickCheck.value;
 
-        let class_name = String(clsInput.value || '').trim().toUpperCase();
-        if (!class_name && matchedRoom && matchedRoom.class_name) {
-          class_name = String(matchedRoom.class_name).trim().toUpperCase();
-          if (clsInput) clsInput.value = class_name;
-        }
+        const class_name = String(clsInput.value || '').trim().toUpperCase();
         if (!class_name) {
           clsInput.focus();
           return showErr('Vui lòng nhập lớp (VD: 3A, 8A1, 11C).');
         }
-        const detectedLv = detectLevelFromClass(class_name) || (matchedRoom?.school_level || '');
+        const detectedLv = detectLevelFromClass(class_name);
         if (!detectedLv) {
           clsInput.focus();
           return showErr(`Lớp "${class_name}" không hợp lệ! Chỉ chấp nhận lớp 1–5 (Tiểu học), 6–9 (THCS) hoặc 10–12 (THPT).`);
@@ -949,10 +834,6 @@
           try { localStorage.setItem(PROFILES_KEY, JSON.stringify(store)); } catch (_) {}
         }
 
-        student.study_mode = isClassroomEntry ? 'classroom' : 'free';
-        student.room_code = isClassroomEntry && matchedRoom ? String(matchedRoom.invite_code || rawRoomCode).toUpperCase() : '';
-        student.student_code = isClassroomEntry ? stuCode : '';
-
         try {
           sessionStorage.removeItem(TEACHER_TOKEN_KEY);
           sessionStorage.removeItem(TEACHER_DEMO_KEY);
@@ -970,30 +851,24 @@
         roleGateNotice = '';
         closeRoleGate(true);
 
-        if (isClassroomEntry && matchedRoom) {
-          if (typeof window.switchTab === 'function') {
-            window.switchTab('classroom');
-          }
-          toast(`Đã vào phòng Lớp ${matchedRoom.class_name} (Mã ${matchedRoom.invite_code}) với chế độ Học sinh của lớp!`);
-          if (typeof window.joinClassroomByCode === 'function') {
-            setTimeout(() => { window.joinClassroomByCode(matchedRoom.invite_code); }, 100);
-          }
-        } else {
-          if (typeof window.switchTab === 'function') {
-            window.switchTab('home');
-          }
-          toast(`Chào mừng ${nickname} (Lớp ${class_name}${LEVEL_NAMES[school_level] ? ' · ' + LEVEL_NAMES[school_level] : ''}) — Chế độ Học sinh tự do!`);
-          if (typeof nextAction === 'function') {
-            setTimeout(() => { try { nextAction(); } catch (err) { console.error(err); } }, 120);
-          }
+        if (typeof window.switchTab === 'function') {
+          window.switchTab('home');
+        }
+        toast(`Chào mừng ${nickname} (Lớp ${class_name}${LEVEL_NAMES[school_level] ? ' · ' + LEVEL_NAMES[school_level] : ''})! Em có thể làm bài tự do hoặc vào mục Lớp học để quét mã QR.`);
+        if (typeof nextAction === 'function') {
+          setTimeout(() => { try { nextAction(); } catch (err) { console.error(err); } }, 120);
         }
       });
     } else {
+      const errEl = modal.querySelector('#rg-tc-err');
+      const okEl = modal.querySelector('#rg-tc-ok');
+      const showErr = (m) => { if (okEl) okEl.classList.add('hidden'); errEl.textContent = m; errEl.classList.remove('hidden'); };
+      const showOk = (m) => { errEl.classList.add('hidden'); if (okEl) { okEl.textContent = m; okEl.classList.remove('hidden'); } };
+
       modal.querySelector('#rg-teacher-form').addEventListener('submit', async (e) => {
         e.preventDefault();
-        const errEl = modal.querySelector('#rg-tc-err');
-        const showErr = (m) => { errEl.textContent = m; errEl.classList.remove('hidden'); };
         errEl.classList.add('hidden');
+        if (okEl) okEl.classList.add('hidden');
 
         const username = modal.querySelector('#rg-tc-user').value.trim();
         const password = modal.querySelector('#rg-tc-pass').value;
@@ -1019,102 +894,44 @@
           if (typeof window.switchTab === 'function') window.switchTab('teacher');
           toast(`Đăng nhập thành công với tài khoản giáo viên ${username}!`);
         } catch (_) {
-          showErr('Không kết nối được máy chủ backend (/api/teacher/login). Nếu đang xem bản Demo offline, hãy bấm nút “Xem thử giao diện Giáo viên”.');
+          showErr('Không kết nối được máy chủ xác thực (/api/teacher/login). Vui lòng kiểm tra kết nối mạng và thử lại.');
         }
       });
 
-      const GOOGLE_TEACHERS_KEY = 'dca_google_teachers_v1';
-      const GOOGLE_CID_KEY = 'dca_google_client_id';
-      const readGoogleTeachers = () => {
-        try {
-          const arr = JSON.parse(localStorage.getItem(GOOGLE_TEACHERS_KEY) || '[]');
-          return Array.isArray(arr) ? arr : [];
-        } catch (_) { return []; }
-      };
-      const saveGoogleTeacher = (acc) => {
-        const list = readGoogleTeachers().filter(x => String(x.email || '').toLowerCase() !== String(acc.email || '').toLowerCase());
-        list.unshift(acc);
-        try { localStorage.setItem(GOOGLE_TEACHERS_KEY, JSON.stringify(list.slice(0, 8))); } catch (_) {}
-      };
-      const decodeGoogleJwtPayload = (jwt) => {
-        try {
-          const part = String(jwt || '').split('.')[1] || '';
-          const b64 = part.replace(/-/g, '+').replace(/_/g, '/');
-          const bin = atob(b64);
-          const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
-          return JSON.parse(new TextDecoder().decode(bytes));
-        } catch (_) { return null; }
-      };
-      const completeTeacherGoogleLogin = ({ email, name, school, token, isNew }) => {
-        const displayName = (name || email.split('@')[0] || 'Giáo viên').trim();
-        try {
-          if (token) {
-            sessionStorage.setItem(TEACHER_TOKEN_KEY, token);
-            sessionStorage.removeItem(TEACHER_DEMO_KEY);
-          } else {
-            sessionStorage.setItem(TEACHER_DEMO_KEY, '1');
-          }
-          sessionStorage.setItem(TEACHER_USER_KEY, displayName);
-          sessionStorage.setItem('dca_teacher_email', email || '');
-          sessionStorage.setItem('dca_teacher_school', school || '');
-          sessionStorage.setItem('dca_teacher_provider', 'google');
-          sessionStorage.setItem(ROLE_KEY, 'teacher');
-          localStorage.setItem(ROLE_KEY, 'teacher');
-          sessionStorage.setItem(SESSION_CONFIRMED_KEY, '1');
-          localStorage.setItem(TEACHER_AVATAR_KEY, selectedTeacherAvatar);
-        } catch (_) {}
-        if (email) {
-          saveGoogleTeacher({ email, name: displayName, school: school || '', avatar: selectedTeacherAvatar, updatedAt: Date.now() });
+      // Đăng ký tài khoản Giáo viên mới (bắt buộc ở trạng thái CHỜ ADMIN DUYỆT)
+      modal.querySelector('#rg-reg-submit')?.addEventListener('click', async () => {
+        errEl.classList.add('hidden');
+        if (okEl) okEl.classList.add('hidden');
+        const full_name = (modal.querySelector('#rg-reg-name')?.value || '').trim();
+        const school_name = (modal.querySelector('#rg-reg-school')?.value || '').trim();
+        const username = (modal.querySelector('#rg-reg-user')?.value || '').trim();
+        const password = modal.querySelector('#rg-reg-pass')?.value || '';
+        if (!full_name || !school_name || !username || !password) {
+          return showErr('Vui lòng nhập đủ Họ tên, Trường công tác, Tên đăng nhập và Mật khẩu.');
         }
-        applyRoleUI('teacher');
-        closeRoleGate();
-        if (typeof window.switchTab === 'function') window.switchTab('teacher');
-        toast(isNew
-          ? `🎉 Đã đăng ký & đăng nhập Giáo viên bằng Google (${email})!`
-          : `👋 Chào mừng quay lại, ${displayName} (${email})!`);
-      };
-
-      const renderSavedGoogleAccounts = () => {
-        const box = modal.querySelector('#rg-google-saved-list');
-        if (!box) return;
-        const list = readGoogleTeachers();
-        if (!list.length) { box.classList.add('hidden'); box.innerHTML = ''; return; }
-        box.classList.remove('hidden');
-        box.innerHTML = `<div class="text-[10.5px] font-extrabold uppercase tracking-wide text-indigo-700">Chọn tài khoản Google đã đăng ký</div>` +
-          list.map((acc, idx) => `
-            <button type="button" data-rg-g-pick="${idx}" class="w-full flex items-center justify-between gap-2 rounded-xl border border-indigo-200/80 bg-white hover:bg-indigo-50 px-3 py-2 text-left transition">
-              <div class="min-w-0">
-                <div class="text-xs font-black text-slate-900 truncate">${esc(acc.name || acc.email)}</div>
-                <div class="text-[11px] font-semibold text-slate-500 truncate">${esc(acc.email)}${acc.school ? ` · ${esc(acc.school)}` : ''}</div>
-              </div>
-              <span class="shrink-0 rounded-full bg-indigo-100 px-2.5 py-0.5 text-[10px] font-extrabold text-indigo-700">Đăng nhập →</span>
-            </button>
-          `).join('');
-        box.querySelectorAll('[data-rg-g-pick]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const acc = list[Number(btn.dataset.rgGPick)];
-            if (!acc) return;
-            if (acc.avatar) selectedTeacherAvatar = acc.avatar;
-            completeTeacherGoogleLogin({ email: acc.email, name: acc.name, school: acc.school, token: '', isNew: false });
+        try {
+          const resp = await fetch('/api/teacher/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ full_name, school_name, username, password })
           });
-        });
-      };
+          const data = await resp.json().catch(() => ({}));
+          if (!resp.ok) {
+            return showErr(data.error || 'Không gửi được hồ sơ đăng ký.');
+          }
+          showOk(data.message || 'Đã gửi hồ sơ đăng ký Giáo viên! Vui lòng chờ Admin phê duyệt trong trang /admin.');
+          ['#rg-reg-name', '#rg-reg-school', '#rg-reg-user', '#rg-reg-pass'].forEach(sel => {
+            const el = modal.querySelector(sel);
+            if (el) el.value = '';
+          });
+        } catch (_) {
+          showErr('Không kết nối được máy chủ để gửi yêu cầu đăng ký Giáo viên.');
+        }
+      });
 
-      const openInlineGooglePanel = () => {
-        const panel = modal.querySelector('#rg-google-panel');
-        if (!panel) return;
-        panel.classList.remove('hidden');
-        const cidInput = modal.querySelector('#rg-g-cid-input');
-        try { if (cidInput) cidInput.value = localStorage.getItem(GOOGLE_CID_KEY) || ''; } catch (_) {}
-        renderSavedGoogleAccounts();
-        panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        modal.querySelector('#rg-g-email')?.focus();
-      };
-
-      const startLiveGoogleOAuth = (clientId, errEl, showErr) => {
+      const startLiveGoogleOAuth = (clientId) => {
         if (!window.google?.accounts?.id) {
-          openInlineGooglePanel();
-          return;
+          return showErr('Thư viện Google Sign-In chưa sẵn sàng. Vui lòng tải lại trang hoặc đăng nhập bằng tài khoản được cấp.');
         }
         window.google.accounts.id.initialize({
           client_id: clientId,
@@ -1126,32 +943,25 @@
                 body: JSON.stringify({ credential: response.credential })
               });
               const data = await resp.json().catch(() => ({}));
-              if (resp.ok && data.token) {
-                completeTeacherGoogleLogin({
-                  email: data.teacher?.email || '',
-                  name: data.teacher?.name || data.teacher?.username || 'Giáo viên',
-                  school: '',
-                  token: data.token,
-                  isNew: Boolean(data.isNew)
-                });
-                return;
+              if (!resp.ok || !data.token) {
+                return showErr(data.error || 'Email Google này chưa được Quản trị viên cấp quyền Giáo viên.');
               }
+              sessionStorage.setItem(TEACHER_TOKEN_KEY, data.token);
+              sessionStorage.setItem(TEACHER_USER_KEY, data.teacher?.full_name || data.teacher?.username || 'Giáo viên');
+              sessionStorage.setItem('dca_teacher_email', data.teacher?.email || '');
+              sessionStorage.setItem('dca_teacher_provider', 'google');
+              sessionStorage.setItem(ROLE_KEY, 'teacher');
+              sessionStorage.removeItem(TEACHER_DEMO_KEY);
+              try {
+                sessionStorage.setItem(SESSION_CONFIRMED_KEY, '1');
+                localStorage.setItem(TEACHER_AVATAR_KEY, selectedTeacherAvatar);
+              } catch (_) {}
+              applyRoleUI('teacher');
+              closeRoleGate();
+              if (typeof window.switchTab === 'function') window.switchTab('teacher');
+              toast(`Đăng nhập thành công với tài khoản Google Giáo viên (${data.teacher?.email || ''})!`);
             } catch (_) {
-              // Standalone / offline fallback: decode verified Google ID token payload
-            }
-            const payload = decodeGoogleJwtPayload(response.credential);
-            if (payload && payload.email) {
-              const existed = readGoogleTeachers().some(x => String(x.email || '').toLowerCase() === String(payload.email).toLowerCase());
-              completeTeacherGoogleLogin({
-                email: payload.email,
-                name: payload.name || payload.email.split('@')[0],
-                school: '',
-                token: '',
-                isNew: !existed
-              });
-            } else {
-              showErr('Không thể đọc thông tin tài khoản Google. Vui lòng thử lại hoặc đăng ký bằng email Google bên dưới.');
-              openInlineGooglePanel();
+              showErr('Không kết nối được máy chủ xác thực Google. Không thể đăng nhập ngoại tuyến để bảo vệ dữ liệu giáo viên.');
             }
           }
         });
@@ -1166,64 +976,18 @@
         });
       };
 
-      modal.querySelector('#rg-google-panel-close')?.addEventListener('click', () => {
-        modal.querySelector('#rg-google-panel')?.classList.add('hidden');
-      });
-
-      modal.querySelector('#rg-g-submit')?.addEventListener('click', () => {
-        const errEl = modal.querySelector('#rg-tc-err');
-        const showErr = (m) => { errEl.textContent = m; errEl.classList.remove('hidden'); };
-        errEl.classList.add('hidden');
-        const email = (modal.querySelector('#rg-g-email')?.value || '').trim().toLowerCase();
-        const name = (modal.querySelector('#rg-g-name')?.value || '').trim();
-        const school = (modal.querySelector('#rg-g-school')?.value || '').trim();
-        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
-          modal.querySelector('#rg-g-email')?.focus();
-          return showErr('⚠️ Vui lòng nhập địa chỉ Email Google hợp lệ (VD: giaovien@gmail.com).');
-        }
-        if (!name || name.length < 2) {
-          modal.querySelector('#rg-g-name')?.focus();
-          return showErr('⚠️ Vui lòng nhập họ tên hiển thị của giáo viên.');
-        }
-        const existed = readGoogleTeachers().some(x => String(x.email || '').toLowerCase() === email);
-        completeTeacherGoogleLogin({ email, name, school, token: '', isNew: !existed });
-      });
-
-      modal.querySelector('#rg-g-cid-save')?.addEventListener('click', () => {
-        const errEl = modal.querySelector('#rg-tc-err');
-        const showErr = (m) => { errEl.textContent = m; errEl.classList.remove('hidden'); };
-        errEl.classList.add('hidden');
-        const cid = (modal.querySelector('#rg-g-cid-input')?.value || '').trim();
-        if (!cid || !cid.includes('.apps.googleusercontent.com')) {
-          return showErr('⚠️ Client ID cần có định dạng *.apps.googleusercontent.com (lấy từ Google Cloud Console).');
-        }
-        try { localStorage.setItem(GOOGLE_CID_KEY, cid); } catch (_) {}
-        toast('✅ Đã lưu Google Client ID! Đang khởi chạy Google OAuth...');
-        startLiveGoogleOAuth(cid, errEl, showErr);
-      });
-
       modal.querySelector('#rg-tc-google')?.addEventListener('click', async () => {
-        const errEl = modal.querySelector('#rg-tc-err');
-        const showErr = (m) => { errEl.textContent = m; errEl.classList.remove('hidden'); };
         errEl.classList.add('hidden');
-        let clientId = '';
-        try { clientId = (localStorage.getItem(GOOGLE_CID_KEY) || '').trim(); } catch (_) {}
-        if (!clientId) {
-          try {
-            if (window.DCA_STANDALONE_PREVIEW || location.protocol === 'file:' || location.href.startsWith('about:')) throw new Error('offline');
-            const cfgResp = await fetch('/api/config/google');
-            const cfg = await cfgResp.json().catch(() => ({}));
-            if (cfgResp.ok && cfg.enabled && cfg.clientId) {
-              clientId = String(cfg.clientId).trim();
-            }
-          } catch (_) {
-            // Standalone / offline mode: fall through to inline Google registration panel
+        if (okEl) okEl.classList.add('hidden');
+        try {
+          const cfgResp = await fetch('/api/config/google');
+          const cfg = await cfgResp.json().catch(() => ({}));
+          if (!cfgResp.ok || !cfg.enabled || !cfg.clientId) {
+            return showErr('Hệ thống chưa cấu hình GOOGLE_CLIENT_ID trong trang Quản trị (/admin). Vui lòng đăng nhập bằng tài khoản Giáo viên đã được cấp.');
           }
-        }
-        if (clientId && window.google?.accounts?.id) {
-          startLiveGoogleOAuth(clientId, errEl, showErr);
-        } else {
-          openInlineGooglePanel();
+          startLiveGoogleOAuth(String(cfg.clientId).trim());
+        } catch (_) {
+          showErr('Không kết nối được máy chủ để kiểm tra cấu hình Google OAuth.');
         }
       });
 
@@ -1247,20 +1011,6 @@
             b.className = `h-11 sm:h-12 w-full flex items-center justify-center rounded-xl border-2 transition ${on ? 'border-indigo-600 bg-indigo-100 scale-[1.05] shadow-sm ring-2 ring-indigo-300' : 'border-transparent bg-white hover:border-indigo-300'}`;
           });
         });
-      });
-
-      modal.querySelector('#rg-tc-demo').addEventListener('click', () => {
-        try {
-          sessionStorage.setItem(ROLE_KEY, 'teacher');
-          sessionStorage.setItem(SESSION_CONFIRMED_KEY, '1');
-          sessionStorage.setItem(TEACHER_DEMO_KEY, '1');
-          sessionStorage.setItem(TEACHER_USER_KEY, 'Giáo viên (Demo)');
-          localStorage.setItem(TEACHER_AVATAR_KEY, selectedTeacherAvatar);
-        } catch (_) {}
-        applyRoleUI('teacher');
-        closeRoleGate();
-        if (typeof window.switchTab === 'function') window.switchTab('teacher');
-        toast('Đã vào chế độ xem thử Giáo viên (Offline/Demo).');
       });
     }
   }
@@ -1304,10 +1054,11 @@
     const activeRole = getActiveRole();
     const savedStudent = restoreStudentFromStorage();
 
-    if (activeRole === 'teacher' && (sessionStorage.getItem(TEACHER_TOKEN_KEY) || sessionStorage.getItem(TEACHER_DEMO_KEY))) {
+    if (activeRole === 'teacher' && sessionStorage.getItem(TEACHER_TOKEN_KEY)) {
       applyRoleUI('teacher');
       return;
     }
+    try { sessionStorage.removeItem(TEACHER_DEMO_KEY); } catch (_) {}
     if (savedStudent) {
       applyRoleUI('student');
       const lv = detectLevelFromClass(savedStudent.class_name || '');

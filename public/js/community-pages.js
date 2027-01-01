@@ -2166,19 +2166,21 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
       if (typeof confetti === 'function') confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
       const pct = allQs.length ? Math.round((correctCount / allQs.length) * 100) : 0;
 
-      const rankInfo = pct >= 90
-        ? { tier: 'Xuất sắc', title: 'Đại sứ Công dân số Xuất sắc', passed: true, docTitle: 'GIẤY CHỨNG NHẬN HOÀN THÀNH NHIỆM VỤ', accent: '#1e3a8a', badgeBg: '#fef3c7', badgeText: '#92400e' }
-        : pct >= 80
-          ? { tier: 'Giỏi', title: 'Chiến binh An toàn số Tiêu biểu', passed: true, docTitle: 'GIẤY CHỨNG NHẬN HOÀN THÀNH NHIỆM VỤ', accent: '#1d4ed8', badgeBg: '#e0e7ff', badgeText: '#312e81' }
-          : pct >= 65
-            ? { tier: 'Khá', title: 'Công dân số Tích cực', passed: true, docTitle: 'GIẤY CHỨNG NHẬN HOÀN THÀNH NHIỆM VỤ', accent: '#0f766e', badgeBg: '#d1fae5', badgeText: '#065f46' }
-            : pct >= 50
-              ? { tier: 'Trung bình', title: 'Hoàn thành Nhiệm vụ Công dân số', passed: true, docTitle: 'GIẤY XÁC NHẬN HOÀN THÀNH NHIỆM VỤ', accent: '#4f46e5', badgeBg: '#f1f5f9', badgeText: '#334155' }
-              : { tier: 'Cần cố gắng', title: 'Phiếu Xác nhận Lượt luyện tập (Đạt ≥ 50% để mở Giấy chứng nhận)', passed: false, docTitle: 'PHIẾU XÁC NHẬN HOÀN THÀNH LUYỆN TẬP', accent: '#64748b', badgeBg: '#fff1f2', badgeText: '#9f1239' };
+      const ev = typeof window.getFiveTierGiayKhen === 'function'
+        ? window.getFiveTierGiayKhen(correctCount, allQs.length)
+        : (pct >= 90
+          ? { tier: 'Xuất sắc', slug: 'xuat-sac', title: 'HIỆP SĨ CÔNG DÂN SỐ XUẤT SẮC', note: 'Xuất sắc làm chủ toàn diện 5 kỹ năng an toàn trên không gian mạng!', primary: '#B45309', accent: '#F59E0B', soft: '#FFFBEB', navy: '#1E3A8A' }
+          : pct >= 80
+            ? { tier: 'Giỏi', slug: 'gioi', title: 'CHIẾN BINH CÔNG DÂN SỐ GIỎI', note: 'Nắm vững kỹ năng bảo vệ tài khoản, phòng tránh lừa đảo và ứng xử văn minh!', primary: '#047857', accent: '#10B981', soft: '#ECFDF5', navy: '#064E3B' }
+            : pct >= 65
+              ? { tier: 'Khá', slug: 'kha', title: 'CÔNG DÂN SỐ NĂNG ĐỘNG (KHÁ)', note: 'Nền tảng an toàn số tốt — tiếp tục rèn luyện để đạt mức Giỏi và Xuất sắc!', primary: '#1D4ED8', accent: '#3B82F6', soft: '#EFF6FF', navy: '#1E3A8A' }
+              : pct >= 50
+                ? { tier: 'Trung bình', slug: 'trung-binh', title: 'NGƯỜI KHÁM PHÁ THẾ GIỚI SỐ', note: 'Đã hoàn thành nhiệm vụ — hãy ôn thêm Cẩm nang 62 trang để nâng cao điểm số!', primary: '#C2410C', accent: '#F97316', soft: '#FFF7ED', navy: '#7C2D12' }
+                : { tier: 'Kém', slug: 'kem', title: 'GIẤY KHEN KHUYẾN KHÍCH', note: 'Cảm ơn em đã tham gia rèn luyện! Hãy xem lại giải thích từng câu và thử lại nhé!', primary: '#BE123C', accent: '#F43F5E', soft: '#FFF1F2', navy: '#881337' });
 
-      const certCode = `TT-${new Date().getFullYear()}-${String(Math.abs(`${studentNick}${roomObj.invite_code}`.split('').reduce((a, c) => a + c.charCodeAt(0), 0)) % 9000 + 1000)}`;
+      const certCode = `GK-${new Date().getFullYear()}-${String(Math.abs(`${studentNick}${roomObj.invite_code}`.split('').reduce((a, c) => a + c.charCodeAt(0), 0)) % 9000 + 1000)}`;
       const now = new Date();
-      const dateStr = `Ngày ${now.getDate()} tháng ${now.getMonth() + 1} năm ${now.getFullYear()}`;
+      const dateStr = now.toLocaleDateString('vi-VN');
 
       saveRoomResult(roomObj.invite_code, {
         nickname: studentNick,
@@ -2188,52 +2190,52 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
         correct: correctCount,
         total: allQs.length,
         pct,
-        rank: rankInfo.tier,
+        rank: ev.tier,
         certCode,
         topicStats,
         finishedAt: now.toISOString()
       }, roomObj);
 
       quizEl.innerHTML = `
-        <div class="glass-card mx-auto max-w-3xl rounded-3xl p-6 sm:p-8 text-center space-y-5">
-          <div class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-extrabold ${rankInfo.passed ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}">
-            <span>${rankInfo.passed ? 'Đạt chuẩn nhận Giấy chứng nhận' : 'Hoàn thành lượt luyện tập'}</span>
-            <span>· Xếp loại: ${escH(rankInfo.tier)}</span>
+        <div class="glass-card mx-auto max-w-3xl rounded-3xl p-5 sm:p-8 text-center space-y-5">
+          <div class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-200">
+            <span>Giấy Khen Công Dân Số</span>
+            <span>· Xếp loại: ${escH(ev.tier)}</span>
           </div>
-          <h2 class="text-2xl font-extrabold text-slate-900">Hoàn Thành Nhiệm Vụ Lớp ${escH(roomObj.class_name)} (${escH(lvlLabel)})</h2>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Hoàn Thành Nhiệm Vụ Lớp ${escH(roomObj.class_name)} (${escH(lvlLabel)})</h2>
           <p class="text-sm text-slate-600">Chúc mừng <strong>${escH(studentNick)}</strong> đã hoàn thành ${allQs.length} câu hỏi trong phòng <strong>${escH(roomObj.invite_code)}</strong>.</p>
           <div>
             <span id="clq-sync-status" class="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-[11px] font-bold text-blue-800">Đang đồng bộ kết quả về trang Giáo viên...</span>
           </div>
 
-          <div class="grid grid-cols-3 gap-3 max-w-lg mx-auto">
+          <div class="grid grid-cols-3 gap-2.5 sm:gap-3 max-w-lg mx-auto">
             <div class="rounded-2xl bg-blue-50 border border-blue-100 p-3">
               <div class="text-[11px] font-bold text-blue-700">Điểm XP</div>
-              <div class="text-xl font-extrabold text-blue-900">${totalXp} XP</div>
+              <div class="text-lg sm:text-xl font-extrabold text-blue-900">${totalXp} XP</div>
             </div>
             <div class="rounded-2xl bg-emerald-50 border border-emerald-100 p-3">
               <div class="text-[11px] font-bold text-emerald-700">Số câu đúng</div>
-              <div class="text-xl font-extrabold text-emerald-700">${correctCount}/${allQs.length}</div>
+              <div class="text-lg sm:text-xl font-extrabold text-emerald-700">${correctCount}/${allQs.length}</div>
             </div>
             <div class="rounded-2xl bg-indigo-50 border border-indigo-100 p-3">
               <div class="text-[11px] font-bold text-indigo-700">Tỉ lệ đúng</div>
-              <div class="text-xl font-extrabold text-indigo-800">${pct}%</div>
+              <div class="text-lg sm:text-xl font-extrabold text-indigo-800">${pct}%</div>
             </div>
           </div>
 
-          <!-- Giấy chứng nhận / Phiếu hoàn thành nhiệm vụ trực tiếp -->
+          <!-- Giấy khen Công dân số thống nhất 5 mức -->
           <div class="hq-cert-frame text-left">
-            <canvas id="clq-student-cert-canvas" width="1200" height="820" class="w-full rounded-xl"></canvas>
+            <canvas id="clq-student-cert-canvas" width="1400" height="990" class="w-full rounded-xl"></canvas>
           </div>
 
           <div class="flex flex-wrap justify-center gap-2.5">
             <button type="button" id="clq-dl-cert" class="inline-flex items-center gap-1.5 rounded-xl bg-[#1e3a8a] hover:bg-blue-800 px-5 py-2.5 text-xs font-extrabold text-white shadow transition">
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
-              <span>${rankInfo.passed ? 'Tải Giấy Chứng Nhận (PNG)' : 'Tải Phiếu Hoàn Thành (PNG)'}</span>
+              <span>Tải Giấy Khen (PNG)</span>
             </button>
             <button type="button" id="clq-print-cert" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 px-4 py-2.5 text-xs font-extrabold text-slate-800 transition">
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-              <span>In Giấy Chứng Nhận</span>
+              <span>In Giấy Khen</span>
             </button>
             <button type="button" id="clq-retry" class="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-xs font-extrabold text-indigo-800 hover:bg-indigo-100">Làm lại bài</button>
             <button type="button" id="clq-done-back" class="rounded-xl border border-slate-200 bg-slate-100 px-4 py-2.5 text-xs font-extrabold text-slate-700 hover:bg-slate-200">← Quay lại trang Lớp học</button>
@@ -2251,86 +2253,31 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
         </div>
       `;
 
-      // Vẽ Giấy chứng nhận / Phiếu hoàn thành nhiệm vụ lên Canvas sắc nét
+      // Vẽ Giấy Khen Công Dân Số đồng bộ mẫu 5 mức của toàn hệ thống
       const certCanvas = document.getElementById('clq-student-cert-canvas');
-      if (certCanvas) {
-        const ctx = certCanvas.getContext('2d');
-        const bg = ctx.createLinearGradient(0, 0, 1200, 820);
-        bg.addColorStop(0, '#ffffff');
-        bg.addColorStop(0.55, '#f8faff');
-        bg.addColorStop(1, '#eef2ff');
-        ctx.fillStyle = bg;
-        ctx.fillRect(0, 0, 1200, 820);
-
-        ctx.strokeStyle = rankInfo.accent;
-        ctx.lineWidth = 14;
-        ctx.strokeRect(26, 26, 1148, 768);
-        ctx.strokeStyle = '#d97706';
-        ctx.lineWidth = 3;
-        ctx.strokeRect(46, 46, 1108, 728);
-
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#475569';
-        ctx.font = 'bold 21px "Be Vietnam Pro", "Segoe UI", sans-serif';
-        ctx.fillText('NỀN TẢNG GIÁO DỤC CÔNG DÂN SỐ • TỈNH TÁO ONLINE', 600, 118);
-
-        ctx.fillStyle = rankInfo.accent;
-        ctx.font = '800 44px "Be Vietnam Pro", "Segoe UI", sans-serif';
-        ctx.fillText(rankInfo.docTitle, 600, 188);
-
-        ctx.fillStyle = '#64748b';
-        ctx.font = '22px "Be Vietnam Pro", "Segoe UI", sans-serif';
-        ctx.fillText('Chứng nhận học sinh đã hoàn thành nhiệm vụ phòng học tương tác', 600, 242);
-
-        ctx.fillStyle = '#0f172a';
-        ctx.font = '800 50px "Be Vietnam Pro", "Segoe UI", sans-serif';
-        ctx.fillText(studentNick, 600, 322);
-
-        ctx.fillStyle = '#334155';
-        ctx.font = 'bold 24px "Be Vietnam Pro", "Segoe UI", sans-serif';
-        ctx.fillText(`Lớp ${roomObj.class_name} (${lvlLabel})  •  Mã phòng: ${roomObj.invite_code}`, 600, 374);
-
-        ctx.fillStyle = rankInfo.badgeBg;
-        ctx.fillRect(210, 412, 780, 108);
-        ctx.strokeStyle = rankInfo.accent;
-        ctx.lineWidth = 2.5;
-        ctx.strokeRect(210, 412, 780, 108);
-
-        ctx.fillStyle = rankInfo.badgeText;
-        ctx.font = 'bold 19px "Be Vietnam Pro", "Segoe UI", sans-serif';
-        ctx.fillText(`XẾP LOẠI: ${rankInfo.tier.toUpperCase()}  •  ${correctCount}/${allQs.length} CÂU ĐÚNG (${pct}%)  •  ${totalXp} XP`, 600, 452);
-        ctx.font = '800 28px "Be Vietnam Pro", "Segoe UI", sans-serif';
-        ctx.fillText(rankInfo.title, 600, 496);
-
-        ctx.fillStyle = '#475569';
-        ctx.font = '19px "Be Vietnam Pro", "Segoe UI", sans-serif';
-        ctx.fillText('Nội dung hoàn thành: 5 chủ đề Công dân số & An toàn trên không gian mạng', 600, 578);
-        ctx.fillText('(Mật khẩu · Chống lừa đảo · Quyền riêng tư · Ứng xử văn minh · Bản quyền số)', 600, 610);
-
-        ctx.textAlign = 'left';
-        ctx.fillStyle = rankInfo.accent;
-        ctx.font = 'bold 18px "Be Vietnam Pro", "Segoe UI", sans-serif';
-        ctx.fillText('MÃ XÁC THỰC CHỨNG NHẬN', 96, 696);
-        ctx.fillStyle = '#0f172a';
-        ctx.font = 'bold 22px monospace';
-        ctx.fillText(certCode, 96, 728);
-
-        ctx.textAlign = 'right';
-        ctx.fillStyle = '#475569';
-        ctx.font = 'italic 19px "Be Vietnam Pro", "Segoe UI", sans-serif';
-        ctx.fillText(dateStr, 1104, 692);
-        ctx.fillStyle = '#0f172a';
-        ctx.font = 'bold 22px "Be Vietnam Pro", "Segoe UI", sans-serif';
-        ctx.fillText(`Giáo viên phụ trách: ${roomObj.teacher_alias || 'Tỉnh Táo Online'}`, 1104, 728);
+      if (certCanvas && typeof window.drawUnifiedGiayKhen === 'function') {
+        window.drawUnifiedGiayKhen(certCanvas, {
+          nickname: studentNick,
+          className: `${roomObj.class_name} (Phòng ${roomObj.invite_code})`,
+          levelLabel: lvlLabel,
+          correct: correctCount,
+          total: allQs.length,
+          pct,
+          score: totalXp,
+          dateStr,
+          certCode,
+          teacherLine: `Giáo viên phụ trách: ${roomObj.teacher_alias || 'Giáo viên Tin học'}`,
+          evalInfo: ev
+        });
       }
 
       document.getElementById('clq-dl-cert')?.addEventListener('click', () => {
         if (!certCanvas) return;
         const a = document.createElement('a');
         a.href = certCanvas.toDataURL('image/png');
-        a.download = `giay-chung-nhan-${String(selectedOfficialCode || studentNick).replace(/[^A-Za-z0-9_-]/g, '_')}.png`;
+        a.download = `giay-khen-cong-dan-so-${String(selectedOfficialCode || studentNick).replace(/[^A-Za-z0-9_-]/g, '_')}.png`;
         a.click();
-        showToast('Đã tải Giấy chứng nhận (PNG) về máy!');
+        showToast('Đã tải Giấy Khen Công Dân Số (PNG) về máy!');
       });
 
       document.getElementById('clq-print-cert')?.addEventListener('click', () => {
@@ -2338,7 +2285,7 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
         const imgUrl = certCanvas.toDataURL('image/png');
         const w = window.open('', '_blank', 'width=960,height=700');
         if (!w) return showToast('Trình duyệt chặn cửa sổ in.', true);
-        w.document.write(`<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>Giấy chứng nhận - ${escH(studentNick)}</title><style>body{margin:0;display:flex;align-items:center;justify-content:center;min-height:100vh;background:#fff}img{max-width:100%;height:auto}</style></head><body><img src="${imgUrl}" /><script>window.onload=()=>window.print()</script></body></html>`);
+        w.document.write(`<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>Giấy Khen Công Dân Số - ${escH(studentNick)}</title><style>body{margin:0;display:flex;align-items:center;justify-content:center;min-height:100vh;background:#fff}img{max-width:100%;height:auto}</style></head><body><img src="${imgUrl}" /><script>window.onload=()=>window.print()</script></body></html>`);
         w.document.close();
       });
 
@@ -2474,7 +2421,7 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
     ctx.fillStyle = '#475569'; ctx.font = '21px sans-serif';
     ctx.fillText('Đã hoàn thành xuất sắc các nhiệm vụ An toàn thông tin, Chống lừa đảo,', 600, 610);
     ctx.fillText('Bảo vệ dữ liệu cá nhân, Ứng xử văn minh và Bản quyền số.', 600, 642);
-    ctx.textAlign = 'left'; ctx.fillStyle = '#be185d'; ctx.font = 'bold 20px sans-serif'; ctx.fillText('MÃ CHỨNG NHẬN', 100, 725);
+    ctx.textAlign = 'left'; ctx.fillStyle = '#be185d'; ctx.font = 'bold 20px sans-serif'; ctx.fillText('MÃ GIẤY KHEN', 100, 725);
     ctx.fillStyle = '#1e293b'; ctx.font = 'bold 22px monospace'; ctx.fillText(code, 100, 758);
     ctx.textAlign = 'right'; ctx.fillStyle = '#475569'; ctx.font = 'italic 21px sans-serif'; ctx.fillText(dateStr, 1100, 725);
     ctx.fillStyle = '#4c1d95'; ctx.font = 'bold 24px sans-serif'; ctx.fillText('Ban Tổ Chức & Giáo Viên', 1100, 760);
@@ -3030,11 +2977,20 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
     const params = new URLSearchParams(window.location.search);
     const roomParam = params.get('room');
     if (roomParam) {
-      if (typeof window.ensureInitialDataReady === 'function') {
-        await window.ensureInitialDataReady();
-      }
-      await loadClasses();
       const codeUpper = roomParam.trim().toUpperCase();
+      if (typeof switchTab === 'function') switchTab('classroom');
+      const quizEl = document.getElementById('classroom-live-quiz');
+      document.getElementById('classroom-create-view')?.classList.add('hidden');
+      document.getElementById('classroom-manage-view')?.classList.add('hidden');
+      if (quizEl) {
+        quizEl.classList.remove('hidden');
+        quizEl.innerHTML = `<div class="glass-card mx-auto max-w-lg rounded-3xl p-8 text-center space-y-3"><div class="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-indigo-200 border-t-indigo-600"></div><h3 class="text-base font-extrabold text-slate-900">Đang kết nối Phòng học ${escH(codeUpper)}...</h3><p class="text-xs text-slate-500">Vui lòng đợi giây lát để tải danh sách mã học sinh và bộ câu hỏi.</p></div>`;
+      }
+      const withTimeout = (promise, ms) => Promise.race([promise, new Promise(res => setTimeout(res, ms))]);
+      if (typeof window.ensureInitialDataReady === 'function') {
+        await withTimeout(window.ensureInitialDataReady(), 5500);
+      }
+      await withTimeout(loadClasses(), 5500);
       let targetRoom = classesList.find(c => (c.invite_code || '').toUpperCase() === codeUpper);
       if (!targetRoom) {
         const tCode = params.get('t') || 'all';
@@ -3052,7 +3008,6 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
           is_open: true
         };
       }
-      if (typeof switchTab === 'function') switchTab('classroom');
       startClassroomLiveQuiz(targetRoom, true);
     }
   });

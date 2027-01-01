@@ -341,10 +341,10 @@ const FALLBACK_QUESTIONS = [
     "school_level": "thcs",
     "difficulty": "Biết",
     "question_text": "Xác thực hai yếu tố (2FA) khi đăng nhập tài khoản là gì?",
-    "option_a": "Nhập cùng một mật khẩu hai lần liên tiếp",
-    "option_b": "Sử dụng mật khẩu kết hợp thêm một bước xác minh thứ hai (như mã OTP hoặc ứng dụng xác thực)",
-    "option_c": "Dùng hai thiết bị khác nhau đăng nhập cùng lúc",
-    "option_d": "Đặt hai mật khẩu giống nhau cho hai tài khoản",
+    "option_a": "Nhập lại cùng một mật khẩu đăng nhập hai lần liên tiếp để kiểm tra lỗi gõ",
+    "option_b": "Kết hợp mật khẩu với bước xác minh thứ hai (mã OTP hoặc ứng dụng xác thực)",
+    "option_c": "Đăng nhập cùng một tài khoản trên hai thiết bị cá nhân song song cùng lúc",
+    "option_d": "Đặt hai mật khẩu giống hệt nhau cho tài khoản email và mạng xã hội cá nhân của mình",
     "correct_index": 1,
     "explanation": "Xác thực hai yếu tố tạo thêm lớp bảo vệ thứ hai, giúp ngăn kẻ xấu truy cập ngay cả khi chúng biết mật khẩu của bạn.",
     "hint": "2FA kết hợp mật khẩu với một bước xác minh độc lập thứ hai."
@@ -355,10 +355,10 @@ const FALLBACK_QUESTIONS = [
     "school_level": "thcs",
     "difficulty": "Biết",
     "question_text": "Biện pháp nào sau đây giúp bảo vệ thiết bị số khỏi phần mềm độc hại?",
-    "option_a": "Tải ứng dụng bẻ khóa (crack) từ các trang web không rõ nguồn gốc",
-    "option_b": "Tắt hoàn toàn phần mềm diệt vi-rút để máy chạy nhanh hơn",
-    "option_c": "Cập nhật hệ điều hành, ứng dụng thường xuyên và chỉ tải phần mềm từ nguồn chính thức",
-    "option_d": "Cắm mọi USB nhặt được vào máy tính để kiểm tra nội dung",
+    "option_a": "Tải các bản ứng dụng bẻ khóa (crack) miễn phí từ những trang chia sẻ không rõ nguồn gốc",
+    "option_b": "Tắt phần mềm diệt vi-rút mặc định để máy tính chạy nhanh hơn",
+    "option_c": "Cập nhật hệ điều hành, ứng dụng thường xuyên và chỉ tải từ kho nguồn chính thức",
+    "option_d": "Cắm trực tiếp mọi chiếc USB lạ nhặt được vào máy tính để kiểm tra nội dung bên trong",
     "correct_index": 2,
     "explanation": "Cập nhật phần mềm giúp vá các lỗ hổng bảo mật, còn tải ứng dụng từ kho chính thức giúp giảm nguy cơ nhiễm mã độc.",
     "hint": "Ưu tiên cập nhật bản vá bảo mật và tải ứng dụng từ nguồn uy tín."
@@ -369,10 +369,10 @@ const FALLBACK_QUESTIONS = [
     "school_level": "thcs",
     "difficulty": "Hiểu",
     "question_text": "Vì sao không nên dùng chung một mật khẩu cho cả email, mạng xã hội và tài khoản học tập?",
-    "option_a": "Vì các trang web không cho phép đặt mật khẩu giống nhau",
-    "option_b": "Vì nếu một tài khoản bị lộ mật khẩu, kẻ xấu có thể dễ dàng chiếm đoạt tất cả các tài khoản còn lại",
-    "option_c": "Vì dùng chung mật khẩu sẽ làm giảm tốc độ Internet",
-    "option_d": "Vì mật khẩu giống nhau sẽ tự động hết hạn sau một tuần",
+    "option_a": "Vì phần lớn trang web sẽ khóa tài khoản nếu phát hiện trùng mật khẩu",
+    "option_b": "Vì nếu một tài khoản bị lộ, kẻ xấu có thể dễ dàng chiếm đoạt tất cả các tài khoản còn lại",
+    "option_c": "Vì trình duyệt phải mã hóa nhiều lần khiến tốc độ truy cập mạng giảm đi",
+    "option_d": "Vì mật khẩu dùng chung trên nhiều dịch vụ sẽ tự động hết hạn sau một tuần",
     "correct_index": 1,
     "explanation": "Dùng mật khẩu riêng biệt cho từng dịch vụ giúp cô lập rủi ro, tránh hiệu ứng dây chuyền khi một dịch vụ bị rò rỉ dữ liệu.",
     "hint": "Hãy nghĩ đến rủi ro dây chuyền khi một tài khoản bị lộ mật khẩu."
@@ -383,10 +383,10 @@ const FALLBACK_QUESTIONS = [
     "school_level": "thcs",
     "difficulty": "Vận dụng",
     "question_text": "Huy nhận được email thông báo có thiết bị lạ vừa đăng nhập vào tài khoản mạng xã hội của mình tại một tỉnh khác. Huy nên thực hiện thứ tự hành động nào dưới đây?",
-    "option_a": "Bỏ qua vì nghĩ đó là lỗi hiển thị của ứng dụng",
-    "option_b": "Đổi mật khẩu mạnh ngay lập tức, đăng xuất khỏi tất cả các thiết bị khác và bật xác thực hai yếu tố",
-    "option_c": "Đăng bài lên trang cá nhân hỏi xem có bạn nào đang vào nhầm không",
-    "option_d": "Xóa ứng dụng trên điện thoại mà không đổi mật khẩu",
+    "option_a": "Bỏ qua email vì định vị mạng xã hội thường báo sai vị trí tỉnh",
+    "option_b": "Đổi mật khẩu mạnh ngay, đăng xuất tất cả thiết bị lạ và bật xác thực 2FA",
+    "option_c": "Đăng bài công khai lên trang cá nhân để hỏi xem bạn bè nào đang đăng nhập nhầm máy của mình",
+    "option_d": "Gỡ cài đặt ứng dụng mạng xã hội khỏi điện thoại nhưng vẫn giữ nguyên toàn bộ mật khẩu cũ",
     "correct_index": 1,
     "explanation": "Khi nghi ngờ bị truy cập trái phép, cần đổi mật khẩu ngay, ngắt phiên đăng nhập từ thiết bị lạ và kích hoạt 2FA để khóa chặt tài khoản.",
     "hint": "Cần xử lý triệt để: đổi mật khẩu, đá thiết bị lạ và bật 2FA."
@@ -398,8 +398,8 @@ const FALLBACK_QUESTIONS = [
     "difficulty": "Biết",
     "question_text": "Hình thức lừa đảo giả mạo tin nhắn, email hoặc trang web của tổ chức uy tín để đánh cắp thông tin đăng nhập gọi là gì?",
     "option_a": "Tấn công giả mạo (Phishing)",
-    "option_b": "Sao lưu dữ liệu (Backup)",
-    "option_c": "Mã hóa dữ liệu (Encryption)",
+    "option_b": "Sao lưu dữ liệu định kỳ (Backup)",
+    "option_c": "Mã hóa đường truyền (Encryption)",
     "option_d": "Đồng bộ đám mây (Cloud Sync)",
     "correct_index": 0,
     "explanation": "Phishing là kỹ thuật kẻ xấu giả danh ngân hàng, nhà trường hoặc mạng xã hội để lừa người dùng tự nhập mật khẩu hoặc mã OTP.",
@@ -411,10 +411,10 @@ const FALLBACK_QUESTIONS = [
     "school_level": "thcs",
     "difficulty": "Biết",
     "question_text": "Dấu hiệu nào sau đây thường thấy ở một đường link giả mạo (lừa đảo)?",
-    "option_a": "Địa chỉ tên miền bị viết sai chính tả nhẹ (ví dụ: faceb00k-login.xyz) và thúc giục hành động khẩn cấp",
-    "option_b": "Đường link được gửi từ trang thông tin chính thức của nhà trường",
-    "option_c": "Đường link dẫn đến sách giáo khoa điện tử của Bộ GD&ĐT",
-    "option_d": "Trang web yêu cầu đọc kỹ hướng dẫn trước khi sử dụng",
+    "option_a": "Tên miền viết sai chính tả nhẹ (faceb00k-login.xyz) kèm lời thúc giục khẩn cấp",
+    "option_b": "Đường dẫn đăng công khai trên cổng thông tin chính thức của trường",
+    "option_c": "Liên kết dẫn tới kho học liệu và sách giáo khoa điện tử của Bộ Giáo dục và Đào tạo",
+    "option_d": "Trang web hiển thị hướng dẫn sử dụng chi tiết trước khi đăng nhập",
     "correct_index": 0,
     "explanation": "Kẻ lừa đảo thường tạo tên miền gần giống trang thật kèm nội dung hối thúc (\"tài khoản sắp bị khóa sau 5 phút\") để nạn nhân mất cảnh giác.",
     "hint": "Chú ý kỹ các ký tự lạ trong tên miền và tâm lý hối thúc."
@@ -425,10 +425,10 @@ const FALLBACK_QUESTIONS = [
     "school_level": "thcs",
     "difficulty": "Hiểu",
     "question_text": "Vì sao tin nhắn mượn tiền từ tài khoản mạng xã hội của người thân hoặc bạn bè vẫn cần được kiểm chứng trước khi chuyển tiền?",
-    "option_a": "Vì tài khoản của họ có thể đã bị kẻ xấu chiếm đoạt (hack) để đi lừa đảo người quen",
-    "option_b": "Vì mạng xã hội không cho phép nhắn tin về tiền bạc",
-    "option_c": "Vì người thân thường không thích nhắn tin",
-    "option_d": "Vì tin nhắn có thể bị gửi nhầm sang người khác do lỗi mạng",
+    "option_a": "Vì tài khoản của họ có thể đã bị kẻ xấu chiếm quyền (hack) để lừa đảo người quen",
+    "option_b": "Vì mạng xã hội hiện nay đều cấm nhắn tin trao đổi về tiền bạc",
+    "option_c": "Vì người thân và bạn bè thường chỉ gọi điện trực tiếp chứ rất ít khi sử dụng tin nhắn chat",
+    "option_d": "Vì hệ thống máy chủ mạng có thể tự động chuyển nhầm tin nhắn sang tài khoản người dùng khác",
     "correct_index": 0,
     "explanation": "Chiếm quyền tài khoản rồi nhắn tin vay tiền người thân là kịch bản lừa đảo rất phổ biến; cần gọi điện thoại trực tiếp để xác minh.",
     "hint": "Tài khoản mạng xã hội của người quen hoàn toàn có thể bị chiếm quyền."
@@ -439,10 +439,10 @@ const FALLBACK_QUESTIONS = [
     "school_level": "thcs",
     "difficulty": "Vận dụng",
     "question_text": "Trang nhận được tin nhắn từ tài khoản Facebook của bạn thân nhờ \"bình chọn cho em gái thi vẽ tranh\" kèm một đường link lạ yêu cầu đăng nhập tài khoản Facebook và nhập mã OTP gửi về điện thoại. Trang nên làm gì?",
-    "option_a": "Nhập tài khoản và mã OTP ngay để giúp bạn",
-    "option_b": "Chỉ nhập tài khoản, không nhập mã OTP",
-    "option_c": "Không bấm vào link, gọi điện trực tiếp cho bạn thân để kiểm tra và cảnh báo bạn nguy cơ bị hack tài khoản",
-    "option_d": "Chia sẻ đường link đó vào nhóm lớp để mọi người cùng bình chọn",
+    "option_a": "Nhập tài khoản Facebook và mã OTP ngay để kịp bình chọn giúp em gái bạn thân trước khi hết hạn",
+    "option_b": "Chỉ nhập tên đăng nhập với mật khẩu Facebook, không nhập mã OTP",
+    "option_c": "Không bấm link, gọi trực tiếp cho bạn thân xác minh và cảnh báo nguy cơ bị chiếm tài khoản",
+    "option_d": "Chuyển tiếp đường link bình chọn vào nhóm chat lớp để các bạn cùng bấm",
     "correct_index": 2,
     "explanation": "Không có cuộc thi hợp pháp nào yêu cầu đăng nhập Facebook qua trang web lạ kèm mã OTP. Trang cần dừng lại và gọi xác minh trực tiếp.",
     "hint": "Bình chọn qua link lạ đòi mật khẩu + OTP là bẫy chiếm tài khoản."
@@ -453,10 +453,10 @@ const FALLBACK_QUESTIONS = [
     "school_level": "thcs",
     "difficulty": "Biết",
     "question_text": "\"Chính sách Quyền riêng tư\" (Privacy Policy) của một dịch vụ số dùng để làm gì?",
-    "option_a": "Thông báo cách dịch vụ đó thu thập, sử dụng, lưu trữ và bảo vệ dữ liệu cá nhân của người dùng",
-    "option_b": "Quảng cáo các tính năng mới của ứng dụng",
-    "option_c": "Hướng dẫn cách sửa lỗi phần cứng của điện thoại",
-    "option_d": "Quy định mức giá bán của thiết bị điện tử",
+    "option_a": "Nêu rõ cách dịch vụ thu thập, sử dụng, lưu trữ và bảo vệ dữ liệu cá nhân người dùng",
+    "option_b": "Giới thiệu chi tiết toàn bộ tính năng mới và gói dịch vụ nâng cấp",
+    "option_c": "Hướng dẫn người dùng tự khắc phục sự cố phần cứng trên điện thoại",
+    "option_d": "Công bố bảng giá niêm yết và chế độ bảo hành của thiết bị điện tử",
     "correct_index": 0,
     "explanation": "Chính sách Quyền riêng tư giúp người dùng hiểu rõ dữ liệu cá nhân của mình sẽ được dịch vụ số xử lý như thế nào.",
     "hint": "Tài liệu này giải thích cách ứng dụng thu thập và xử lý dữ liệu người dùng."
@@ -467,10 +467,10 @@ const FALLBACK_QUESTIONS = [
     "school_level": "thcs",
     "difficulty": "Biết",
     "question_text": "\"Dấu chân số\" (Digital Footprint) là gì?",
-    "option_a": "Số bước chân được đếm trên đồng hồ thông minh",
-    "option_b": "Tập hợp các dữ liệu, lịch sử truy cập, bình luận, hình ảnh mà người dùng để lại khi hoạt động trên môi trường số",
-    "option_c": "Dấu vân tay dùng để mở khóa điện thoại",
-    "option_d": "Số lượng ứng dụng đã cài đặt trên máy tính",
+    "option_a": "Số bước chân và quãng đường vận động ghi nhận trên đồng hồ thông minh",
+    "option_b": "Dữ liệu, lịch sử truy cập, bình luận và hình ảnh người dùng để lại trên mạng",
+    "option_c": "Dữ liệu sinh trắc học dấu vân tay dùng để mở khóa màn hình điện thoại di động hàng ngày",
+    "option_d": "Danh sách toàn bộ các phần mềm và trò chơi đã từng được cài đặt trên máy tính cá nhân",
     "correct_index": 1,
     "explanation": "Mọi bài đăng, bình luận, lượt thích hay thông tin chia sẻ trên mạng đều tạo thành dấu chân số và có thể tồn tại lâu dài.",
     "hint": "Mỗi hoạt động của bạn trên Internet đều để lại dấu vết dữ liệu."
@@ -481,10 +481,10 @@ const FALLBACK_QUESTIONS = [
     "school_level": "thcs",
     "difficulty": "Hiểu",
     "question_text": "Khi cài đặt một ứng dụng đèn pin trên điện thoại, vì sao em cần cân nhắc nếu ứng dụng đó yêu cầu quyền truy cập Danh bạ, Tin nhắn và Vị trí?",
-    "option_a": "Vì các quyền đó không liên quan đến chức năng đèn pin, có nguy cơ thu thập trái phép dữ liệu cá nhân",
-    "option_b": "Vì cấp quyền đó sẽ làm đèn pin sáng yếu đi",
-    "option_c": "Vì điện thoại chỉ cho phép cấp tối đa một quyền cho mỗi ứng dụng",
-    "option_d": "Vì ứng dụng đèn pin cần biết vị trí mới bật được đèn",
+    "option_a": "Vì các quyền đó không phục vụ đèn pin, dễ dẫn đến thu thập trái phép dữ liệu cá nhân",
+    "option_b": "Vì cấp nhiều quyền cùng lúc khiến đèn flash điện thoại sáng yếu đi",
+    "option_c": "Vì hệ điều hành điện thoại chỉ cho phép mỗi ứng dụng nhận tối đa một quyền truy cập duy nhất",
+    "option_d": "Vì ứng dụng đèn pin cần đọc danh bạ mới có thể bật đèn sáng được",
     "correct_index": 0,
     "explanation": "Chỉ nên cấp những quyền thực sự cần thiết cho chức năng của ứng dụng để hạn chế việc bị thu thập dữ liệu cá nhân quá mức.",
     "hint": "Hãy đối chiếu quyền ứng dụng đòi hỏi với chức năng thật sự của nó."
@@ -495,10 +495,10 @@ const FALLBACK_QUESTIONS = [
     "school_level": "thcs",
     "difficulty": "Vận dụng",
     "question_text": "Lớp 8A vừa chụp ảnh tập thể có cả các bạn không thích xuất hiện trên mạng xã hội. Trước khi đăng ảnh lên trang cá nhân ở chế độ công khai, Dũng nên làm gì?",
-    "option_a": "Cứ đăng công khai vì ảnh đẹp và có mặt mình trong đó",
-    "option_b": "Hỏi ý kiến các bạn trong ảnh, hoặc điều chỉnh quyền riêng tư (chỉ chia sẻ trong nhóm kín của lớp) và không gắn thẻ thông tin cá nhân khi chưa được đồng ý",
-    "option_c": "Cắt ảnh chỉ giữ lại các bạn thân rồi đăng công khai kèm địa chỉ trường",
-    "option_d": "Gửi ảnh lên các hội nhóm công cộng để nhận nhiều lượt thích",
+    "option_a": "Đăng công khai ngay trên trang cá nhân vì ảnh tập thể chụp đẹp và có mặt mình trong khung hình",
+    "option_b": "Hỏi ý kiến các bạn, đặt quyền riêng tư phù hợp và không gắn thẻ khi chưa được đồng ý",
+    "option_c": "Cắt bớt khung hình chỉ giữ lại nhóm bạn thân rồi đăng công khai kèm đầy đủ tên trường và địa chỉ",
+    "option_d": "Chia sẻ ảnh lên các hội nhóm học sinh công cộng để thu hút thêm thật nhiều lượt thích và bình luận",
     "correct_index": 1,
     "explanation": "Bảo vệ quyền riêng tư trong môi trường số không chỉ là bảo vệ bản thân mà còn tôn trọng quyền riêng tư và hình ảnh của người khác.",
     "hint": "Cần tôn trọng sự đồng ý và quyền riêng tư hình ảnh của các bạn trong ảnh."
@@ -509,10 +509,10 @@ const FALLBACK_QUESTIONS = [
     "school_level": "thcs",
     "difficulty": "Biết",
     "question_text": "Nghi thức số (digital etiquette) là gì?",
-    "option_a": "Kỹ năng lắp ráp phần cứng máy tính",
-    "option_b": "Tập hợp các quy tắc, chuẩn mực và hành vi ứng xử phù hợp trong môi trường số",
-    "option_c": "Cách thiết kế giao diện website đẹp mắt",
-    "option_d": "Quy trình cài đặt mạng Wi-Fi trong gia đình",
+    "option_a": "Kỹ năng tháo lắp và vệ sinh linh kiện phần cứng của máy tính",
+    "option_b": "Tập hợp quy tắc, chuẩn mực và hành vi ứng xử phù hợp trên môi trường số",
+    "option_c": "Quy trình thiết kế bố cục màu sắc và giao diện website trực quan cho người dùng cuối",
+    "option_d": "Các bước cấu hình bộ phát mạng không dây Wi-Fi ổn định trong phạm vi gia đình và lớp học",
     "correct_index": 1,
     "explanation": "Nghi thức số bao gồm các chuẩn mực ứng xử văn minh, tôn trọng người khác khi giao tiếp qua Internet, mạng xã hội, email và nền tảng trực tuyến.",
     "hint": "Đây là bộ chuẩn mực giao tiếp văn minh trên môi trường mạng."
@@ -523,10 +523,10 @@ const FALLBACK_QUESTIONS = [
     "school_level": "thcs",
     "difficulty": "Biết",
     "question_text": "Trước khi chia sẻ một tin tức gây sốc trên mạng xã hội, hành động nào sau đây thể hiện trách nhiệm của công dân số?",
-    "option_a": "Chia sẻ ngay lập tức để trở thành người đưa tin đầu tiên",
-    "option_b": "Kiểm chứng độ tin cậy của nguồn tin trên các trang báo chí hoặc cơ quan chính thống",
-    "option_c": "Thêm lời bình luận phóng đại để thu hút chú ý",
-    "option_d": "Gắn thẻ nhiều người vào bài viết dù chưa rõ đúng sai",
+    "option_a": "Chia sẻ ngay lập tức lên trang cá nhân để trở thành người cập nhật thông tin sớm nhất",
+    "option_b": "Kiểm chứng độ tin cậy của thông tin qua báo chí hoặc cơ quan chính thống",
+    "option_c": "Viết thêm bình luận giật gân, phóng đại nội dung nhằm thu hút thật nhiều người tương tác",
+    "option_d": "Gắn thẻ thật nhiều bạn bè vào phần bình luận bài viết dù chưa xác định rõ đúng hay sai",
     "correct_index": 1,
     "explanation": "Kiểm tra tính xác thực của thông tin trước khi chia sẻ giúp ngăn chặn tin giả và tránh gây hoang mang cho cộng đồng.",
     "hint": "Luôn kiểm chứng thông tin từ nguồn chính thống trước khi chia sẻ."
@@ -537,10 +537,10 @@ const FALLBACK_QUESTIONS = [
     "school_level": "thcs",
     "difficulty": "Hiểu",
     "question_text": "Vì sao trong giao tiếp trực tuyến cần chú ý đến sự đa dạng về văn hóa và thế hệ?",
-    "option_a": "Vì cùng một cách diễn đạt, tiếng lóng hoặc biểu tượng cảm xúc có thể bị hiểu nhầm hoặc gây thiếu tôn trọng đối với người thuộc thế hệ hay nền văn hóa khác",
-    "option_b": "Vì mỗi thế hệ sử dụng một loại mạng Internet khác nhau",
-    "option_c": "Vì người lớn tuổi không bao giờ sử dụng mạng xã hội",
-    "option_d": "Vì quy tắc ứng xử trên mạng chỉ áp dụng cho học sinh",
+    "option_a": "Vì tiếng lóng hay biểu tượng có thể bị hiểu nhầm, gây thiếu tôn trọng với đối tượng khác",
+    "option_b": "Vì mỗi thế hệ sử dụng một hạ tầng đường truyền Internet riêng biệt",
+    "option_c": "Vì người lớn tuổi tại các gia đình hoàn toàn không sử dụng điện thoại thông minh hay mạng xã hội",
+    "option_d": "Vì quy tắc giao tiếp văn minh trên mạng chỉ áp dụng cho học sinh",
     "correct_index": 0,
     "explanation": "Nhận thức sự đa dạng văn hóa và thế hệ giúp điều chỉnh ngôn từ, phong cách giao tiếp phù hợp, tránh xung đột không đáng có.",
     "hint": "Cách dùng từ ngữ hay biểu tượng cảm xúc có thể mang nghĩa khác nhau tùy đối tượng."
@@ -551,10 +551,10 @@ const FALLBACK_QUESTIONS = [
     "school_level": "thcs",
     "difficulty": "Vận dụng",
     "question_text": "Trong nhóm chat của lớp, một vài bạn bắt đầu gửi ảnh chế và bình luận chế giễu bạn K. vì bạn trả lời sai trên lớp. Là thành viên trong nhóm, em nên ứng xử thế nào?",
-    "option_a": "Thả biểu tượng cười theo để hòa đồng với nhóm",
-    "option_b": "Chụp ảnh màn hình gửi sang nhóm lớp khác để bàn tán thêm",
-    "option_c": "Không tham gia chế giễu, lên tiếng nhắc nhở nhẹ nhàng giữ tôn trọng, động viên bạn K. và báo giáo viên chủ nhiệm nếu hành vi tiếp diễn",
-    "option_d": "Im lặng rời khỏi nhóm lớp vĩnh viễn",
+    "option_a": "Thả biểu tượng cười theo các bình luận trêu chọc để hòa đồng với nhóm lớp",
+    "option_b": "Chụp ảnh màn hình gửi sang các nhóm lớp khác để cùng bàn tán thêm",
+    "option_c": "Không hùa theo, nhắc giữ tôn trọng, động viên bạn K. và báo giáo viên nếu tình trạng tiếp diễn",
+    "option_d": "Lặng lẽ bấm rời khỏi nhóm chat chung của lớp và không trao đổi thêm",
     "correct_index": 2,
     "explanation": "Không cổ vũ bắt nạt trên mạng, biết bảo vệ bạn bè và tìm sự hỗ trợ từ thầy cô là cách ứng xử văn minh và có trách nhiệm.",
     "hint": "Đứng về phía lẽ phải, bảo vệ bạn và báo thầy cô nếu tình trạng kéo dài."
@@ -565,10 +565,10 @@ const FALLBACK_QUESTIONS = [
     "school_level": "thcs",
     "difficulty": "Biết",
     "question_text": "Ký hiệu © đi kèm tên tác giả và năm xuất bản trên một tài liệu số biểu thị điều gì?",
-    "option_a": "Tài liệu được phép sao chép và kinh doanh tự do",
-    "option_b": "Tài liệu đang được bảo hộ bản quyền (Copyright)",
-    "option_c": "Tài liệu đã hết hạn sử dụng",
-    "option_d": "Tài liệu chỉ dành cho máy tính chạy hệ điều hành Windows",
+    "option_a": "Tài liệu được phép tự do sao chép, chỉnh sửa và sử dụng cho mục đích kinh doanh",
+    "option_b": "Tài liệu đang được pháp luật bảo hộ quyền tác giả (Copyright)",
+    "option_c": "Tài liệu đã hết thời hạn sử dụng và sắp bị xóa khỏi hệ thống",
+    "option_d": "Tài liệu kỹ thuật chỉ tương thích riêng với máy tính chạy hệ điều hành Windows",
     "correct_index": 1,
     "explanation": "Ký hiệu © (Copyright) cho biết tác phẩm được bảo hộ quyền tác giả; việc sao chép, chỉnh sửa hay phân phối cần tuân theo quy định bản quyền.",
     "hint": "Ký hiệu © là viết tắt của Copyright (bản quyền)."
@@ -579,10 +579,10 @@ const FALLBACK_QUESTIONS = [
     "school_level": "thcs",
     "difficulty": "Biết",
     "question_text": "Khi trích dẫn một đoạn số liệu từ trang web vào bài báo cáo môn Khoa học tự nhiên, cách làm nào là đúng?",
-    "option_a": "Sao chép nguyên văn mà không cần ghi nguồn",
-    "option_b": "Đặt trong ngoặc kép (nếu trích nguyên văn) hoặc diễn đạt lại bằng lời của mình và ghi rõ tên tác giả/tổ chức, tiêu đề, đường dẫn nguồn",
-    "option_c": "Thay đổi vài từ rồi ghi tên mình là người nghiên cứu ra số liệu đó",
-    "option_d": "Chỉ ghi chung chung là \"Nguồn: Google\"",
+    "option_a": "Sao chép nguyên văn toàn bộ số liệu vào báo cáo mà không ghi nguồn",
+    "option_b": "Đặt ngoặc kép (hoặc diễn đạt lại) và ghi rõ tác giả/tổ chức, tiêu đề, đường dẫn nguồn",
+    "option_c": "Chỉnh sửa lại vài từ ngữ diễn đạt rồi ghi tên mình là tác giả trực tiếp nghiên cứu số liệu đó",
+    "option_d": "Đưa số liệu vào báo cáo rồi chỉ ghi dòng chú thích chung là \"Nguồn: Google\"",
     "correct_index": 1,
     "explanation": "Trích dẫn cụ thể tên tác giả/tổ chức và nguồn gốc tài liệu vừa đảm bảo tính khoa học, vừa tuân thủ quy tắc tôn trọng bản quyền.",
     "hint": "Trích dẫn đúng cần nêu rõ tác giả/tổ chức, tiêu đề và đường dẫn nguồn."
@@ -593,10 +593,10 @@ const FALLBACK_QUESTIONS = [
     "school_level": "thcs",
     "difficulty": "Hiểu",
     "question_text": "Điểm khác biệt cơ bản giữa việc dùng hình ảnh có giấy phép Creative Commons (CC) và hình ảnh giữ toàn bộ bản quyền (All Rights Reserved) là gì?",
-    "option_a": "Ảnh CC cho phép người dùng sử dụng lại theo các điều kiện cụ thể mà tác giả đã công bố (như ghi công, phi thương mại) mà không cần xin phép từng lần",
-    "option_b": "Ảnh CC luôn có chất lượng mờ hơn ảnh All Rights Reserved",
-    "option_c": "Ảnh All Rights Reserved được dùng tự do miễn là không in ra giấy",
-    "option_d": "Ảnh CC không có tác giả nên không bao giờ cần ghi nguồn",
+    "option_a": "Ảnh CC cho phép dùng lại theo điều kiện tác giả công bố mà không cần xin phép từng lần",
+    "option_b": "Ảnh gắn giấy phép CC luôn có độ phân giải thấp và chất lượng mờ hơn ảnh All Rights Reserved",
+    "option_c": "Ảnh All Rights Reserved vẫn được dùng tự do trên mạng miễn là người dùng không in ra bản giấy",
+    "option_d": "Ảnh gắn giấy phép CC là ảnh không có tác giả xác định nên không bao giờ cần phải ghi chú nguồn",
     "correct_index": 0,
     "explanation": "Giấy phép Creative Commons giúp tác giả chia sẻ tác phẩm linh hoạt hơn, nhưng người dùng vẫn phải tuân thủ đúng điều kiện đi kèm (ví dụ CC BY yêu cầu ghi công).",
     "hint": "Creative Commons là hệ thống giấy phép chia sẻ mở kèm điều kiện rõ ràng."
@@ -607,10 +607,10 @@ const FALLBACK_QUESTIONS = [
     "school_level": "thcs",
     "difficulty": "Vận dụng",
     "question_text": "Nhóm của An tìm thấy một bộ ảnh minh họa đẹp gắn giấy phép CC BY-NC (Ghi công – Phi thương mại). Nhóm có thể sử dụng bộ ảnh này trong trường hợp nào dưới đây?",
-    "option_a": "In lên áo thun bán gây quỹ mà không ghi tên tác giả",
-    "option_b": "Chèn vào bài thuyết trình học tập trên lớp (không thu tiền) và ghi rõ tên tác giả cùng nguồn ảnh",
-    "option_c": "Dùng làm ảnh quảng cáo bán hàng trực tuyến",
-    "option_d": "Chỉnh sửa lại rồi đăng ký bản quyền dưới tên nhóm mình",
+    "option_a": "In hình ảnh lên áo thun bán gây quỹ mà không ghi tên tác giả",
+    "option_b": "Chèn vào bài thuyết trình học tập (phi thương mại) và ghi rõ tên tác giả, nguồn ảnh",
+    "option_c": "Dùng làm hình ảnh quảng cáo trực tuyến cho gian hàng bán đồ ăn vặt và dụng cụ học tập của lớp",
+    "option_d": "Chỉnh sửa lại màu sắc hình ảnh rồi đăng ký bản quyền độc quyền dưới tên đại diện của nhóm mình",
     "correct_index": 1,
     "explanation": "Giấy phép CC BY-NC cho phép sử dụng cho mục đích phi thương mại (như học tập) với điều kiện phải ghi công tác giả.",
     "hint": "BY = ghi công tác giả, NC = không dùng cho mục đích thương mại."
@@ -621,10 +621,10 @@ const FALLBACK_QUESTIONS = [
     "school_level": "thpt",
     "difficulty": "Biết",
     "question_text": "Công cụ nào sau đây được khuyến nghị để tạo và lưu trữ an toàn nhiều mật khẩu mạnh, khác nhau cho hàng chục tài khoản trực tuyến?",
-    "option_a": "Tệp văn bản thuần (Notepad) lưu ngoài màn hình chính",
-    "option_b": "Trình quản lý mật khẩu (Password Manager) uy tín có mã hóa",
-    "option_c": "Nhắn tin lưu toàn bộ mật khẩu vào hộp thoại chat cá nhân",
-    "option_d": "Ghi vào phần ghi chú công khai trên mạng xã hội",
+    "option_a": "Lưu toàn bộ mật khẩu vào một tệp văn bản thuần (Notepad) đặt ngay ngoài màn hình chính",
+    "option_b": "Trình quản lý mật khẩu (Password Manager) uy tín có cơ chế mã hóa",
+    "option_c": "Gửi danh sách toàn bộ tên đăng nhập và mật khẩu vào hộp thoại chat cá nhân để tiện tra cứu",
+    "option_d": "Ghi chú đầy đủ mật khẩu vào mục bài viết hoặc phần lưu trữ công khai trên mạng xã hội",
     "correct_index": 1,
     "explanation": "Trình quản lý mật khẩu giúp tạo mật khẩu ngẫu nhiên có độ phức tạp cao và lưu trữ trong kho mã hóa an toàn.",
     "hint": "Chọn công cụ chuyên dụng có mã hóa để quản lý mật khẩu."
@@ -635,10 +635,10 @@ const FALLBACK_QUESTIONS = [
     "school_level": "thpt",
     "difficulty": "Biết",
     "question_text": "Khi bắt buộc phải sử dụng mạng Wi-Fi công cộng (ở quán cà phê, sân bay), biện pháp nào giúp giảm thiểu rủi ro bị nghe lén dữ liệu?",
-    "option_a": "Truy cập các trang web không có chứng chỉ bảo mật (HTTP)",
-    "option_b": "Hạn chế thực hiện giao dịch tài chính, ưu tiên kết nối HTTPS hoặc sử dụng mạng riêng ảo (VPN) đáng tin cậy",
-    "option_c": "Tắt tường lửa trên máy tính để kết nối ổn định hơn",
-    "option_d": "Bật chế độ chia sẻ tệp công cộng (Public File Sharing)",
+    "option_a": "Truy cập trang web dùng giao thức HTTP không chứng chỉ để tải nhanh hơn",
+    "option_b": "Tránh giao dịch tài chính, ưu tiên HTTPS hoặc dùng mạng riêng ảo (VPN) tin cậy",
+    "option_c": "Tắt tạm thời tường lửa bảo vệ trên máy tính xách tay để kết nối mạng công cộng ổn định hơn",
+    "option_d": "Bật chế độ chia sẻ tệp công cộng (Public File Sharing) nhằm thuận tiện trao đổi tài liệu nhanh",
     "correct_index": 1,
     "explanation": "Mạng Wi-Fi công cộng dễ bị tấn công trung gian (Man-in-the-Middle); cần dùng kết nối mã hóa (HTTPS/VPN) và tránh thao tác nhạy cảm.",
     "hint": "Ưu tiên mã hóa đường truyền (HTTPS/VPN) và tránh giao dịch nhạy cảm."
@@ -649,10 +649,10 @@ const FALLBACK_QUESTIONS = [
     "school_level": "thpt",
     "difficulty": "Hiểu",
     "question_text": "Vì sao xác thực hai yếu tố bằng ứng dụng xác thực (Authenticator App) hoặc khóa bảo mật vật lý (Security Key) thường được đánh giá an toàn hơn mã OTP gửi qua SMS?",
-    "option_a": "Vì mã OTP qua SMS có thể bị đánh cắp thông qua tấn công hoán đổi SIM (SIM swapping) hoặc mã độc đọc tin nhắn trên điện thoại",
-    "option_b": "Vì tin nhắn SMS luôn bị chậm hơn 1 giờ",
-    "option_c": "Vì ứng dụng xác thực không cần mật khẩu đăng nhập",
-    "option_d": "Vì SMS chỉ hoạt động khi có kết nối Wi-Fi",
+    "option_a": "Vì OTP qua SMS dễ bị đánh cắp do hoán đổi SIM (SIM swapping) hoặc mã độc đọc tin nhắn",
+    "option_b": "Vì nhà mạng viễn thông thường làm chậm tin nhắn mã OTP hơn một giờ",
+    "option_c": "Vì khi cài đặt ứng dụng xác thực thì người dùng sẽ không còn phải nhập mật khẩu khi đăng nhập nữa",
+    "option_d": "Vì mã OTP qua SMS chỉ nhận được khi điện thoại đang kết nối mạng Wi-Fi",
     "correct_index": 0,
     "explanation": "Ứng dụng tạo mã TOTP hoặc khóa bảo mật gắn trực tiếp với thiết bị, loại bỏ nguy cơ bị chiếm đoạt số điện thoại qua nhà mạng.",
     "hint": "SMS dễ gặp rủi ro liên quan đến SIM swapping và mã độc đọc tin nhắn."
@@ -663,10 +663,10 @@ const FALLBACK_QUESTIONS = [
     "school_level": "thpt",
     "difficulty": "Vận dụng",
     "question_text": "Bạn Minh kiểm tra trên một trang web cảnh báo rò rỉ dữ liệu uy tín và phát hiện địa chỉ email học tập của mình nằm trong danh sách bị lộ từ một diễn đàn cũ cách đây 2 năm. Minh cần xử lý như thế nào để bảo vệ toàn diện hệ thống tài khoản của mình?",
-    "option_a": "Không cần làm gì vì sự cố đã xảy ra từ 2 năm trước",
-    "option_b": "Chỉ đổi mật khẩu của diễn đàn cũ đó, giữ nguyên các tài khoản khác",
-    "option_c": "Đổi mật khẩu mạnh, duy nhất cho diễn đàn đó và mọi tài khoản từng dùng chung mật khẩu cũ; đồng thời bật 2FA và rà soát lịch sử đăng nhập bất thường",
-    "option_d": "Xóa lịch sử duyệt web trên trình duyệt là đủ an toàn",
+    "option_a": "Không cần thao tác gì thêm vì sự cố lộ dữ liệu đã xảy ra từ 2 năm trước",
+    "option_b": "Chỉ đổi mật khẩu riêng của diễn đàn cũ đó và giữ nguyên các dịch vụ khác",
+    "option_c": "Đổi mật khẩu mạnh duy nhất cho mọi tài khoản từng dùng chung mật khẩu cũ, bật 2FA và rà soát đăng nhập",
+    "option_d": "Xóa lịch sử duyệt web cùng bộ nhớ đệm cookie trên trình duyệt là đủ an toàn",
     "correct_index": 2,
     "explanation": "Kẻ tấn công thường dùng dữ liệu rò rỉ cũ để thử đăng nhập tự động (Credential Stuffing) vào các dịch vụ khác; cần đổi toàn bộ mật khẩu trùng lặp và bật 2FA.",
     "hint": "Đề phòng tấn công Credential Stuffing vào mọi tài khoản từng dùng chung mật khẩu."
@@ -678,9 +678,9 @@ const FALLBACK_QUESTIONS = [
     "difficulty": "Biết",
     "question_text": "Thủ đoạn sử dụng trí tuệ nhân tạo (AI) để giả mạo khuôn mặt và giọng nói của người thân nhằm gọi video vay tiền được gọi là gì?",
     "option_a": "Lừa đảo bằng Deepfake",
-    "option_b": "Tối ưu hóa công cụ tìm kiếm (SEO)",
-    "option_c": "Điện toán đám mây (Cloud Computing)",
-    "option_d": "Học máy có giám sát",
+    "option_b": "Tối ưu hóa tìm kiếm (SEO)",
+    "option_c": "Điện toán đám mây (Cloud)",
+    "option_d": "Học máy có giám sát (ML)",
     "correct_index": 0,
     "explanation": "Kẻ xấu dùng công nghệ Deepfake tạo video/âm thanh giả giống người thật, thường kéo dài vài giây rồi viện cớ mạng yếu để ép nạn nhân chuyển tiền gấp.",
     "hint": "Thuật ngữ chỉ công nghệ AI ghép khuôn mặt và giọng nói giả."
@@ -691,10 +691,10 @@ const FALLBACK_QUESTIONS = [
     "school_level": "thpt",
     "difficulty": "Biết",
     "question_text": "Trong kịch bản lừa đảo \"việc nhẹ lương cao – cộng tác viên chốt đơn trực tuyến\", dấu hiệu nhận diện rõ nhất là gì?",
-    "option_a": "Yêu cầu ứng viên nộp hồ sơ học lực minh bạch",
-    "option_b": "Hứa hẹn hoa hồng rất cao bất thường và yêu cầu người tham gia nạp tiền trước để \"làm nhiệm vụ\" hoặc \"mở khóa đơn hàng\"",
+    "option_a": "Yêu cầu ứng viên nộp đầy đủ hồ sơ năng lực, kết quả học tập và thư giới thiệu minh bạch",
+    "option_b": "Hứa hoa hồng cao bất thường và ép nạp tiền trước để \"làm nhiệm vụ\" hoặc \"mở khóa đơn\"",
     "option_c": "Phỏng vấn trực tiếp tại trụ sở doanh nghiệp có mã số thuế rõ ràng",
-    "option_d": "Trả lương theo hợp đồng lao động đúng quy định pháp luật",
+    "option_d": "Ký hợp đồng lao động và thanh toán tiền công đúng quy định pháp luật",
     "correct_index": 1,
     "explanation": "Không có công việc hợp pháp nào yêu cầu người lao động phải tự chuyển tiền ứng trước ngày càng lớn để nhận lại hoa hồng.",
     "hint": "Bắt buộc nạp tiền trước để nhận hoa hồng cao là dấu hiệu lừa đảo điển hình."
@@ -705,10 +705,10 @@ const FALLBACK_QUESTIONS = [
     "school_level": "thpt",
     "difficulty": "Hiểu",
     "question_text": "Vì sao ngay cả khi một trang web có biểu tượng ổ khóa HTTPS, người dùng vẫn không thể mặc định 100% rằng trang web đó không phải là trang lừa đảo?",
-    "option_a": "Vì HTTPS chỉ mã hóa đường truyền dữ liệu giữa trình duyệt và máy chủ, kẻ lừa đảo vẫn có thể đăng ký chứng chỉ HTTPS cho tên miền giả mạo",
-    "option_b": "Vì biểu tượng ổ khóa chỉ là hình ảnh trang trí của trình duyệt",
-    "option_c": "Vì HTTPS chỉ hoạt động trên máy tính, không hoạt động trên điện thoại",
-    "option_d": "Vì mọi trang web lừa đảo đều không bao giờ dùng được HTTPS",
+    "option_a": "Vì HTTPS chỉ mã hóa đường truyền; kẻ xấu vẫn đăng ký được chứng chỉ cho tên miền giả",
+    "option_b": "Vì biểu tượng ổ khóa trên thanh địa chỉ chỉ là hình trang trí mặc định",
+    "option_c": "Vì giao thức bảo mật HTTPS chỉ có tác dụng xác thực trên máy tính bàn chứ không chạy trên điện thoại",
+    "option_d": "Vì tất cả các trang web lừa đảo trên Internet đều bị trình duyệt chặn không cho cấp chứng chỉ HTTPS",
     "correct_index": 0,
     "explanation": "HTTPS bảo vệ dữ liệu trên đường truyền chứ không xác nhận chủ sở hữu trang web là đáng tin cậy; cần kiểm tra kỹ tên miền chính xác và nguồn gốc trang.",
     "hint": "HTTPS chỉ đảm bảo mã hóa kết nối, không đồng nghĩa trang web là chính chủ."
@@ -719,10 +719,10 @@ const FALLBACK_QUESTIONS = [
     "school_level": "thpt",
     "difficulty": "Vận dụng",
     "question_text": "Một số điện thoại lạ gọi cho học sinh lớp 11 tự xưng là cán bộ công an, thông báo em liên quan đến vụ án rửa tiền, yêu cầu cài một ứng dụng qua tệp .apk gửi trên Zalo để \"xác minh trực tuyến\" và dặn không được nói với gia đình. Cách xử lý đúng nhất là gì?",
-    "option_a": "Cài ngay ứng dụng .apk theo hướng dẫn để chứng minh mình vô tội",
-    "option_b": "Cung cấp số CCCD và tài khoản ngân hàng của bố mẹ để đối chiếu nhanh",
-    "option_c": "Ngắt cuộc gọi ngay, tuyệt đối không cài tệp .apk ngoài luồng, giữ bình tĩnh trao đổi với gia đình và liên hệ công an địa phương nếu cần xác minh",
-    "option_d": "Chuyển một khoản tiền nhỏ vào tài khoản họ chỉ định để \"tạm giữ xác minh\"",
+    "option_a": "Tải và cài đặt ngay tệp ứng dụng .apk theo hướng dẫn qua Zalo để nhanh chóng chứng minh mình vô tội",
+    "option_b": "Cung cấp số CCCD và tài khoản ngân hàng của bố mẹ để họ đối chiếu nhanh",
+    "option_c": "Ngắt cuộc gọi ngay, tuyệt đối không cài tệp .apk, báo gia đình và xác minh qua công an địa phương",
+    "option_d": "Chuyển một khoản tiền nhỏ vào tài khoản họ chỉ định để tạm giữ xác minh",
     "correct_index": 2,
     "explanation": "Cơ quan công an không làm việc, không yêu cầu cài ứng dụng .apk lạ hay chuyển tiền qua điện thoại. Cài tệp .apk giả mạo sẽ khiến kẻ xấu chiếm quyền điều khiển toàn bộ điện thoại.",
     "hint": "Tuyệt đối không cài file .apk lạ và không làm theo yêu cầu giữ bí mật với gia đình."
@@ -733,10 +733,10 @@ const FALLBACK_QUESTIONS = [
     "school_level": "thpt",
     "difficulty": "Biết",
     "question_text": "Khi quản lý nhiều danh tính số, nguyên tắc tách biệt danh tính được hiểu là gì?",
-    "option_a": "Tạo hàng trăm tài khoản ảo để bình luận tiêu cực",
-    "option_b": "Phân tách rõ ràng giữa tài khoản học tập/chuyên nghiệp (dùng tên thật, hình ảnh chỉn chu) với tài khoản giải trí cá nhân và kiểm soát quyền hiển thị dữ liệu của từng tài khoản",
-    "option_c": "Công khai toàn bộ thông tin cá nhân giống hệt nhau trên mọi nền tảng",
-    "option_d": "Không bao giờ sử dụng tên thật trong bất kỳ dịch vụ công trực tuyến nào",
+    "option_a": "Tạo lập hàng trăm tài khoản ảo để bình luận tranh cãi trên các diễn đàn",
+    "option_b": "Tách bạch rõ tài khoản học tập/chuyên nghiệp với tài khoản giải trí và kiểm soát quyền hiển thị",
+    "option_c": "Công khai toàn bộ thông tin cá nhân giống hệt nhau trên mọi nền tảng số",
+    "option_d": "Tuyệt đối không bao giờ khai báo tên thật trên cổng dịch vụ công trực tuyến",
     "correct_index": 1,
     "explanation": "Quản lý danh tính số hiệu quả giúp xây dựng danh tiếng trực tuyến tích cực cho học tập/nghề nghiệp và hạn chế lộ lọt thông tin riêng tư.",
     "hint": "Tách bạch mục đích sử dụng và mức độ công khai của từng tài khoản."
@@ -747,10 +747,10 @@ const FALLBACK_QUESTIONS = [
     "school_level": "thpt",
     "difficulty": "Biết",
     "question_text": "Loại dữ liệu nào sau đây tiềm ẩn rủi ro cao nếu người dùng nhập trực tiếp vào các công cụ AI tạo sinh (Gen AI) công cộng?",
-    "option_a": "Đề cương ôn tập kiến thức phổ thông công khai",
-    "option_b": "Số CCCD, hồ sơ bệnh án, mật khẩu, dữ liệu mật của tổ chức hoặc thông tin cá nhân của người khác chưa được cho phép",
-    "option_c": "Một đoạn văn mẫu do chính mình tự viết để nhờ sửa lỗi chính tả",
-    "option_d": "Câu hỏi về cách giải một bài toán hình học",
+    "option_a": "Đề cương ôn tập kiến thức phổ thông đã được công bố rộng rãi",
+    "option_b": "Số CCCD, hồ sơ bệnh án, mật khẩu, dữ liệu mật hoặc thông tin riêng tư của người khác",
+    "option_c": "Một đoạn văn nghị luận do chính bản thân tự viết để nhờ công cụ kiểm tra và sửa lỗi chính tả",
+    "option_d": "Đề bài và câu hỏi tham khảo về phương pháp chứng minh một bài toán hình học không gian cơ bản",
     "correct_index": 1,
     "explanation": "Dữ liệu nhập vào công cụ AI công cộng có thể được lưu trữ hoặc dùng để huấn luyện mô hình, nên cần bảo vệ dữ liệu cá nhân khi sử dụng AI.",
     "hint": "Không đưa thông tin định danh nhạy cảm hoặc dữ liệu mật lên AI công cộng."
@@ -761,10 +761,10 @@ const FALLBACK_QUESTIONS = [
     "school_level": "thpt",
     "difficulty": "Hiểu",
     "question_text": "Khi đọc Chính sách Quyền riêng tư của một ứng dụng mới, điều khoản nào sau đây đáng lo ngại nhất đối với quyền riêng tư của người dùng?",
-    "option_a": "Cam kết mã hóa dữ liệu người dùng khi truyền tải",
-    "option_b": "Cho phép người dùng xem, xuất và yêu cầu xóa tài khoản cùng dữ liệu cá nhân bất cứ lúc nào",
-    "option_c": "Cho phép ứng dụng thu thập vị trí liên tục ngay cả khi không mở ứng dụng và bán/chia sẻ cho bên thứ ba không xác định mà không có tùy chọn từ chối",
-    "option_d": "Thông báo rõ mục đích thu thập email để gửi thông báo bảo mật",
+    "option_a": "Cam kết áp dụng chuẩn mã hóa mạnh đối với toàn bộ dữ liệu người dùng trong quá trình truyền tải",
+    "option_b": "Cho phép người dùng chủ động xem, tải xuất và yêu cầu xóa vĩnh viễn dữ liệu cá nhân bất cứ lúc nào",
+    "option_c": "Thu thập vị trí nền liên tục và bán/chia sẻ cho bên thứ ba không rõ ràng mà không cho từ chối",
+    "option_d": "Thông báo minh bạch mục đích thu thập địa chỉ email cá nhân chỉ để gửi các cảnh báo bảo mật tài khoản",
     "correct_index": 2,
     "explanation": "Việc thu thập dữ liệu quá mức cần thiết và chia sẻ cho bên thứ ba mà không cho người dùng quyền kiểm soát là dấu hiệu rủi ro lớn về quyền riêng tư.",
     "hint": "Chú ý điều khoản thu thập dữ liệu nền liên tục và chia sẻ không kiểm soát."
@@ -775,10 +775,10 @@ const FALLBACK_QUESTIONS = [
     "school_level": "thpt",
     "difficulty": "Vận dụng",
     "question_text": "Trước kỳ tuyển sinh đại học và nộp hồ sơ học bổng, Vy muốn rà soát lại danh tiếng trực tuyến của mình. Hành động nào sau đây mang lại hiệu quả thực tế nhất?",
-    "option_a": "Xóa toàn bộ ứng dụng trên điện thoại mà không kiểm tra các bài đăng cũ",
-    "option_b": "Tự tìm kiếm tên và email của mình trên công cụ tìm kiếm, rà soát cài đặt quyền riêng tư các mạng xã hội, ẩn/xóa nội dung thiếu phù hợp trong quá khứ và gỡ quyền truy cập của các ứng dụng bên thứ ba không còn dùng",
-    "option_c": "Đổi ảnh đại diện sang màu đen và khóa bình luận trong một ngày",
-    "option_d": "Lập thêm một tài khoản mới nhưng vẫn để nguyên thông tin nhạy cảm ở tài khoản cũ",
+    "option_a": "Xóa sạch toàn bộ ứng dụng mạng xã hội khỏi điện thoại cá nhân nhưng không kiểm tra lại các bài đăng cũ",
+    "option_b": "Tìm tên/email mình trên mạng, rà soát quyền riêng tư, ẩn bài cũ chưa phù hợp và gỡ quyền app thừa",
+    "option_c": "Đổi ảnh đại diện sang màu đen và tắt bình luận công khai trong một ngày",
+    "option_d": "Tạo thêm một tài khoản mới nhưng vẫn để nguyên thông tin nhạy cảm ở tài khoản cũ",
     "correct_index": 1,
     "explanation": "Chủ động kiểm toán dấu chân số, thu hồi quyền ứng dụng thừa và kiểm soát nội dung công khai là cách quản lý danh tính số bền vững.",
     "hint": "Kiểm toán toàn diện dấu chân số: tìm tên mình, rà bài cũ và thu hồi quyền app thừa."
@@ -790,9 +790,9 @@ const FALLBACK_QUESTIONS = [
     "difficulty": "Biết",
     "question_text": "Hành vi tự ý thu thập và đăng tải công khai thông tin cá nhân (địa chỉ nhà, số điện thoại, nơi học tập) của người khác lên mạng nhằm kích động công kích gọi là gì?",
     "option_a": "Doxxing (tiết lộ thông tin cá nhân ác ý)",
-    "option_b": "Crowdsourcing (huy động cộng đồng)",
-    "option_c": "Brainstorming (động não)",
-    "option_d": "Fact-checking (kiểm chứng thông tin)",
+    "option_b": "Crowdsourcing (huy động nguồn lực cộng đồng)",
+    "option_c": "Brainstorming (kỹ thuật động não tập thể)",
+    "option_d": "Fact-checking (kiểm chứng độ xác thực tin)",
     "correct_index": 0,
     "explanation": "Doxxing là hành vi xâm phạm nghiêm trọng quyền riêng tư, đe dọa an toàn thể chất lẫn tinh thần của nạn nhân và có thể vi phạm pháp luật.",
     "hint": "Thuật ngữ chỉ hành vi tung thông tin cá nhân người khác lên mạng để công kích."
@@ -803,10 +803,10 @@ const FALLBACK_QUESTIONS = [
     "school_level": "thpt",
     "difficulty": "Biết",
     "question_text": "An sinh số (Digital Wellbeing) tập trung vào nội dung nào?",
-    "option_a": "Chỉ quan tâm đến tốc độ đường truyền Internet",
-    "option_b": "Xem xét tác động của công nghệ và dịch vụ số đối với sức khỏe tinh thần, thể chất và cảm xúc để nâng cao sức khỏe người dùng",
-    "option_c": "Sử dụng càng nhiều thiết bị số cùng lúc càng tốt",
-    "option_d": "Chỉ áp dụng cho nhân viên làm việc trong ngành công nghệ thông tin",
+    "option_a": "Chỉ quan tâm tối ưu tốc độ đường truyền Internet và phần cứng",
+    "option_b": "Đánh giá tác động của công nghệ số đến sức khỏe thể chất, tinh thần và cảm xúc",
+    "option_c": "Khuyến khích người dùng kết nối và vận hành đồng thời càng nhiều thiết bị số càng tốt",
+    "option_d": "Bộ tiêu chuẩn kỹ thuật chỉ áp dụng riêng cho kỹ sư làm việc trong ngành công nghệ thông tin",
     "correct_index": 1,
     "explanation": "An sinh số hướng tới việc cân bằng thời gian sử dụng thiết bị, bảo vệ sức khỏe thể chất, tinh thần và cảm xúc trong môi trường số.",
     "hint": "Digital Wellbeing hướng đến sức khỏe thể chất và tinh thần khi dùng công nghệ."
@@ -817,10 +817,10 @@ const FALLBACK_QUESTIONS = [
     "school_level": "thpt",
     "difficulty": "Hiểu",
     "question_text": "Khi tham gia tranh luận về một vấn đề xã hội trên diễn đàn trực tuyến, cách tiếp cận nào thể hiện chuẩn mực ứng xử văn minh và tư duy phản biện?",
-    "option_a": "Công kích cá nhân, mỉa mai trình độ của người có ý kiến trái chiều",
-    "option_b": "Tập trung phân tích luận điểm bằng dẫn chứng đáng tin cậy, tôn trọng quan điểm khác biệt và tránh ngôn từ kích động thù địch",
-    "option_c": "Kêu gọi bạn bè vào báo cáo (report) khóa tài khoản của người không đồng tình với mình",
-    "option_d": "Dùng tài khoản ẩn danh để bình luận nặng nề rồi chặn đối phương",
+    "option_a": "Trực tiếp công kích cá nhân và mỉa mai trình độ hiểu biết của những người đưa ra ý kiến trái chiều",
+    "option_b": "Phân tích luận điểm bằng dẫn chứng tin cậy, tôn trọng khác biệt và tránh ngôn từ thù địch",
+    "option_c": "Kêu gọi bạn bè đồng loạt gửi báo cáo (report) nhằm khóa tài khoản của người không cùng quan điểm",
+    "option_d": "Dùng tài khoản ẩn danh bình luận nặng nề rồi lập tức chặn đối phương",
     "correct_index": 1,
     "explanation": "Tranh luận văn minh trên không gian mạng dựa trên lập luận, bằng chứng xác thực và sự tôn trọng nhân phẩm của mọi cá nhân.",
     "hint": "Tranh luận vào luận điểm và dẫn chứng, không công kích cá nhân."
@@ -831,10 +831,10 @@ const FALLBACK_QUESTIONS = [
     "school_level": "thpt",
     "difficulty": "Vận dụng",
     "question_text": "Một video cắt ghép không rõ ngữ cảnh về một sự việc xảy ra tại trường học đang lan truyền nhanh trên mạng xã hội kèm nhiều bình luận quy chụp gay gắt. Là học sinh THPT, em nên làm gì?",
-    "option_a": "Chia sẻ lại ngay kèm dòng trạng thái bày tỏ bức xúc để mọi người cùng biết",
-    "option_b": "Bình luận nêu rõ họ tên và lớp của học sinh trong video cho mọi người tiện tìm",
-    "option_c": "Không chia sẻ khi chưa được xác minh, báo cáo nội dung nếu có dấu hiệu xâm phạm quyền riêng tư/xúc phạm danh dự và chờ thông tin từ nguồn chính thức của nhà trường",
-    "option_d": "Tải video về đăng lại trên kênh cá nhân để tăng lượt xem",
+    "option_a": "Chia sẻ ngay đoạn video kèm dòng trạng thái bày tỏ bức xúc cho mọi người biết",
+    "option_b": "Bình luận nêu rõ họ tên và lớp của học sinh trong video cho cộng đồng dễ tìm",
+    "option_c": "Không chia sẻ tin chưa kiểm chứng, báo cáo nếu xâm phạm danh dự/riêng tư và chờ thông tin từ trường",
+    "option_d": "Tải đoạn video cắt ghép về đăng lại trên kênh cá nhân nhằm tăng thêm lượt xem",
     "correct_index": 2,
     "explanation": "Từ chối tiếp tay cho thông tin chưa kiểm chứng và bảo vệ danh dự, quyền riêng tư của người liên quan thể hiện bản lĩnh công dân số có trách nhiệm.",
     "hint": "Không lan truyền tin chưa kiểm chứng và tôn trọng quyền riêng tư của người trong video."
@@ -845,10 +845,10 @@ const FALLBACK_QUESTIONS = [
     "school_level": "thpt",
     "difficulty": "Biết",
     "question_text": "Giấy phép CC BY-SA (Creative Commons Attribution-ShareAlike) yêu cầu người sử dụng lại tác phẩm phải tuân thủ hai điều kiện nào?",
-    "option_a": "Trả phí bản quyền và không được chỉnh sửa tác phẩm",
-    "option_b": "Ghi công tác giả gốc (BY) và chia sẻ tác phẩm phái sinh theo cùng giấy phép tương tự (SA)",
-    "option_c": "Chỉ được dùng trong vòng 30 ngày và không được đăng lên Internet",
-    "option_d": "Chỉ cần ghi công tác giả, có thể đóng bản quyền độc quyền cho bản chỉnh sửa",
+    "option_a": "Thanh toán đầy đủ phí bản quyền cho tác giả và tuyệt đối không được phép chỉnh sửa tác phẩm",
+    "option_b": "Ghi công tác giả gốc (BY) và chia sẻ tác phẩm phái sinh theo cùng giấy phép (SA)",
+    "option_c": "Chỉ được phép sử dụng tác phẩm trong tối đa 30 ngày và không được đăng tải lại lên Internet",
+    "option_d": "Chỉ cần ghi chú tên tác giả gốc, sau đó được quyền đăng ký bản quyền độc quyền cho bản sửa đổi",
     "correct_index": 1,
     "explanation": "BY (Attribution) yêu cầu ghi nguồn tác giả, còn SA (ShareAlike) yêu cầu mọi bản chỉnh sửa/tạo lập lại phải phát hành dưới giấy phép tương tự.",
     "hint": "BY = Ghi công (Attribution), SA = Chia sẻ tương tự (ShareAlike)."
@@ -859,10 +859,10 @@ const FALLBACK_QUESTIONS = [
     "school_level": "thpt",
     "difficulty": "Biết",
     "question_text": "Khi sử dụng công cụ AI tạo sinh (như tạo văn bản, hình ảnh, mã nguồn) hỗ trợ cho một dự án học tập, việc nào sau đây là đúng về đạo đức và bản quyền số?",
-    "option_a": "Khẳng định toàn bộ sản phẩm là do mình tự viết 100% dù phần lớn do AI tạo ra",
-    "option_b": "Minh bạch về mức độ sử dụng AI theo quy định của giáo viên, kiểm chứng lại thông tin AI đưa ra và kiểm tra nguy cơ vi phạm bản quyền của nội dung đầu ra",
-    "option_c": "Copy nguyên văn câu trả lời của AI mà không cần đọc lại vì AI luôn chính xác",
-    "option_d": "Yêu cầu AI sao chép y nguyên phong cách và tác phẩm có bản quyền của họa sĩ khác để đi thi",
+    "option_a": "Khẳng định toàn bộ bài dự án là do bản thân tự nghiên cứu 100% dù phần lớn nội dung do AI tạo ra",
+    "option_b": "Minh bạch mức độ dùng AI theo quy định, kiểm chứng thông tin và rà soát rủi ro bản quyền",
+    "option_c": "Sao chép nguyên văn câu trả lời của AI vào báo cáo mà không cần đọc lại",
+    "option_d": "Yêu cầu AI mô phỏng y hệt phong cách và tác phẩm có bản quyền của họa sĩ khác",
     "correct_index": 1,
     "explanation": "Sử dụng AI có trách nhiệm đòi hỏi tính minh bạch, tự kiểm chứng độ tin cậy và tôn trọng quyền sở hữu trí tuệ.",
     "hint": "Dùng AI có trách nhiệm cần minh bạch, kiểm chứng và tôn trọng bản quyền."
@@ -873,10 +873,10 @@ const FALLBACK_QUESTIONS = [
     "school_level": "thpt",
     "difficulty": "Hiểu",
     "question_text": "Vì sao việc dùng phần mềm bẻ khóa (crack) hoặc tải lậu tài liệu, phim ảnh trên các trang web vi phạm bản quyền vừa sai quy định pháp luật vừa tiềm ẩn rủi ro an toàn thông tin?",
-    "option_a": "Vì ngoài việc xâm phạm quyền sở hữu trí tuệ, các tệp crack và trang tải lậu thường bị kẻ xấu cài sẵn mã độc đánh cắp dữ liệu hoặc mã hóa tống tiền (ransomware)",
-    "option_b": "Vì phần mềm bản quyền luôn miễn phí hoàn toàn nên không cần dùng bản crack",
-    "option_c": "Vì tệp crack chỉ hoạt động vào ban đêm",
-    "option_d": "Vì các trang tải lậu không cho phép lưu tệp về máy",
+    "option_a": "Vừa xâm phạm bản quyền, vừa dễ nhiễm mã độc đánh cắp dữ liệu hoặc ransomware từ tệp crack",
+    "option_b": "Vì phần mềm bản quyền hiện nay đều miễn phí hoàn toàn nên không cần dùng crack",
+    "option_c": "Vì các tệp phần mềm bẻ khóa và trang tải lậu chỉ chạy ổn định vào ban đêm",
+    "option_d": "Vì các trang chia sẻ lậu thường chặn không cho máy tính lưu tệp về ổ cứng",
     "correct_index": 0,
     "explanation": "Tôn trọng bản quyền phần mềm (hoặc chọn phần mềm mã nguồn mở, bản giáo dục miễn phí hợp pháp) đồng thời bảo vệ thiết bị khỏi mã độc nguy hiểm.",
     "hint": "File crack thường là con đường phát tán mã độc và ransomware."
@@ -887,10 +887,10 @@ const FALLBACK_QUESTIONS = [
     "school_level": "thpt",
     "difficulty": "Vận dụng",
     "question_text": "Câu lạc bộ Truyền thông của trường THPT muốn sản xuất một video tuyên truyền an toàn mạng đăng lên YouTube công khai. Đội ngũ biên tập đã tìm được: (1) ảnh nền gắn nhãn CC0 (Public Domain), (2) đoạn nhạc gắn nhãn CC BY-ND (Ghi công – Không phái sinh), và (3) một đoạn video cắt từ phim chiếu rạp đang có bản quyền. Phương án xử lý nào là đúng quy định bản quyền nhất?",
-    "option_a": "Dùng cả 3 tài nguyên miễn là ghi \"Nguồn: Sưu tầm\" ở cuối video",
-    "option_b": "Dùng ảnh CC0; giữ nguyên đoạn nhạc CC BY-ND không cắt ghép làm biến dạng kèm ghi công đúng chuẩn (hoặc thay bằng nhạc CC BY); loại bỏ đoạn phim chiếu rạp chưa xin phép",
-    "option_c": "Chỉ cần chỉnh nhanh tốc độ đoạn phim chiếu rạp để tránh bị hệ thống phát hiện bản quyền",
-    "option_d": "Xóa tên tác giả của đoạn nhạc CC BY-ND để video gọn gàng hơn",
+    "option_a": "Sử dụng cả 3 tài nguyên miễn là chèn dòng chữ \"Nguồn: Sưu tầm\" ở cuối video",
+    "option_b": "Dùng ảnh CC0; giữ nguyên nhạc CC BY-ND không biến dạng kèm ghi công; bỏ đoạn phim chưa xin phép",
+    "option_c": "Chỉ cần tăng nhanh tốc độ phát và lật ngược khung hình đoạn phim chiếu rạp để tránh bị quét bản quyền",
+    "option_d": "Xóa tên tác giả của bản nhạc CC BY-ND để phần giới thiệu cuối video gọn gàng hơn",
     "correct_index": 1,
     "explanation": "Tài nguyên CC0 được dùng tự do; giấy phép ND (NoDerivatives) không cho phép tạo tác phẩm phái sinh/chỉnh sửa; còn phim chiếu rạp có bản quyền không được tự ý trích dùng khi chưa có phép hoặc vượt quá giới hạn ngoại lệ hợp pháp.",
     "hint": "Kiểm tra đúng điều kiện từng loại giấy phép: CC0 tự do, BY-ND không sửa đổi, phim bản quyền không tự ý trích."
@@ -2597,8 +2597,11 @@ async function saveTopicProgress(slug, score, correctCount, totalQ) {
   state.progressMap[slug] = {
     topic_slug: slug,
     best_score: Math.max(score, state.progressMap[slug]?.best_score || 0),
+    correct_count: Math.max(Number(correctCount || 0), state.progressMap[slug]?.correct_count || 0),
+    total_questions: totalQ || 4,
     completed: 1
   };
+  let syncedToServer = false;
   if (state.useServer && stu?.id) {
     try {
       const res = await apiFetch('/api/progress', {
@@ -2613,9 +2616,40 @@ async function saveTopicProgress(slug, score, correctCount, totalQ) {
       });
       if (res && typeof res.xp === 'number') stu.xp = res.xp;
       if (res && res.badges) stu.badges = res.badges;
+      syncedToServer = true;
       state.teacherResults = await apiFetch('/api/leaderboard').catch(() => state.teacherResults);
     } catch (e) {}
-  } else {
+  }
+  // Đảm bảo TẤT CẢ học sinh (kể cả học sinh tự do hoặc phiên không có stu.id) đều đồng bộ kết quả về trang Giáo viên
+  if (!syncedToServer && location.protocol !== 'file:') {
+    try {
+      const resp = await fetch('/api/classroom/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          nickname: String(stu.nickname || 'CongDanSo').trim(),
+          school_level: String(stu.school_level || state.schoolLevel || 'thcs'),
+          class_name: String(stu.class_name || 'TUDO').trim().toUpperCase(),
+          avatar: String(stu.avatar || 'stu-01'),
+          topics: [{
+            topic_slug: slug,
+            score: Math.max(0, Number(score || 0)),
+            correct_count: Math.max(0, Number(correctCount || 0)),
+            total_questions: Math.max(1, Number(totalQ || 4))
+          }],
+          play_time: 60
+        })
+      });
+      if (resp.ok) {
+        const res = await resp.json().catch(() => null);
+        if (res && res.student_id) stu.id = res.student_id;
+        if (res && typeof res.xp === 'number') stu.xp = res.xp;
+        if (res && res.badges) stu.badges = res.badges;
+        syncedToServer = true;
+      }
+    } catch (_) {}
+  }
+  if (!syncedToServer) {
     const xp = Object.values(state.progressMap).reduce((s, p) => s + Number(p.best_score || 0), 0);
     stu.xp = Math.max(Number(stu.xp) || 0, xp);
     if (typeof window.syncOfflineProfileToTeacher === 'function') {
@@ -3138,8 +3172,8 @@ function startHomeCampaign() {
       tier: 'Kém',
       slug: 'kem',
       icon: ic.sprout || '',
-      title: 'CHỨNG NHẬN THAM GIA (CẦN RÈN LUYỆN THÊM)',
-      note: 'Cảm ơn em đã thử sức! Hãy xem lại giải thích từng câu và ôn Cẩm nang 62 trang rồi thử lại nhé!',
+      title: 'GIẤY KHEN KHUYẾN KHÍCH (CẦN RÈN LUYỆN THÊM)',
+      note: 'Cảm ơn em đã tham gia rèn luyện! Hãy xem lại giải thích từng câu và ôn Cẩm nang 62 trang rồi thử lại nhé!',
       badgeCls: 'bg-rose-100 text-rose-900 border-rose-300',
       primary: '#BE123C',
       accent: '#F43F5E',
@@ -3147,6 +3181,21 @@ function startHomeCampaign() {
       navy: '#881337'
     };
   }
+  window.getFiveTierGiayKhen = function (correctCount, totalCount) {
+    const base = getFiveTierEval(correctCount, totalCount);
+    const tplList = Array.isArray(window.__CERT_TEMPLATES__) ? window.__CERT_TEMPLATES__ : null;
+    if (tplList) {
+      const hit = tplList.find(t => String(t.tier || '').toLowerCase() === String(base.tier || '').toLowerCase());
+      if (hit) {
+        return {
+          ...base,
+          title: String(hit.title || base.title).replace(/CHỨNG NHẬN THAM GIA/gi, 'GIẤY KHEN KHUYẾN KHÍCH'),
+          note: hit.note || base.note
+        };
+      }
+    }
+    return base;
+  };
 
   function drawQuizCertificate(canvas, info) {
     if (!canvas) return;
@@ -3289,14 +3338,14 @@ function startHomeCampaign() {
     ctx.font = 'italic 600 22px "Segoe UI", system-ui, sans-serif';
     ctx.fillText(`"${ev.note}"`, W / 2, 764);
 
-    // Footer left: Date & Level
+    // Footer left: Date & Code / Level
     ctx.textAlign = 'left';
     ctx.fillStyle = '#475569';
     ctx.font = '600 21px "Segoe UI", system-ui, sans-serif';
-    ctx.fillText(`Ngày cấp: ${info.dateStr}`, 120, 862);
+    ctx.fillText(`Ngày cấp: ${info.dateStr}${info.certCode ? `   ·   Mã Giấy Khen: ${info.certCode}` : ''}`, 120, 862);
     ctx.fillStyle = '#94A3B8';
     ctx.font = '600 18px "Segoe UI", system-ui, sans-serif';
-    ctx.fillText('Học mà chơi · Kết nối an toàn · Không tổn thương', 120, 896);
+    ctx.fillText(info.teacherLine || 'Học mà chơi · Kết nối an toàn · Không tổn thương', 120, 896);
 
     // Footer right: Official Stamp Seal
     const sx = W - 255, sy = 856;
@@ -3317,18 +3366,43 @@ function startHomeCampaign() {
     ctx.font = '900 15px "Segoe UI", system-ui, sans-serif';
     ctx.fillText('TỈNH TÁO ONLINE', 0, -10);
     ctx.font = '800 13px "Segoe UI", system-ui, sans-serif';
-    ctx.fillText('ĐÃ XÁC NHẬN', 0, 12);
+    ctx.fillText('GIẤY KHEN', 0, 12);
     ctx.font = '700 12px "Segoe UI", system-ui, sans-serif';
     ctx.fillText(ev.tier.toUpperCase(), 0, 32);
     ctx.restore();
   }
+  window.drawUnifiedGiayKhen = drawQuizCertificate;
 
   function renderHomeSummary() {
     _ensureActiveStudent();
     const totalCorrect = Object.values(topicCorrect).reduce((s, v) => s + v, 0);
     const totalQ = allQs.length || 20;
     const pct = totalQ ? Math.round((totalCorrect / totalQ) * 100) : 0;
-    const ev = getFiveTierEval(totalCorrect, totalQ);
+    const ev = typeof window.getFiveTierGiayKhen === 'function'
+      ? window.getFiveTierGiayKhen(totalCorrect, totalQ)
+      : getFiveTierEval(totalCorrect, totalQ);
+
+    // Đảm bảo đồng bộ đầy đủ 5 chủ đề của học sinh (kể cả học sinh tự do) về trang Giáo viên
+    if (location.protocol !== 'file:') {
+      const topicsPayload = topicOrder.map(slug => ({
+        topic_slug: slug,
+        score: Math.max(0, Number(topicScores[slug] || 0)),
+        correct_count: Math.max(0, Number(topicCorrect[slug] || 0)),
+        total_questions: 4
+      }));
+      fetch('/api/classroom/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          nickname: String(state.student.nickname || 'CongDanSo').trim(),
+          school_level: String(lvl || state.student.school_level || 'thcs'),
+          class_name: String(state.student.class_name || 'TUDO').trim().toUpperCase(),
+          avatar: String(state.student.avatar || 'stu-01'),
+          topics: topicsPayload,
+          play_time: 180
+        })
+      }).catch(() => {});
+    }
     if (totalCorrect >= 10 && typeof confetti === 'function') {
       confetti({ particleCount: totalCorrect >= 16 ? 110 : 65, spread: 75, origin: { y: 0.6 } });
     }

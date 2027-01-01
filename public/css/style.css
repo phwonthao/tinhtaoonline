@@ -3672,34 +3672,106 @@ body.u040-collapsed .u040-tog svg {
 html {
   overscroll-behavior: none;
   overscroll-behavior-y: none;
-  height: 100%;
-  max-height: 100%;
-  overflow: clip !important;
   scroll-behavior: auto;
 }
-body.edtech-shell {
-  overscroll-behavior: none;
-  overscroll-behavior-y: none;
-  height: 100dvh;
-  max-height: 100dvh;
-  overflow: clip !important;
-  display: flex;
-  flex-direction: column;
+@media (min-width: 1024px) {
+  html {
+    height: 100%;
+    max-height: 100%;
+    overflow: clip !important;
+  }
+  body.edtech-shell {
+    overscroll-behavior: none;
+    overscroll-behavior-y: none;
+    height: 100vh;
+    height: 100dvh;
+    max-height: 100vh;
+    max-height: 100dvh;
+    overflow: clip !important;
+    display: flex;
+    flex-direction: column;
+  }
+  header#app-topbar {
+    position: relative;
+    z-index: 35;
+    flex-shrink: 0;
+  }
+  #app-scroll-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: none;
+    display: flex;
+    flex-direction: column;
+  }
 }
-header#app-topbar {
-  position: relative;
-  z-index: 35;
-  flex-shrink: 0;
+/* Mobile & Tablet (< 1024px): native scrolling prevents blank screen on Android WebView / Zalo / older browsers */
+@media (max-width: 1023px) {
+  html {
+    height: auto !important;
+    max-height: none !important;
+    overflow-x: clip !important;
+    overflow-y: auto !important;
+    overscroll-behavior-y: none;
+  }
+  body.edtech-shell {
+    height: auto !important;
+    max-height: none !important;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: clip !important;
+    overflow-y: visible !important;
+    display: flex;
+    flex-direction: column;
+    overscroll-behavior-y: none;
+  }
+  header#app-topbar {
+    position: sticky !important;
+    top: 0;
+    z-index: 40;
+    flex-shrink: 0;
+  }
+  #app-scroll-wrap {
+    flex: 1 0 auto;
+    min-height: 0;
+    height: auto !important;
+    width: 100%;
+    overflow: visible !important;
+    display: flex;
+    flex-direction: column;
+  }
 }
-#app-scroll-wrap {
-  flex: 1 1 auto;
-  min-height: 0;
-  width: 100%;
-  overflow-y: auto;
-  overflow-x: hidden;
-  overscroll-behavior: none;
-  display: flex;
-  flex-direction: column;
+@media (max-width: 639px) {
+  header#app-topbar {
+    padding: 0.45rem 0.6rem !important;
+  }
+  header#app-topbar #main-pill-nav {
+    gap: 0.35rem !important;
+  }
+  header#app-topbar .brand-title-row {
+    display: none !important;
+  }
+  header#app-topbar .u447-topbar {
+    width: 56px;
+    height: 26px;
+  }
+  header#app-topbar .u447-b {
+    transform: scale(0.32);
+  }
+  header#app-topbar #sound-toggle {
+    width: 2rem !important;
+    height: 2rem !important;
+  }
+  header#app-topbar #nav-play-cta,
+  header#app-topbar #nav-login-btn {
+    padding: 0.42rem 0.62rem !important;
+    font-size: 11px !important;
+  }
+  header#app-topbar #header-player {
+    display: none !important;
+  }
 }
 #app-scroll-wrap > main {
   flex: 1 0 auto;

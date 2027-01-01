@@ -348,7 +348,7 @@ app.post('/api/teacher/login', teacherLoginLimiter, async (req, res) => {
     }
 
     const [rows] = await db.query(
-      'SELECT id, username, password_hash, full_name, role, school_name, is_active FROM teachers WHERE username = ? LIMIT 1',
+      'SELECT id, username, password_hash, full_name, role, school_name, is_active, status FROM teachers WHERE username = ? LIMIT 1',
       [username]
     );
     if (!rows.length) {
@@ -356,7 +356,10 @@ app.post('/api/teacher/login', teacherLoginLimiter, async (req, res) => {
     }
 
     const teacher = rows[0];
-    if (teacher.is_active === 0) {
+    if (teacher.status === 'pending') {
+      return res.status(403).json({ error: 'Tài khoản Giáo viên này đang chờ Quản trị viên (Admin) phê duyệt. Vui lòng liên hệ Admin để kích hoạt.' });
+    }
+    if (teacher.is_active === 0 || teacher.status === 'locked') {
       return res.status(403).json({ error: 'Tài khoản này đang bị tạm khóa. Vui lòng liên hệ Quản trị viên.' });
     }
 
@@ -385,6 +388,49 @@ app.post('/api/teacher/login', teacherLoginLimiter, async (req, res) => {
     });
   } catch (err) {
     return serverError(res, err, 'POST /api/teacher/login');
+  }
+});
+
+// Đăng ký tài khoản Giáo viên mới — BẮT BUỘC ở trạng thái CHỜ ADMIN DUYỆT (status='pending', is_active=0)
+// Chống học sinh giả danh giáo viên để xem đề, đáp án hoặc dữ liệu lớp học
+app.post('/api/teacher/register', teacherLoginLimiter, async (req, res) => {
+  try {
+    const username = typeof req.body?.username === 'string' ? req.body.username.trim() : '';
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
+    const fullName = typeof req.body?.full_name === 'string' ? req.body.full_name.trim().slice(0, 120) : '';
+    const schoolName = typeof req.body?.school_name === 'string' ? req.body.school_name.trim().slice(0, 160) : '';
+
+    if (!/^[a-zA-Z0-9._@+-]{4,50}$/.test(username)) {
+      return res.status(400).json({ error: 'Tên đăng nhập / Email công tác phải dài 4–50 ký tự (chữ, số, ., _, @, -).' });
+    }
+    if (password.length < 6) {
+      return res.status(400).json({ error: 'Mật khẩu phải dài tối thiểu 6 ký tự.' });
+    }
+    if (fullName.length < 2) {
+      return res.status(400).json({ error: 'Vui lòng nhập họ tên đầy đủ của giáo viên.' });
+    }
+    if (schoolName.length < 2) {
+      return res.status(400).json({ error: 'Vui lòng nhập tên Trường / Đơn vị công tác để Admin đối chiếu.' });
+    }
+
+    const [exists] = await db.query('SELECT id FROM teachers WHERE username = ? LIMIT 1', [username]);
+    if (exists.length) {
+      return res.status(409).json({ error: 'Tên đăng nhập hoặc email này đã tồn tại trong hệ thống.' });
+    }
+
+    const hash = await bcrypt.hash(password, 10);
+    await db.query(
+      'INSERT INTO teachers (username, password_hash, full_name, role, provider, status, school_name, is_active) VALUES (?, ?, ?, "teacher", "local", "pending", ?, 0)',
+      [username, hash, fullName, schoolName]
+    );
+    await writeAuditLog(username, 'Đăng ký tài khoản GV (Chờ duyệt)', `${fullName} · ${schoolName}`);
+    return res.status(201).json({
+      ok: true,
+      pending: true,
+      message: 'Đã gửi hồ sơ đăng ký Giáo viên! Tài khoản đang ở trạng thái CHỜ ADMIN DUYỆT và chỉ có thể đăng nhập sau khi Quản trị viên xác minh kích hoạt.'
+    });
+  } catch (err) {
+    return serverError(res, err, 'POST /api/teacher/register');
   }
 });
 
@@ -479,8 +525,11 @@ app.post('/api/teacher/google', teacherLoginLimiter, async (req, res) => {
     let teacher = null;
     let isNew = false;
     if (existing.length) {
+      if (existing[0].status === 'pending') {
+        return res.status(403).json({ error: 'Email Google này đã đăng ký và đang CHỜ ADMIN DUYỆT. Vui lòng liên hệ Quản trị viên kích hoạt trong trang /admin.' });
+      }
       if (existing[0].is_active === 0 || existing[0].status === 'locked') {
-        return res.status(403).json({ error: 'Tài khoản Google này đang bị khóa hoặc chờ Admin duyệt.' });
+        return res.status(403).json({ error: 'Tài khoản Google này đang bị tạm khóa. Vui lòng liên hệ Quản trị viên.' });
       }
       teacher = existing[0];
     } else if (activeWhitelist.includes(email)) {
@@ -493,8 +542,18 @@ app.post('/api/teacher/google', teacherLoginLimiter, async (req, res) => {
       teacher = { id: ins.insertId, username, full_name: displayName, role: 'teacher' };
       isNew = true;
     } else {
+      // Ghi nhận yêu cầu ở trạng thái CHỜ DUYỆT (is_active=0) và CHẶN TUYỆT ĐỐI không cấp quyền vào Cổng Giáo viên
+      try {
+        const randomSecret = crypto.randomBytes(24).toString('hex');
+        const passwordHash = await bcrypt.hash(randomSecret, 10);
+        await db.query(
+          'INSERT IGNORE INTO teachers (username, password_hash, full_name, role, provider, status, is_active) VALUES (?, ?, ?, "teacher", "google", "pending", 0)',
+          [username, passwordHash, displayName]
+        );
+        await writeAuditLog(username, 'Yêu cầu GV qua Google (Chờ duyệt)', `${displayName} (${email})`);
+      } catch (_) {}
       return res.status(403).json({
-        error: 'Email Google này chưa được cấp quyền giáo viên. Vui lòng liên hệ Quản trị viên thêm vào danh sách TEACHER_EMAIL_WHITELIST.'
+        error: 'Email Google này chưa có trong danh sách giáo viên được duyệt. Hệ thống đã ghi nhận yêu cầu ở trạng thái CHỜ ADMIN DUYỆT — vui lòng liên hệ Quản trị viên xác minh trong trang /admin.'
       });
     }
 
@@ -1937,7 +1996,7 @@ const DEFAULT_CERT_TEMPLATES = [
   { tier: 'Giỏi', minPct: 80, icon: '🥇', title: 'CHIẾN BINH CÔNG DÂN SỐ GIỎI', note: 'Nắm vững kỹ năng bảo vệ tài khoản, phòng tránh lừa đảo và ứng xử văn minh!' },
   { tier: 'Khá', minPct: 65, icon: '🥈', title: 'CÔNG DÂN SỐ NĂNG ĐỘNG (KHÁ)', note: 'Nền tảng an toàn số tốt — tiếp tục rèn luyện để đạt mức Giỏi và Xuất sắc!' },
   { tier: 'Trung bình', minPct: 50, icon: '📘', title: 'NGƯỜI KHÁM PHÁ THẾ GIỚI SỐ', note: 'Đã hoàn thành nhiệm vụ — hãy ôn thêm Cẩm nang 62 trang để nâng cao điểm số!' },
-  { tier: 'Kém', minPct: 0, icon: '🌱', title: 'CHỨNG NHẬN THAM GIA', note: 'Cảm ơn em đã thử sức! Hãy xem lại giải thích từng câu và thử lại nhé!' }
+  { tier: 'Kém', minPct: 0, icon: '🌱', title: 'GIẤY KHEN KHUYẾN KHÍCH', note: 'Cảm ơn em đã tham gia rèn luyện! Hãy xem lại giải thích từng câu và thử lại để nâng cao thành tích nhé!' }
 ];
 
 const DEFAULT_MEDIA_LIBRARY = {
@@ -2505,6 +2564,35 @@ async function ensureExtendedSchema() {
          ('violation', 'CáoXanh7A', 'Bài đăng cộng đồng #2', 'Báo cáo thử nghiệm kiểm duyệt nội dung và bộ lọc từ khóa trên Mạng xã hội giả lập.', 'new')`
       );
     }
+
+    // Tự động cân bằng độ dài 4 phương án A-D cho 40 câu THCS & THPT trong MySQL (chống chọn lụi theo câu dài nhất)
+    try {
+      const balPath = path.join(__dirname, 'balanced-questions-data.json');
+      const fsSync = require('fs');
+      if (fsSync.existsSync(balPath)) {
+        const balList = JSON.parse(fsSync.readFileSync(balPath, 'utf8'));
+        if (Array.isArray(balList) && balList.length) {
+          for (const bq of balList) {
+            await db.query(
+              `UPDATE questions SET option_a = ?, option_b = ?, option_c = ?, option_d = ?
+               WHERE school_level = ? AND question_text = ?`,
+              [bq.option_a, bq.option_b, bq.option_c, bq.option_d, bq.school_level, bq.question_text]
+            );
+          }
+        }
+      }
+    } catch (qSyncErr) {
+      console.warn('⚠️ Bỏ qua đồng bộ cân bằng đáp án:', qSyncErr.message);
+    }
+
+    // Đồng bộ tên mẫu Giấy Khen (bỏ "CHỨNG NHẬN THAM GIA" -> "GIẤY KHEN KHUYẾN KHÍCH")
+    try {
+      const [[certRow]] = await db.query("SELECT setting_value FROM site_settings WHERE setting_key = 'certificate_templates_json' LIMIT 1");
+      if (certRow && certRow.setting_value && /CHỨNG NHẬN THAM GIA/i.test(certRow.setting_value)) {
+        const fixedCertJson = certRow.setting_value.replace(/CHỨNG NHẬN THAM GIA/gi, 'GIẤY KHEN KHUYẾN KHÍCH');
+        await db.query("UPDATE site_settings SET setting_value = ? WHERE setting_key = 'certificate_templates_json'", [fixedCertJson]);
+      }
+    } catch (_) {}
 
     // Tự động khởi tạo tài khoản Admin mặc định nếu chưa có tài khoản nào trong bảng teachers
     const [[tcCnt]] = await db.query('SELECT COUNT(*) AS cnt FROM teachers');

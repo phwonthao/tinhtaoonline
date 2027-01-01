@@ -677,10 +677,14 @@
       { tier: 'Giỏi', minPct: 80, icon: '🥇', title: 'CHIẾN BINH CÔNG DÂN SỐ GIỎI', note: 'Nắm vững kỹ năng bảo vệ tài khoản, phòng tránh lừa đảo và ứng xử văn minh!' },
       { tier: 'Khá', minPct: 65, icon: '🥈', title: 'CÔNG DÂN SỐ NĂNG ĐỘNG (KHÁ)', note: 'Nền tảng an toàn số tốt — tiếp tục rèn luyện để đạt mức Giỏi và Xuất sắc!' },
       { tier: 'Trung bình', minPct: 50, icon: '📘', title: 'NGƯỜI KHÁM PHÁ THẾ GIỚI SỐ', note: 'Đã hoàn thành nhiệm vụ — hãy ôn thêm Cẩm nang 62 trang để nâng cao điểm số!' },
-      { tier: 'Kém', minPct: 0, icon: '🌱', title: 'CHỨNG NHẬN THAM GIA', note: 'Cảm ơn em đã thử sức! Hãy xem lại giải thích từng câu và thử lại nhé!' }
+      { tier: 'Kém', minPct: 0, icon: '🌱', title: 'GIẤY KHEN KHUYẾN KHÍCH', note: 'Cảm ơn em đã tham gia rèn luyện! Hãy xem lại giải thích từng câu và thử lại để nâng cao thành tích nhé!' }
     ];
     const parsed = parseJsonSafe(state.settings.certificate_templates_json, fallback);
-    return Array.isArray(parsed) && parsed.length === 5 ? parsed : fallback;
+    if (!Array.isArray(parsed) || parsed.length !== 5) return fallback;
+    return parsed.map(c => ({
+      ...c,
+      title: String(c.title || '').replace(/CHỨNG NHẬN THAM GIA/gi, 'GIẤY KHEN KHUYẾN KHÍCH')
+    }));
   }
 
   function getMediaLibrary() {

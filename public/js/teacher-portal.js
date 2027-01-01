@@ -82,8 +82,7 @@
     try {
       const role = sessionStorage.getItem('dca_active_role');
       const token = sessionStorage.getItem('dca_teacher_token');
-      const demo = sessionStorage.getItem('dca_teacher_demo');
-      return role === 'teacher' && (Boolean(token) || demo === '1');
+      return role === 'teacher' && Boolean(token);
     } catch (_) {
       return false;
     }

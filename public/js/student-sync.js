@@ -53,6 +53,17 @@
         const hotSafe = String(s.site_hotline || 'Tổng đài 111').replace(/</g, '&lt;');
         contactEl.innerHTML = `${orgSafe} · <a href="tel:111" class="text-[#1769E8] hover:underline">${hotSafe}</a>`;
       }
+      if (s.certificate_templates_json) {
+        try {
+          const certs = typeof s.certificate_templates_json === 'string' ? JSON.parse(s.certificate_templates_json) : s.certificate_templates_json;
+          if (Array.isArray(certs) && certs.length) {
+            window.__CERT_TEMPLATES__ = certs.map(c => ({
+              ...c,
+              title: String(c.title || '').replace(/CHỨNG NHẬN THAM GIA/gi, 'GIẤY KHEN KHUYẾN KHÍCH')
+            }));
+          }
+        } catch (_) {}
+      }
       if (s.media_library_json) {
         try {
           const media = typeof s.media_library_json === 'string' ? JSON.parse(s.media_library_json) : s.media_library_json;
@@ -200,29 +211,59 @@
     const studentToken = (() => {
       try { return sessionStorage.getItem('dca_student_token') || localStorage.getItem('dca_student_token') || ''; } catch (_) { return ''; }
     })();
-    if (!studentToken) return;
 
     const score = Math.max(0, Number(data.score || 0));
     const totalQ = Math.max(1, Number(data.totalQuestions || 4));
     const correctCount = Math.min(totalQ, Math.max(0, Number(data.correctCount ?? Math.round((score / 40) * totalQ))));
     try {
-      const resp = await fetch('/api/progress', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${studentToken}`
-        },
-        body: JSON.stringify({
-          topic_slug: topicSlug,
-          score,
-          correct_count: correctCount,
-          total_questions: totalQ,
-          completed: Boolean(data.passed),
-          hints_used: Number(data.hintsUsed || 0),
-          retries: Number(data.retries || 0),
-          play_time: Number(data.playTime || 0)
-        })
-      });
+      let resp = null;
+      if (studentToken) {
+        resp = await fetch('/api/progress', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${studentToken}`
+          },
+          body: JSON.stringify({
+            topic_slug: topicSlug,
+            score,
+            correct_count: correctCount,
+            total_questions: totalQ,
+            completed: Boolean(data.passed),
+            hints_used: Number(data.hintsUsed || 0),
+            retries: Number(data.retries || 0),
+            play_time: Number(data.playTime || 0)
+          })
+        });
+      }
+      // Fallback đồng bộ qua /api/classroom/submit cho học sinh tự do chưa có JWT phiên
+      if (!resp || !resp.ok) {
+        let stu = window.state && window.state.student;
+        if (!stu || !stu.nickname) {
+          try { stu = JSON.parse(localStorage.getItem('dca_student_v1') || 'null'); } catch (_) {}
+        }
+        const nick = String(stu?.nickname || 'CongDanSo').trim();
+        const cls = String(stu?.class_name || 'TUDO').trim().toUpperCase();
+        const lvl = String(stu?.school_level || (window.state && window.state.schoolLevel) || 'thcs');
+        const av = String(stu?.avatar || 'stu-01');
+        resp = await fetch('/api/classroom/submit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            nickname: nick,
+            school_level: lvl,
+            class_name: cls,
+            avatar: av,
+            topics: [{
+              topic_slug: topicSlug,
+              score,
+              correct_count: correctCount,
+              total_questions: totalQ
+            }],
+            play_time: Number(data.playTime || 60)
+          })
+        });
+      }
       if (resp.ok) {
         const res = await resp.json();
         if (window.state && window.state.progressMap) {
