@@ -174,11 +174,12 @@
     return $('#adm-modal-overlay');
   }
 
-  // ---------- DARK MODE ----------
+  // ---------- DARK MODE (Lucian UX/UI #447) ----------
   function applyTheme(dark) {
     document.body.classList.toggle('adm-dark', dark);
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
     const btn = $('#adm-theme-toggle');
-    if (btn) btn.textContent = dark ? '☀️' : '🌙';
+    if (btn) btn.setAttribute('aria-checked', String(!!dark));
     try { localStorage.setItem(THEME_KEY, dark ? '1' : '0'); } catch (_) {}
   }
 

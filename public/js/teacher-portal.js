@@ -892,8 +892,8 @@
   function openClassQrModal(cls) {
     document.getElementById('tp-class-qr-modal')?.remove();
     const origin = (window.location.origin && window.location.origin.startsWith('http')) ? window.location.origin : 'https://tinhtaoonline.onrender.com';
-    const joinUrl = `${origin}/?room=${encodeURIComponent(cls.invite_code)}&lvl=${encodeURIComponent(cls.school_level || 'thcs')}`;
-    const qCount = Array.isArray(cls.custom_questions) && cls.custom_questions.length ? cls.custom_questions.length : 10;
+    const qCount = Array.isArray(cls.custom_questions) && cls.custom_questions.length ? cls.custom_questions.length : (Number(cls.question_count) || 20);
+    const joinUrl = `${origin}/?room=${encodeURIComponent(cls.invite_code)}&lvl=${encodeURIComponent(cls.school_level || 'thcs')}&q=${encodeURIComponent(qCount)}`;
 
     const modal = document.createElement('div');
     modal.id = 'tp-class-qr-modal';
@@ -908,64 +908,38 @@
           <button type="button" id="tp-qr-close" class="rounded-full bg-white/20 hover:bg-white/30 px-2.5 py-1 text-xs font-extrabold">✕</button>
         </div>
         <div class="p-6 space-y-4">
-          <div class="inline-block rounded-2xl border-2 border-indigo-100 bg-white p-3 shadow-sm">
-            <canvas id="tp-qr-canvas" width="240" height="240"></canvas>
-          </div>
           <div class="space-y-1">
             <div class="text-xs font-bold text-slate-500">MÃ VÀO LỚP</div>
             <div class="font-mono text-3xl font-black tracking-widest text-[#123A83]">${esc(cls.invite_code)}</div>
             <div class="text-[11px] font-semibold text-emerald-700">
               ${Array.isArray(cls.custom_questions) && cls.custom_questions.length
                 ? `Học sinh quét QR sẽ trả lời ngay bộ ${qCount} câu hỏi giáo viên đã đẩy lên!`
-                : `Học sinh quét QR sẽ vào làm ${qCount} câu hỏi theo cấp học.`}
+                : `Học sinh quét QR sẽ chọn mã lớp và trả lời đủ ${qCount} câu hỏi (5 chủ đề).`}
             </div>
           </div>
-          <div class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-[11px] font-mono text-slate-600 break-all">${esc(joinUrl)}</div>
+          <!-- Lucian UX/UI #478 Animated QR Card -->
+          <div id="tp-qr-u478-host" class="py-1"></div>
           <div class="flex flex-wrap justify-center gap-2">
-            <button type="button" id="tp-qr-copy" class="rounded-xl bg-[#1769E8] hover:bg-blue-700 px-4 py-2 text-xs font-extrabold text-white">Sao chép link vào lớp</button>
             <button type="button" id="tp-qr-print" class="rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-4 py-2 text-xs font-extrabold text-slate-700">In / Chiếu mã QR</button>
           </div>
         </div>
       </div>`;
     document.body.appendChild(modal);
 
-    const canvas = modal.querySelector('#tp-qr-canvas');
-    if (canvas && typeof window.qrcode === 'function') {
-      try {
-        const ctx = canvas.getContext('2d');
-        const size = canvas.width;
-        ctx.imageSmoothingEnabled = false;
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, size, size);
-        const qr = window.qrcode(0, 'M');
-        qr.addData(joinUrl);
-        qr.make();
-        const count = qr.getModuleCount();
-        const quiet = 4;
-        const cell = Math.max(1, Math.floor(size / (count + quiet * 2)));
-        const offset = Math.floor((size - cell * count) / 2);
-        ctx.fillStyle = '#0f172a';
-        for (let r = 0; r < count; r++) {
-          for (let col = 0; col < count; col++) {
-            if (qr.isDark(r, col)) {
-              ctx.fillRect(offset + col * cell, offset + r * cell, cell, cell);
-            }
-          }
-        }
-      } catch (_) {}
-    }
+    const qrHost = modal.querySelector('#tp-qr-u478-host');
+    const rendered = (qrHost && typeof window.renderLucian478Qr === 'function')
+      ? window.renderLucian478Qr(qrHost, joinUrl, { copyText: 'Sao chép link vào lớp', copiedText: 'Đã sao chép' })
+      : null;
+
     const close = () => modal.remove();
     modal.querySelector('#tp-qr-close')?.addEventListener('click', close);
     modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
-    modal.querySelector('#tp-qr-copy')?.addEventListener('click', () => {
-      if (navigator.clipboard) navigator.clipboard.writeText(joinUrl).catch(() => {});
-      toast(`Đã sao chép đường link vào lớp ${cls.class_name}!`);
-    });
     modal.querySelector('#tp-qr-print')?.addEventListener('click', () => {
-      const dataUrl = canvas ? canvas.toDataURL('image/png') : '';
+      const svgEl = qrHost?.querySelector('.u478-q svg');
+      const svgStr = (rendered && rendered.svgMarkup) || (svgEl ? new XMLSerializer().serializeToString(svgEl) : '');
       const w = window.open('', '_blank', 'width=680,height=740');
       if (!w) return toast('Trình duyệt chặn cửa sổ in.', 'error');
-      w.document.write(`<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>Mã QR Lớp ${esc(cls.class_name)}</title><style>body{font-family:Segoe UI,Arial,sans-serif;text-align:center;padding:36px;color:#0f172a}h1{font-size:28px;margin-bottom:6px}.code{font-family:monospace;font-size:44px;font-weight:900;letter-spacing:6px;color:#1d4ed8;margin:14px 0}img{border:8px solid #e0e7ff;border-radius:20px;margin:12px auto;display:block;width:320px;height:320px}</style></head><body><h1>QUÉT MÃ QR VÀO LỚP ${esc(cls.class_name)}</h1><div>Mã vào phòng:</div><div class="code">${esc(cls.invite_code)}</div><img src="${dataUrl}" /><p style="font-size:14px;color:#475569">${esc(joinUrl)}</p><script>window.onload=()=>window.print()</script></body></html>`);
+      w.document.write(`<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>Mã QR Lớp ${esc(cls.class_name)}</title><style>body{font-family:Segoe UI,Arial,sans-serif;text-align:center;padding:36px;color:#0f172a}h1{font-size:28px;margin-bottom:6px}.code{font-family:monospace;font-size:44px;font-weight:900;letter-spacing:6px;color:#1d4ed8;margin:14px 0}.qrbox{border:8px solid #e0e7ff;border-radius:20px;margin:12px auto;width:320px;height:320px;padding:12px;box-sizing:border-box}.qrbox svg{width:100%;height:100%}.qrbox .m{fill:#16151B}.qrbox .f{fill:none;stroke:#16151B}.qrbox .e{fill:#6A57F2}</style></head><body><h1>QUÉT MÃ QR VÀO LỚP ${esc(cls.class_name)}</h1><div>Mã vào phòng:</div><div class="code">${esc(cls.invite_code)}</div><div class="qrbox">${svgStr}</div><p style="font-size:14px;color:#475569">${esc(joinUrl)}</p><script>window.onload=()=>window.print()</script></body></html>`);
       w.document.close();
     });
   }
@@ -2230,6 +2204,7 @@
         class_name: name.toUpperCase(),
         school_level: lvl,
         student_count: count,
+        question_count: 20,
         invite_code: makeClassInviteCode(name),
         student_codes: codes,
         custom_questions: [],
@@ -2240,7 +2215,7 @@
         try {
           const resp = await apiFetch('/api/classes', {
             method: 'POST',
-            body: JSON.stringify({ class_name: name, school_level: lvl, student_count: count })
+            body: JSON.stringify({ class_name: name, school_level: lvl, student_count: count, question_count: 20 })
           });
           if (resp.ok && resp.data && resp.data.id) {
             newCls.id = resp.data.id;

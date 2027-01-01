@@ -1488,6 +1488,10 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
     }
 
     drawRealQR('room-qr-canvas', joinUrl);
+    const u478Host = document.getElementById('room-qr-u478-host');
+    if (u478Host && typeof window.renderLucian478Qr === 'function') {
+      window.renderLucian478Qr(u478Host, joinUrl, { copyText: 'Sao chép link vào lớp', copiedText: 'Đã sao chép' });
+    }
     const recMsg = document.getElementById('lesson-recorded-msg');
     const step4Btn = document.getElementById('btn-step4-record');
     if (clsObj.recorded_at) {
@@ -1562,6 +1566,101 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
   }
 
   // =========================================================================
+  // LUCIAN UX/UI #478 — ANIMATED QR CARD (ROUNDED PURPLE EYES + SCAN BEAM)
+  // =========================================================================
+  window.renderLucian478Qr = function renderLucian478Qr(containerEl, url, opts) {
+    if (!containerEl) return null;
+    const cleanUrl = String(url || '').trim() || window.location.origin;
+    const copyLabel = (opts && opts.copyText) || 'Sao chép link';
+    const copiedLabel = (opts && opts.copiedText) || 'Đã sao chép';
+
+    containerEl.innerHTML = `
+      <div class="ux u478" data-url="${escH(cleanUrl)}">
+        <section class="u478-c">
+          <div class="u478-q">
+            <span class="u478-br" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <span class="u478-sc" aria-hidden="true"><i></i></span>
+          </div>
+          <p class="u478-u" title="${escH(cleanUrl)}">${escH(cleanUrl.replace(/^https?:\/\//, ''))}</p>
+          <button type="button" class="u478-cp">
+            <span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.2 4.2 0 0 0 6 0l3-3a4.2 4.2 0 0 0-6-6l-1 1"/><path d="M14 10a4.2 4.2 0 0 0-6 0l-3 3a4.2 4.2 0 0 0 6 6l1-1"/></svg>
+              ${escH(copyLabel)}
+            </span>
+            <span aria-hidden="true">
+              <svg class="ck" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+              ${escH(copiedLabel)}
+            </span>
+          </button>
+        </section>
+        <p class="u478-live" role="status"></p>
+      </div>`;
+
+    const root = containerEl.querySelector('.u478');
+    const box = root.querySelector('.u478-q');
+    const cp = root.querySelector('.u478-cp');
+    const live = root.querySelector('.u478-live');
+
+    let svgMarkup = '';
+    if (typeof window.qrcode === 'function') {
+      try {
+        const q = window.qrcode(0, 'M');
+        q.addData(cleanUrl);
+        q.make();
+        const n = q.getModuleCount();
+        const pad = 3;
+        const W = n + pad * 2;
+        const inFinder = (x, y) => (x < 7 && y < 7) || (x >= n - 7 && y < 7) || (x < 7 && y >= n - 7);
+        let d = '';
+        for (let y = 0; y < n; y++) {
+          for (let x = 0; x < n; x++) {
+            if (q.isDark(y, x) && !inFinder(x, y)) {
+              d += `M${(x + pad + 0.06).toFixed(2)} ${(y + pad + 0.06).toFixed(2)}h.88v.88h-.88z`;
+            }
+          }
+        }
+        let eyes = '';
+        [[0, 0], [n - 7, 0], [0, n - 7]].forEach(([cx, cy]) => {
+          const X = cx + pad;
+          const Y = cy + pad;
+          eyes += `<rect class="f" x="${X + 0.5}" y="${Y + 0.5}" width="6" height="6" rx="1.7" stroke-width="1"/>`
+            + `<rect class="e" x="${X + 2}" y="${Y + 2}" width="3" height="3" rx=".9"/>`;
+        });
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('viewBox', `0 0 ${W} ${W}`);
+        svg.setAttribute('role', 'img');
+        svg.setAttribute('aria-label', `Mã QR vào lớp: ${cleanUrl}`);
+        svg.setAttribute('shape-rendering', 'geometricPrecision');
+        svg.innerHTML = `<path class="m" d="${d}"/>${eyes}`;
+        box.insertBefore(svg, box.firstChild);
+        svgMarkup = new XMLSerializer().serializeToString(svg);
+      } catch (_) {}
+    }
+
+    let t1 = 0;
+    cp.addEventListener('click', () => {
+      try {
+        if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(cleanUrl).catch(() => {});
+      } catch (_) {}
+      cp.classList.remove('is-ok');
+      void cp.offsetWidth;
+      cp.classList.add('is-ok');
+      live.textContent = copiedLabel;
+      if (typeof showToast === 'function') showToast('Đã sao chép đường link vào lớp!');
+      clearTimeout(t1);
+      t1 = setTimeout(() => {
+        if (root.isConnected) {
+          cp.classList.remove('is-ok');
+          live.textContent = '';
+        }
+      }, 2200);
+    });
+
+    requestAnimationFrame(() => root.classList.add('is-in'));
+    return { root, svgMarkup, url: cleanUrl };
+  };
+
+  // =========================================================================
   // TRANG TRẢ LỜI CÂU HỎI RIÊNG CHO TỪNG KHỐI LỚP TRONG PHÒNG HỌC
   // =========================================================================
   function buildClassroomQuestions(roomObj) {
@@ -1586,7 +1685,8 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
     const rawLvl = roomObj.school_level || 'thcs';
     const targetLvl = rawLvl === 'sinhvien' ? 'thpt' : rawLvl;
     const tCode = TOPIC_CODE_MAP[roomObj.topic_choice] || 'all';
-    const count = Number(roomObj.question_count) || 10;
+    // Mặc định đủ 20 câu hỏi phủ đều 5 chủ đề (4 câu/chủ đề) khi quét mã QR vào lớp
+    const count = Number(roomObj.question_count) || 20;
 
     const sourceQuestions = (state.questions && state.questions.length)
       ? state.questions
@@ -1594,10 +1694,40 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
     const basePool = sourceQuestions.filter(q => q.school_level === targetLvl);
     const mapPool = (typeof MAP_UNIQUE_QUESTIONS !== 'undefined' ? MAP_UNIQUE_QUESTIONS : []).map(q => ({ ...q, school_level: targetLvl }));
 
-    let pool = [];
+    const FIVE_TOPICS = ['password', 'scam', 'privacy', 'netiquette', 'copyright'];
+    const seen = new Set();
+    const unique = [];
+
     if (tCode === 'all') {
-      pool = [...basePool, ...mapPool];
-    } else if (tCode === 'pl5') {
+      // Lấy cân bằng đủ cả 5 chủ đề (mỗi chủ đề 4 câu khi tổng 20 câu)
+      const perTopic = Math.max(1, Math.ceil(count / FIVE_TOPICS.length));
+      const combinedAll = [...basePool, ...mapPool, ...sourceQuestions];
+      FIVE_TOPICS.forEach(slug => {
+        let taken = 0;
+        for (const q of combinedAll) {
+          if (q.topic_slug !== slug) continue;
+          const k = q.id || q.question_text;
+          if (seen.has(k)) continue;
+          seen.add(k);
+          unique.push(q);
+          taken++;
+          if (taken >= perTopic || unique.length >= count) break;
+        }
+      });
+      // Bù thêm nếu chưa đủ count
+      for (const q of combinedAll) {
+        if (unique.length >= count) break;
+        const k = q.id || q.question_text;
+        if (!seen.has(k)) {
+          seen.add(k);
+          unique.push(q);
+        }
+      }
+      return unique.slice(0, count);
+    }
+
+    let pool = [];
+    if (tCode === 'pl5') {
       pool = [
         ...basePool.filter(q => q.topic_slug === 'netiquette' || q.topic_slug === 'scam'),
         ...mapPool.filter(q => q.topic_slug === 'netiquette' || q.topic_slug === 'scam'),
@@ -1611,9 +1741,6 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
       ];
     }
 
-    // Loại bỏ trùng lặp id nếu có và cắt đúng số câu giáo viên chọn
-    const seen = new Set();
-    const unique = [];
     for (const q of pool) {
       const k = q.id || q.question_text;
       if (!seen.has(k)) {
@@ -1641,14 +1768,21 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
 
     const lvlLabel = EXTRA_LEVELS[roomObj.school_level] || roomObj.school_level;
     const allQs = buildClassroomQuestions(roomObj);
-    let baseNick = (state.student?.nickname && state.student.nickname !== 'AnhHungSo')
-      ? state.student.nickname
-      : `HocSinh_${Math.floor(10 + Math.random() * 89)}`;
-    const stuAnonCode = String(state.student?.student_code || '').trim().toUpperCase();
-    let studentNick = (stuAnonCode && !baseNick.toUpperCase().includes(stuAnonCode))
-      ? `${baseNick} (${stuAnonCode})`
-      : baseNick;
-    const studentAvatar = state.student?.avatar || '🦊';
+    const officialCodes = Array.isArray(roomObj.student_codes)
+      ? roomObj.student_codes.map(c => String(c || '').trim().toUpperCase()).filter(Boolean)
+      : [];
+    const existingRoomEntries = getRoomResultsMap()[roomObj.invite_code] || [];
+    const submittedCodeSet = new Set(existingRoomEntries.map(r => String(r.student_code || '').toUpperCase()).filter(Boolean));
+
+    const loggedNick = (state.student?.nickname && state.student.nickname !== 'AnhHungSo') ? state.student.nickname : '';
+    const loggedCode = String(state.student?.student_code || '').trim().toUpperCase();
+    let selectedOfficialCode = officialCodes.includes(loggedCode)
+      ? loggedCode
+      : (officialCodes.find(c => !submittedCodeSet.has(c)) || officialCodes[0] || '');
+    let studentNick = selectedOfficialCode
+      ? (loggedNick && !loggedNick.toUpperCase().includes(selectedOfficialCode) ? `${selectedOfficialCode} · ${loggedNick}` : selectedOfficialCode)
+      : (loggedNick || 'HS-01');
+    const studentAvatar = state.student?.avatar || 'stu-01';
 
     let idx = 0;
     let correctCount = 0;
@@ -1664,25 +1798,44 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
     }
 
     function renderLobbyGate() {
+      const hasOfficialCodes = officialCodes.length > 0;
       quizEl.innerHTML = `
         <div class="glass-card mx-auto max-w-2xl rounded-3xl p-6 sm:p-8 space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-pink-100 pb-3">
             <button type="button" id="clq-exit-lobby" class="rounded-xl bg-pink-50 px-3 py-1.5 text-xs font-extrabold text-pink-700 hover:bg-pink-100">← Quay lại</button>
-            <span class="rounded-full bg-indigo-100 px-3 py-1 text-xs font-extrabold text-indigo-800">Mã phòng: ${roomObj.invite_code}</span>
+            <span class="rounded-full bg-indigo-100 px-3 py-1 text-xs font-extrabold text-indigo-800">Mã phòng: ${escH(roomObj.invite_code)}</span>
           </div>
 
           <div class="text-center space-y-2">
-            <div class="inline-flex h-14 w-14 items-center justify-center rounded-2xl brand-gradient text-3xl text-white shadow">🎓</div>
-            <h2 class="text-2xl font-extrabold text-slate-900">Phòng Thi Lớp ${escH(roomObj.class_name)} (${lvlLabel})</h2>
-            <p class="text-xs text-slate-600">${escH(roomObj.school_name || 'Trường học')} • GV: <strong>${escH(roomObj.teacher_alias || 'Giáo viên')}</strong> • <strong>${allQs.length} câu hỏi</strong> riêng cho khối <strong>${lvlLabel}</strong></p>
-            <div class="inline-block rounded-full bg-purple-100 px-3.5 py-1 text-xs font-bold text-purple-800">${roomObj.topic_choice || 'Tổng hợp – tất cả chủ đề'}</div>
+            <div class="inline-flex h-14 w-14 items-center justify-center rounded-2xl brand-gradient text-white shadow">
+              <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg>
+            </div>
+            <h2 class="text-2xl font-extrabold text-slate-900">Phòng Học Lớp ${escH(roomObj.class_name)} (${escH(lvlLabel)})</h2>
+            <p class="text-xs text-slate-600">${escH(roomObj.school_name || 'Trường học')} • GV: <strong>${escH(roomObj.teacher_alias || 'Giáo viên')}</strong> • <strong>${allQs.length} câu hỏi</strong> (5 chủ đề Công dân số)</p>
+            <div class="inline-block rounded-full bg-purple-100 px-3.5 py-1 text-xs font-bold text-purple-800">${escH(roomObj.topic_choice || 'Tổng hợp – đủ 5 chủ đề')}</div>
           </div>
 
-          <form id="clq-start-form" class="mx-auto max-w-md space-y-3 rounded-2xl border border-pink-100 bg-pink-50/40 p-4">
-            <label class="block text-xs font-extrabold text-slate-800">Nhập biệt danh ẩn danh của em để vào làm bài:</label>
-            <input id="clq-nick-input" type="text" maxlength="25" value="${studentNick}" placeholder="VD: MeoCon5F, RongXanh07..." class="w-full rounded-xl border border-pink-200 bg-white px-3.5 py-2.5 text-sm font-bold outline-none focus:border-pink-500" required />
-            <p class="text-[11px] text-slate-500">🔒 Không nhập SĐT, CCCD hay thông tin nhạy cảm cá nhân.</p>
-            <button type="submit" class="w-full rounded-2xl bg-rose-600 py-3 text-sm font-extrabold text-white shadow-lg hover:bg-rose-700">▶ Bắt đầu trả lời ${allQs.length} câu hỏi</button>
+          <form id="clq-start-form" class="mx-auto max-w-md space-y-3.5 rounded-2xl border border-indigo-100 bg-indigo-50/40 p-4">
+            ${hasOfficialCodes ? `
+              <div>
+                <label for="clq-code-select" class="block text-xs font-extrabold text-slate-800 mb-1">Chọn đúng Mã học sinh thầy/cô đã phát (${officialCodes.length} mã của lớp):</label>
+                <select id="clq-code-select" class="w-full rounded-xl border border-indigo-200 bg-white px-3.5 py-2.5 text-sm font-extrabold text-indigo-950 outline-none focus:border-indigo-500" required>
+                  ${officialCodes.map(c => `<option value="${escH(c)}" ${c === selectedOfficialCode ? 'selected' : ''}>${escH(c)}${submittedCodeSet.has(c) ? ' (Đã có lượt nộp)' : ''}</option>`).join('')}
+                </select>
+                <p class="mt-1 text-[11px] text-slate-500">Chỉ các mã hợp lệ từ danh sách lớp (${escH(officialCodes[0])} → ${escH(officialCodes[officialCodes.length - 1])}) mới được tham gia phòng này.</p>
+              </div>
+              <div>
+                <label for="clq-nick-input" class="block text-xs font-extrabold text-slate-700 mb-1">Biệt danh hiển thị thêm (tùy chọn):</label>
+                <input id="clq-nick-input" type="text" maxlength="20" value="${escH(loggedNick)}" placeholder="VD: MeoCon, RongXanh (có thể để trống)" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold outline-none focus:border-indigo-500" />
+              </div>
+            ` : `
+              <div>
+                <label for="clq-nick-input" class="block text-xs font-extrabold text-slate-800 mb-1">Nhập mã học sinh hoặc biệt danh ẩn danh của em:</label>
+                <input id="clq-nick-input" type="text" maxlength="25" value="${escH(studentNick)}" placeholder="VD: HS-01, MeoCon5A..." class="w-full rounded-xl border border-indigo-200 bg-white px-3.5 py-2.5 text-sm font-bold outline-none focus:border-indigo-500" required />
+              </div>
+            `}
+            <p class="text-[11px] text-slate-500">Hệ thống bảo mật ẩn danh — không nhập họ tên thật, SĐT hay địa chỉ cá nhân.</p>
+            <button type="submit" class="w-full rounded-2xl bg-[#1e3a8a] hover:bg-blue-800 py-3 text-sm font-extrabold text-white shadow-lg transition">Bắt đầu trả lời ${allQs.length} câu hỏi</button>
           </form>
         </div>
       `;
@@ -1694,8 +1847,18 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
 
       document.getElementById('clq-start-form').addEventListener('submit', e => {
         e.preventDefault();
-        const val = document.getElementById('clq-nick-input').value.trim();
-        if (val) studentNick = val;
+        const codeSel = document.getElementById('clq-code-select');
+        const nickVal = (document.getElementById('clq-nick-input')?.value || '').trim();
+        if (hasOfficialCodes && codeSel) {
+          selectedOfficialCode = String(codeSel.value || '').trim().toUpperCase();
+          if (!officialCodes.includes(selectedOfficialCode)) {
+            showToast('Mã học sinh không thuộc danh sách lớp này!', true);
+            return;
+          }
+          studentNick = nickVal ? `${selectedOfficialCode} · ${nickVal}` : selectedOfficialCode;
+        } else {
+          studentNick = nickVal || 'HS-01';
+        }
         startTimer();
         renderQuestion();
       });
@@ -1835,51 +1998,178 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
       if (typeof confetti === 'function') confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
       const pct = allQs.length ? Math.round((correctCount / allQs.length) * 100) : 0;
 
+      const rankInfo = pct >= 90
+        ? { tier: 'Xuất sắc', title: 'Đại sứ Công dân số Xuất sắc', passed: true, docTitle: 'GIẤY CHỨNG NHẬN HOÀN THÀNH NHIỆM VỤ', accent: '#1e3a8a', badgeBg: '#fef3c7', badgeText: '#92400e' }
+        : pct >= 80
+          ? { tier: 'Giỏi', title: 'Chiến binh An toàn số Tiêu biểu', passed: true, docTitle: 'GIẤY CHỨNG NHẬN HOÀN THÀNH NHIỆM VỤ', accent: '#1d4ed8', badgeBg: '#e0e7ff', badgeText: '#312e81' }
+          : pct >= 65
+            ? { tier: 'Khá', title: 'Công dân số Tích cực', passed: true, docTitle: 'GIẤY CHỨNG NHẬN HOÀN THÀNH NHIỆM VỤ', accent: '#0f766e', badgeBg: '#d1fae5', badgeText: '#065f46' }
+            : pct >= 50
+              ? { tier: 'Trung bình', title: 'Hoàn thành Nhiệm vụ Công dân số', passed: true, docTitle: 'GIẤY XÁC NHẬN HOÀN THÀNH NHIỆM VỤ', accent: '#4f46e5', badgeBg: '#f1f5f9', badgeText: '#334155' }
+              : { tier: 'Cần cố gắng', title: 'Phiếu Xác nhận Lượt luyện tập (Đạt ≥ 50% để mở Giấy chứng nhận)', passed: false, docTitle: 'PHIẾU XÁC NHẬN HOÀN THÀNH LUYỆN TẬP', accent: '#64748b', badgeBg: '#fff1f2', badgeText: '#9f1239' };
+
+      const certCode = `TT-${new Date().getFullYear()}-${String(Math.abs(`${studentNick}${roomObj.invite_code}`.split('').reduce((a, c) => a + c.charCodeAt(0), 0)) % 9000 + 1000)}`;
+      const now = new Date();
+      const dateStr = `Ngày ${now.getDate()} tháng ${now.getMonth() + 1} năm ${now.getFullYear()}`;
+
       saveRoomResult(roomObj.invite_code, {
         nickname: studentNick,
+        student_code: selectedOfficialCode || '',
         avatar: studentAvatar,
         xp: totalXp,
         correct: correctCount,
         total: allQs.length,
         pct,
+        rank: rankInfo.tier,
+        certCode,
         topicStats,
-        finishedAt: new Date().toISOString()
+        finishedAt: now.toISOString()
       }, roomObj);
 
       quizEl.innerHTML = `
-        <div class="glass-card mx-auto max-w-2xl rounded-3xl p-6 sm:p-8 text-center space-y-4">
-          <div class="text-5xl">🏆</div>
-          <h2 class="text-2xl font-extrabold text-pink-900">Hoàn Thành Bài Thi Lớp ${escH(roomObj.class_name)} (${lvlLabel})!</h2>
-          <p class="text-sm text-slate-600">Chúc mừng <strong>${studentAvatar} ${studentNick}</strong> đã nộp bài vào phòng <strong>${roomObj.invite_code}</strong>.</p>
-          <div class="grid grid-cols-3 gap-3 max-w-md mx-auto">
-            <div class="rounded-2xl bg-pink-50 border border-pink-100 p-3">
-              <div class="text-[11px] font-bold text-pink-700">Điểm XP</div>
-              <div class="text-xl font-extrabold text-pink-600">${totalXp} XP</div>
+        <div class="glass-card mx-auto max-w-3xl rounded-3xl p-6 sm:p-8 text-center space-y-5">
+          <div class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-extrabold ${rankInfo.passed ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}">
+            <span>${rankInfo.passed ? 'Đạt chuẩn nhận Giấy chứng nhận' : 'Hoàn thành lượt luyện tập'}</span>
+            <span>· Xếp loại: ${escH(rankInfo.tier)}</span>
+          </div>
+          <h2 class="text-2xl font-extrabold text-slate-900">Hoàn Thành Nhiệm Vụ Lớp ${escH(roomObj.class_name)} (${escH(lvlLabel)})</h2>
+          <p class="text-sm text-slate-600">Chúc mừng <strong>${escH(studentNick)}</strong> đã hoàn thành ${allQs.length} câu hỏi trong phòng <strong>${escH(roomObj.invite_code)}</strong>.</p>
+
+          <div class="grid grid-cols-3 gap-3 max-w-lg mx-auto">
+            <div class="rounded-2xl bg-blue-50 border border-blue-100 p-3">
+              <div class="text-[11px] font-bold text-blue-700">Điểm XP</div>
+              <div class="text-xl font-extrabold text-blue-900">${totalXp} XP</div>
             </div>
             <div class="rounded-2xl bg-emerald-50 border border-emerald-100 p-3">
               <div class="text-[11px] font-bold text-emerald-700">Số câu đúng</div>
-              <div class="text-xl font-extrabold text-emerald-600">${correctCount}/${allQs.length}</div>
+              <div class="text-xl font-extrabold text-emerald-700">${correctCount}/${allQs.length}</div>
             </div>
-            <div class="rounded-2xl bg-purple-50 border border-purple-100 p-3">
-              <div class="text-[11px] font-bold text-purple-700">Tỉ lệ đúng</div>
-              <div class="text-xl font-extrabold text-purple-700">${pct}%</div>
+            <div class="rounded-2xl bg-indigo-50 border border-indigo-100 p-3">
+              <div class="text-[11px] font-bold text-indigo-700">Tỉ lệ đúng</div>
+              <div class="text-xl font-extrabold text-indigo-800">${pct}%</div>
             </div>
           </div>
-          <div class="rounded-2xl border border-pink-100 bg-white p-4 text-left space-y-1.5">
-            <div class="text-xs font-extrabold text-slate-900">🏆 Xếp hạng hiện tại của Lớp ${escH(roomObj.class_name)}</div>
-            ${(getRoomResultsMap()[roomObj.invite_code] || []).slice().sort((a, b) => (b.xp || 0) - (a.xp || 0)).slice(0, 5).map((r, i) => `
-              <div class="flex justify-between rounded-xl px-3 py-1.5 text-xs font-bold ${r.nickname === studentNick ? 'bg-pink-100 text-pink-900' : 'bg-slate-50 text-slate-700'}">
-                <span>#${i + 1} ${escH(r.avatar || '🦊')} ${escH(r.nickname)}</span>
-                <span>${r.correct}/${r.total} câu (${r.xp || 0} XP)</span>
+
+          <!-- Giấy chứng nhận / Phiếu hoàn thành nhiệm vụ trực tiếp -->
+          <div class="hq-cert-frame text-left">
+            <canvas id="clq-student-cert-canvas" width="1200" height="820" class="w-full rounded-xl"></canvas>
+          </div>
+
+          <div class="flex flex-wrap justify-center gap-2.5">
+            <button type="button" id="clq-dl-cert" class="inline-flex items-center gap-1.5 rounded-xl bg-[#1e3a8a] hover:bg-blue-800 px-5 py-2.5 text-xs font-extrabold text-white shadow transition">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+              <span>${rankInfo.passed ? 'Tải Giấy Chứng Nhận (PNG)' : 'Tải Phiếu Hoàn Thành (PNG)'}</span>
+            </button>
+            <button type="button" id="clq-print-cert" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 px-4 py-2.5 text-xs font-extrabold text-slate-800 transition">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+              <span>In Giấy Chứng Nhận</span>
+            </button>
+            <button type="button" id="clq-retry" class="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-xs font-extrabold text-indigo-800 hover:bg-indigo-100">Làm lại bài</button>
+            <button type="button" id="clq-done-back" class="rounded-xl border border-slate-200 bg-slate-100 px-4 py-2.5 text-xs font-extrabold text-slate-700 hover:bg-slate-200">← Quay lại trang Lớp học</button>
+          </div>
+
+          <div class="rounded-2xl border border-slate-200 bg-white p-4 text-left space-y-1.5">
+            <div class="text-xs font-extrabold text-slate-900">Bảng xếp hạng hiện tại của Lớp ${escH(roomObj.class_name)}</div>
+            ${(getRoomResultsMap()[roomObj.invite_code] || []).slice().sort((a, b) => (b.xp || 0) - (a.xp || 0)).slice(0, 8).map((r, i) => `
+              <div class="flex justify-between rounded-xl px-3 py-1.5 text-xs font-bold ${r.nickname === studentNick ? 'bg-blue-50 text-blue-900 border border-blue-200' : 'bg-slate-50 text-slate-700'}">
+                <span>#${i + 1} ${escH(r.nickname)}</span>
+                <span>${r.correct}/${r.total} câu · ${r.pct ?? 0}% (${r.xp || 0} XP)</span>
               </div>
             `).join('')}
           </div>
-          <div class="flex flex-wrap justify-center gap-2.5 pt-2">
-            <button type="button" id="clq-retry" class="rounded-xl border border-pink-200 bg-pink-50 px-4 py-2.5 text-xs font-extrabold text-pink-700 hover:bg-pink-100">🔄 Làm lại bài</button>
-            <button type="button" id="clq-done-back" class="brand-gradient rounded-xl px-5 py-2.5 text-xs font-extrabold text-white shadow">← Quay lại trang Lớp học</button>
-          </div>
         </div>
       `;
+
+      // Vẽ Giấy chứng nhận / Phiếu hoàn thành nhiệm vụ lên Canvas sắc nét
+      const certCanvas = document.getElementById('clq-student-cert-canvas');
+      if (certCanvas) {
+        const ctx = certCanvas.getContext('2d');
+        const bg = ctx.createLinearGradient(0, 0, 1200, 820);
+        bg.addColorStop(0, '#ffffff');
+        bg.addColorStop(0.55, '#f8faff');
+        bg.addColorStop(1, '#eef2ff');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, 1200, 820);
+
+        ctx.strokeStyle = rankInfo.accent;
+        ctx.lineWidth = 14;
+        ctx.strokeRect(26, 26, 1148, 768);
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(46, 46, 1108, 728);
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#475569';
+        ctx.font = 'bold 21px "Be Vietnam Pro", "Segoe UI", sans-serif';
+        ctx.fillText('NỀN TẢNG GIÁO DỤC CÔNG DÂN SỐ • TỈNH TÁO ONLINE', 600, 118);
+
+        ctx.fillStyle = rankInfo.accent;
+        ctx.font = '800 44px "Be Vietnam Pro", "Segoe UI", sans-serif';
+        ctx.fillText(rankInfo.docTitle, 600, 188);
+
+        ctx.fillStyle = '#64748b';
+        ctx.font = '22px "Be Vietnam Pro", "Segoe UI", sans-serif';
+        ctx.fillText('Chứng nhận học sinh đã hoàn thành nhiệm vụ phòng học tương tác', 600, 242);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '800 50px "Be Vietnam Pro", "Segoe UI", sans-serif';
+        ctx.fillText(studentNick, 600, 322);
+
+        ctx.fillStyle = '#334155';
+        ctx.font = 'bold 24px "Be Vietnam Pro", "Segoe UI", sans-serif';
+        ctx.fillText(`Lớp ${roomObj.class_name} (${lvlLabel})  •  Mã phòng: ${roomObj.invite_code}`, 600, 374);
+
+        ctx.fillStyle = rankInfo.badgeBg;
+        ctx.fillRect(210, 412, 780, 108);
+        ctx.strokeStyle = rankInfo.accent;
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(210, 412, 780, 108);
+
+        ctx.fillStyle = rankInfo.badgeText;
+        ctx.font = 'bold 19px "Be Vietnam Pro", "Segoe UI", sans-serif';
+        ctx.fillText(`XẾP LOẠI: ${rankInfo.tier.toUpperCase()}  •  ${correctCount}/${allQs.length} CÂU ĐÚNG (${pct}%)  •  ${totalXp} XP`, 600, 452);
+        ctx.font = '800 28px "Be Vietnam Pro", "Segoe UI", sans-serif';
+        ctx.fillText(rankInfo.title, 600, 496);
+
+        ctx.fillStyle = '#475569';
+        ctx.font = '19px "Be Vietnam Pro", "Segoe UI", sans-serif';
+        ctx.fillText('Nội dung hoàn thành: 5 chủ đề Công dân số & An toàn trên không gian mạng', 600, 578);
+        ctx.fillText('(Mật khẩu · Chống lừa đảo · Quyền riêng tư · Ứng xử văn minh · Bản quyền số)', 600, 610);
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = rankInfo.accent;
+        ctx.font = 'bold 18px "Be Vietnam Pro", "Segoe UI", sans-serif';
+        ctx.fillText('MÃ XÁC THỰC CHỨNG NHẬN', 96, 696);
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 22px monospace';
+        ctx.fillText(certCode, 96, 728);
+
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#475569';
+        ctx.font = 'italic 19px "Be Vietnam Pro", "Segoe UI", sans-serif';
+        ctx.fillText(dateStr, 1104, 692);
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 22px "Be Vietnam Pro", "Segoe UI", sans-serif';
+        ctx.fillText(`Giáo viên phụ trách: ${roomObj.teacher_alias || 'Tỉnh Táo Online'}`, 1104, 728);
+      }
+
+      document.getElementById('clq-dl-cert')?.addEventListener('click', () => {
+        if (!certCanvas) return;
+        const a = document.createElement('a');
+        a.href = certCanvas.toDataURL('image/png');
+        a.download = `giay-chung-nhan-${String(selectedOfficialCode || studentNick).replace(/[^A-Za-z0-9_-]/g, '_')}.png`;
+        a.click();
+        showToast('Đã tải Giấy chứng nhận (PNG) về máy!');
+      });
+
+      document.getElementById('clq-print-cert')?.addEventListener('click', () => {
+        if (!certCanvas) return;
+        const imgUrl = certCanvas.toDataURL('image/png');
+        const w = window.open('', '_blank', 'width=960,height=700');
+        if (!w) return showToast('Trình duyệt chặn cửa sổ in.', true);
+        w.document.write(`<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>Giấy chứng nhận - ${escH(studentNick)}</title><style>body{margin:0;display:flex;align-items:center;justify-content:center;min-height:100vh;background:#fff}img{max-width:100%;height:auto}</style></head><body><img src="${imgUrl}" /><script>window.onload=()=>window.print()</script></body></html>`);
+        w.document.close();
+      });
 
       document.getElementById('clq-retry').addEventListener('click', () => startClassroomLiveQuiz(roomObj, isStudentMode));
       document.getElementById('clq-done-back').addEventListener('click', () => {
@@ -1903,7 +2193,15 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
         const srv = await apiFetch('/api/classes');
         classesList = srv.map(c => {
           const local = saved.find(s => (s.invite_code || '').toUpperCase() === (c.invite_code || '').toUpperCase());
-          return local ? { ...c, is_open: local.is_open, is_started: local.is_started, recorded_at: local.recorded_at } : c;
+          const codes = (Array.isArray(c.student_codes) && c.student_codes.length)
+            ? c.student_codes
+            : (local && Array.isArray(local.student_codes) ? local.student_codes : []);
+          const customQs = (Array.isArray(c.custom_questions) && c.custom_questions.length)
+            ? c.custom_questions
+            : (local && Array.isArray(local.custom_questions) ? local.custom_questions : []);
+          return local
+            ? { ...c, is_open: local.is_open !== false, is_started: local.is_started, recorded_at: local.recorded_at, student_codes: codes, custom_questions: customQs }
+            : { ...c, student_codes: codes, custom_questions: customQs };
         });
         return;
       } catch (e) {}
@@ -2542,6 +2840,21 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
     const btnDl = document.getElementById('btn-download-cert');
     if (btnDl) btnDl.addEventListener('click', downloadCertificatePng);
 
+    // Nút chuyển chế độ Sáng / Tối (Lucian UX/UI #447) trên thanh trên
+    const appThemeBtn = document.getElementById('app-theme-toggle');
+    if (appThemeBtn) {
+      const applyAppDark = (dark) => {
+        document.body.classList.toggle('app-dark', dark);
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+        appThemeBtn.setAttribute('aria-checked', String(!!dark));
+        try { localStorage.setItem('dca_site_theme_dark', dark ? '1' : '0'); } catch (_) {}
+      };
+      try { applyAppDark(localStorage.getItem('dca_site_theme_dark') === '1'); } catch (_) {}
+      appThemeBtn.addEventListener('click', () => {
+        applyAppDark(!document.body.classList.contains('app-dark'));
+      });
+    }
+
     // Tự động vào phòng thi nếu học sinh quét mã QR hoặc mở link ?room=...
     const params = new URLSearchParams(window.location.search);
     const roomParam = params.get('room');
@@ -2562,7 +2875,7 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
           student_count: 40,
           teacher_alias: 'Giáo viên',
           topic_choice: CODE_TO_TOPIC_LABEL[tCode] || 'Tổng hợp – tất cả chủ đề',
-          question_count: Number(params.get('q')) || 10,
+          question_count: Number(params.get('q')) || 20,
           duration_mins: 35,
           invite_code: codeUpper,
           is_open: true
