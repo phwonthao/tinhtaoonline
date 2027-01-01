@@ -201,8 +201,45 @@
   function getRealResults() {
     const srv = Array.isArray(window.state?.teacherResults) ? window.state.teacherResults : [];
     const off = readJson('dca_offline_results_v1', []);
+    // Hợp nhất thêm kết quả từ các phòng QR (dca_room_results_v1) để không bao giờ bị trống
+    const roomRows = [];
+    try {
+      const roomMap = readJson('dca_room_results_v1', {});
+      const clsList = getClasses();
+      if (roomMap && typeof roomMap === 'object') {
+        Object.entries(roomMap).forEach(([inviteCode, entries]) => {
+          if (!Array.isArray(entries)) return;
+          const cls = clsList.find(c => String(c.invite_code || '').toUpperCase() === String(inviteCode).toUpperCase());
+          const clsName = cls ? cls.class_name : inviteCode;
+          const lvl = cls ? (cls.school_level || 'thcs') : 'thcs';
+          entries.forEach(e => {
+            if (!e || !e.nickname) return;
+            const scores = {};
+            const arcadeDetails = {};
+            Object.entries(e.topicStats || {}).forEach(([slug, st]) => {
+              const totalQ = Math.max(1, Number(st?.t) || 1);
+              const correctQ = Math.min(totalQ, Math.max(0, Number(st?.c) || 0));
+              const sc = Math.round((correctQ / totalQ) * 65);
+              scores[slug] = sc;
+              arcadeDetails[slug] = { bestScore: sc, correct: correctQ, total: totalQ, completed: true, updatedAt: e.finishedAt || '' };
+            });
+            roomRows.push({
+              nickname: e.nickname,
+              school_level: lvl,
+              class_name: clsName,
+              avatar: e.avatar || 'stu-01',
+              xp: e.xp || 0,
+              scores,
+              arcade_details: arcadeDetails,
+              updated_at: e.finishedAt || ''
+            });
+          });
+        });
+      }
+    } catch (_) {}
+
     const map = new Map();
-    [...srv, ...off].forEach(r => {
+    [...srv, ...off, ...roomRows].forEach(r => {
       if (!r || !r.nickname) return;
       const key = `${normSlug(r.class_name || 'noclass')}__${normSlug(r.nickname)}`;
       if (!map.has(key)) map.set(key, r);
@@ -2182,7 +2219,14 @@
 
   function bindEvents(shell, data) {
     shell.querySelectorAll('[data-tp-sec]').forEach(btn => {
-      btn.addEventListener('click', () => { activeSection = btn.dataset.tpSec; renderPortal(); scrollPortalTop(); });
+      btn.addEventListener('click', () => {
+        activeSection = btn.dataset.tpSec;
+        renderPortal();
+        scrollPortalTop();
+        if ((activeSection === 'results' || activeSection === 'overview' || activeSection === 'classes') && hasLiveToken()) {
+          syncFromBackend(true);
+        }
+      });
     });
     shell.querySelector('#tp-sync-now-btn')?.addEventListener('click', () => syncFromBackend(true));
     shell.querySelector('#tp-export-csv-top')?.addEventListener('click', () => exportResultsCsv(filterRowsByClass(data.rows, selectedClassFilter), selectedClassFilter));

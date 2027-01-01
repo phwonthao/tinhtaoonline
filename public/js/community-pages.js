@@ -1390,36 +1390,134 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
     try { localStorage.setItem('dca_classes_v1', JSON.stringify(classesList)); } catch (e) {}
   }
 
+  function sanitizeRoomNickForServer(rawNick, officialCode) {
+    const clean = String(rawNick || officialCode || 'HS-01')
+      .replace(/[·•()]/g, ' ')
+      .replace(/[^\p{L}\p{N} _-]/gu, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 20)
+      .trim();
+    if (clean.length >= 2) return clean;
+    const fallback = String(officialCode || 'HS-01').replace(/[^\p{L}\p{N} _-]/gu, '').slice(0, 20);
+    return fallback.length >= 2 ? fallback : 'HS-01';
+  }
+
+  async function syncRoomResultToServer(tRow, entry) {
+    try {
+      const loginResp = await fetch('/api/students/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          nickname: tRow.nickname,
+          school_level: tRow.school_level,
+          class_name: tRow.class_name,
+          avatar: tRow.avatar || 'stu-01'
+        })
+      });
+      if (!loginResp.ok) return false;
+      const loginData = await loginResp.json().catch(() => null);
+      const token = loginData && loginData.token;
+      if (!token) return false;
+
+      const validTopics = ['password', 'scam', 'privacy', 'netiquette', 'copyright'];
+      const entries = Object.entries(entry.topicStats || {}).filter(([slug, st]) => validTopics.includes(slug) && (st?.t || 0) > 0);
+      for (const [slug, st] of entries) {
+        const totalQ = Math.max(1, Number(st.t) || 1);
+        const correctQ = Math.min(totalQ, Math.max(0, Number(st.c) || 0));
+        const topicScore = Math.round((correctQ / totalQ) * 65);
+        await fetch('/api/progress', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            topic_slug: slug,
+            score: topicScore,
+            correct_count: correctQ,
+            total_questions: totalQ,
+            completed: 1,
+            play_time: Math.max(1, Number(entry.playTimeSec) || 60)
+          })
+        }).catch(() => {});
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   function saveRoomResult(inviteCode, entry, roomObj) {
     const map = getRoomResultsMap();
     if (!Array.isArray(map[inviteCode])) map[inviteCode] = [];
-    const idx = map[inviteCode].findIndex(x => x.nickname.toLowerCase() === entry.nickname.toLowerCase());
+    const idx = map[inviteCode].findIndex(x => String(x.nickname || '').toLowerCase() === String(entry.nickname || '').toLowerCase());
     if (idx >= 0) map[inviteCode][idx] = entry;
     else map[inviteCode].push(entry);
     try { localStorage.setItem('dca_room_results_v1', JSON.stringify(map)); } catch (e) {}
 
-    // Đồng bộ dữ liệu thật sang Bảng điểm & Trang Giáo viên
-    if (typeof state !== 'undefined' && Array.isArray(state.teacherResults)) {
-      const scores = {};
-      Object.entries(entry.topicStats || {}).forEach(([slug, st]) => {
-        scores[slug] = (st.c || 0) * 10;
-      });
-      const clsName = (roomObj?.class_name || inviteCode).toUpperCase();
-      const lvl = roomObj?.school_level === 'sinhvien' ? 'thpt' : (roomObj?.school_level || 'thcs');
-      const tIdx = state.teacherResults.findIndex(r => r.nickname.toLowerCase() === entry.nickname.toLowerCase() && (r.class_name || '').toUpperCase() === clsName);
-      const tRow = {
-        nickname: entry.nickname,
-        school_level: lvl,
-        class_name: clsName,
-        avatar: entry.avatar || '🦊',
-        xp: entry.xp || 0,
-        coins: Math.round((entry.xp || 0) / 2),
-        badges: ['Công dân số'],
-        scores
+    // Chuẩn hóa bản ghi kết quả theo thang 65 điểm/chủ đề (325 điểm/5 chủ đề) của Cổng Giáo viên
+    const scores = {};
+    const arcadeDetails = {};
+    const nowIso = entry.finishedAt || new Date().toISOString();
+    Object.entries(entry.topicStats || {}).forEach(([slug, st]) => {
+      const totalQ = Math.max(1, Number(st?.t) || 1);
+      const correctQ = Math.min(totalQ, Math.max(0, Number(st?.c) || 0));
+      const sc = Math.round((correctQ / totalQ) * 65);
+      scores[slug] = sc;
+      arcadeDetails[slug] = {
+        bestScore: sc,
+        correct: correctQ,
+        total: totalQ,
+        completed: true,
+        updatedAt: nowIso
       };
+    });
+
+    const clsName = String(roomObj?.class_name || inviteCode).trim().toUpperCase();
+    const lvl = roomObj?.school_level === 'sinhvien' ? 'thpt' : (['tieuhoc', 'thcs', 'thpt'].includes(roomObj?.school_level) ? roomObj.school_level : 'thcs');
+    const safeNick = sanitizeRoomNickForServer(entry.nickname, entry.student_code);
+    const totalArcade = Object.values(scores).reduce((s, v) => s + Number(v || 0), 0);
+
+    const tRow = {
+      nickname: safeNick,
+      student_code: entry.student_code || '',
+      school_level: lvl,
+      class_name: clsName,
+      avatar: entry.avatar || 'stu-01',
+      xp: entry.xp || 0,
+      coins: Math.round((entry.xp || 0) / 2),
+      badges: ['Công dân số'],
+      scores,
+      arcade_details: arcadeDetails,
+      arcade_total: totalArcade,
+      updated_at: nowIso,
+      last_played: nowIso
+    };
+
+    // 1) Đồng bộ vào state.teacherResults (in-memory)
+    if (typeof state !== 'undefined' && Array.isArray(state.teacherResults)) {
+      const tIdx = state.teacherResults.findIndex(r => String(r.nickname || '').toLowerCase() === safeNick.toLowerCase() && String(r.class_name || '').toUpperCase() === clsName);
       if (tIdx >= 0) state.teacherResults[tIdx] = tRow;
       else state.teacherResults.unshift(tRow);
     }
+
+    // 2) Lưu vào dca_offline_results_v1 để Trang Giáo viên (cùng thiết bị / offline) đọc được ngay
+    try {
+      const off = JSON.parse(localStorage.getItem('dca_offline_results_v1') || '[]');
+      const arr = Array.isArray(off) ? off : [];
+      const oIdx = arr.findIndex(r => String(r.nickname || '').toLowerCase() === safeNick.toLowerCase() && String(r.class_name || '').toUpperCase() === clsName);
+      if (oIdx >= 0) arr[oIdx] = tRow;
+      else arr.unshift(tRow);
+      localStorage.setItem('dca_offline_results_v1', JSON.stringify(arr));
+    } catch (_) {}
+
+    // 3) Đẩy trực tiếp lên MySQL (/api/students/login + /api/progress) để Giáo viên ở máy khác xem được ngay!
+    syncRoomResultToServer(tRow, entry).then((synced) => {
+      if (synced && typeof window.renderTeacherPortal === 'function') {
+        try { window.renderTeacherPortal(); } catch (_) {}
+      }
+    });
   }
 
   function showCreateView() {
@@ -1780,7 +1878,7 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
       ? loggedCode
       : (officialCodes.find(c => !submittedCodeSet.has(c)) || officialCodes[0] || '');
     let studentNick = selectedOfficialCode
-      ? (loggedNick && !loggedNick.toUpperCase().includes(selectedOfficialCode) ? `${selectedOfficialCode} · ${loggedNick}` : selectedOfficialCode)
+      ? (loggedNick && !loggedNick.toUpperCase().includes(selectedOfficialCode) ? `${selectedOfficialCode} ${loggedNick}`.slice(0, 20).trim() : selectedOfficialCode)
       : (loggedNick || 'HS-01');
     const studentAvatar = state.student?.avatar || 'stu-01';
 
@@ -1855,7 +1953,7 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
             showToast('Mã học sinh không thuộc danh sách lớp này!', true);
             return;
           }
-          studentNick = nickVal ? `${selectedOfficialCode} · ${nickVal}` : selectedOfficialCode;
+          studentNick = nickVal ? `${selectedOfficialCode} ${nickVal}`.slice(0, 20).trim() : selectedOfficialCode;
         } else {
           studentNick = nickVal || 'HS-01';
         }
