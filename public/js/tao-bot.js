@@ -503,18 +503,18 @@
       .mascot-card { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease; }
       .mascot-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(37, 99, 235, 0.35); border-color: rgba(96, 165, 250, 0.65); }
       #tb-fab {
-        position: fixed; right: 20px; bottom: 76px; z-index: 75;
-        display: flex; align-items: center; gap: 10px;
-        padding: 8px 16px 8px 8px; border-radius: 999px;
-        background: linear-gradient(135deg, #0f172a 0%, #1d4ed8 60%, #4f46e5 100%);
-        color: #fff; border: 2px solid rgba(255,255,255,0.28);
-        box-shadow: 0 12px 28px rgba(29, 78, 216, 0.42);
+        position: fixed; right: 16px; bottom: 16px; z-index: 44;
+        display: flex; align-items: center; gap: 9px;
+        padding: 6px 13px 6px 7px; border-radius: 999px;
+        background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+        color: #fff; border: 1.5px solid rgba(255,255,255,0.24);
+        box-shadow: 0 10px 24px rgba(15, 23, 42, 0.36);
         cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease;
       }
-      #tb-fab:hover { transform: translateY(-3px) scale(1.02); box-shadow: 0 16px 34px rgba(29, 78, 216, 0.52); }
-      #tb-fab img { width: 38px; height: 38px; border-radius: 999px; object-fit: cover; border: 2px solid rgba(255,255,255,0.6); }
+      #tb-fab:hover { transform: translateY(-2px) scale(1.02); box-shadow: 0 14px 30px rgba(15, 23, 42, 0.45); }
+      #tb-fab img { width: 34px; height: 34px; border-radius: 999px; object-fit: cover; border: 2px solid rgba(255,255,255,0.55); }
       #tb-chat-panel {
-        position: fixed; right: 20px; bottom: 138px; z-index: 80;
+        position: fixed; right: 16px; bottom: 72px; z-index: 80;
         width: min(410px, calc(100vw - 24px)); height: min(600px, calc(100vh - 106px));
         display: none; flex-direction: column; overflow: hidden;
         border-radius: 24px; background: #ffffff;

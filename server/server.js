@@ -38,9 +38,12 @@ app.use(cors({
 }));
 app.use(express.json({ limit: '1mb' }));
 
-// Route riêng biệt cho Trang Admin & Giáo viên (/admin)
+// Route riêng biệt cho Trang Quản trị (/admin) và Cổng Đăng nhập Giáo viên (/giaovien)
 app.get(['/admin', '/admin/'], (req, res) => {
   res.sendFile(path.join(__dirname, '../public/admin.html'));
+});
+app.get(['/giaovien', '/giaovien/'], (req, res) => {
+  res.sendFile(path.join(__dirname, '../public/giaovien.html'));
 });
 
 app.use(express.static(path.join(__dirname, '../public')));

@@ -132,7 +132,7 @@
       if (usersEl) usersEl.textContent = String(d.total_students ?? 0);
       if (clsEl) clsEl.textContent = String(d.total_classes ?? 0);
       if (xpEl) xpEl.textContent = String(d.total_xp ?? 0);
-      if (srcEl) srcEl.textContent = '🟢 Đồng bộ trực tiếp từ MySQL';
+      if (srcEl) srcEl.textContent = 'Đồng bộ trực tiếp từ máy chủ';
     } catch (_) {}
   }
 
@@ -279,6 +279,8 @@
           window.state.student.xp = res.xp;
           const hXp = document.getElementById('header-xp');
           if (hXp) hXp.textContent = `${res.xp} XP`;
+          const tXp = document.getElementById('topbar-stu-xp');
+          if (tXp) tXp.textContent = `${res.xp} XP`;
           const mXp = document.getElementById('map-xp');
           if (mXp) mXp.textContent = `${res.xp} XP`;
         }
@@ -295,13 +297,13 @@
     syncMaterialsFromServer();
     mountCommunityTwoWayHub();
 
-    // Điều hướng nút thẻ "Quản trị Giáo viên" trên Trang chủ sang cổng độc lập /admin
+    // Điều hướng nút thẻ "Cổng Giáo viên" trên Trang chủ sang trang đăng nhập riêng /giaovien
     const teacherCard = document.querySelector('.quick-card[data-quick="teacher"]');
     if (teacherCard) {
       const clone = teacherCard.cloneNode(true);
       teacherCard.replaceWith(clone);
       clone.addEventListener('click', () => {
-        window.location.href = '/admin';
+        window.location.href = '/giaovien';
       });
     }
 

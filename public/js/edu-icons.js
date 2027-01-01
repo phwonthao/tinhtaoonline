@@ -197,8 +197,8 @@
     let match;
     while ((match = EMOJI_RE.exec(txt)) !== null) {
       const raw = match[0];
-      // Giữ nguyên các ký hiệu văn bản thuần (✓, ✕, ✗, ★, ☆, ☐, ©) để không biến thành sao vàng
-      if (/^[©✓✕✗★☆☐☑☒•→←↑↓▲▼]$/.test(raw) && !txt.includes('©️')) continue;
+      // Giữ nguyên các ký hiệu văn bản thuần (✓, ✕, ✗, ★, ☆, ☐, ©, ☰) để không biến thành sao vàng
+      if (/^[©✓✕✗★☆☐☑☒•→←↑↓▲▼☰]$/.test(raw) && !txt.includes('©️')) continue;
       if (match.index > lastIdx) {
         frag.appendChild(document.createTextNode(txt.slice(lastIdx, match.index)));
       }

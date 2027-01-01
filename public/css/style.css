@@ -5039,5 +5039,397 @@ body.app-dark header#app-topbar {
   border-bottom-color: #1e293b !important;
 }
 
+/* ==================== UNIFIED MINIMALIST EDTECH UI SYSTEM (MOBILE / TABLET / PC) ==================== */
+/* 1. Cohesive, restrained palette & typography (no rainbow gradients) */
+:root {
+  --brand-grad: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+  --accent-color: #1e3a8a;
+}
+
+header#app-topbar {
+  background: rgba(255, 255, 255, 0.95) !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+  backdrop-filter: blur(12px);
+}
+header#app-topbar #sound-toggle {
+  background: #f8fafc !important;
+  color: #334155 !important;
+  border: 1px solid #cbd5e1 !important;
+}
+header#app-topbar #sound-toggle:hover {
+  background: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+header#app-topbar #nav-play-cta {
+  background: #ffffff !important;
+  color: #1e293b !important;
+  border: 1px solid #cbd5e1 !important;
+  box-shadow: none !important;
+}
+header#app-topbar #nav-play-cta:hover {
+  background: #f8fafc !important;
+  border-color: #1e3a8a !important;
+  color: #1e3a8a !important;
+  filter: none !important;
+}
+header#app-topbar #nav-login-btn.ui-btn-primary {
+  background: #1e3a8a !important;
+  color: #ffffff !important;
+  border: 1px solid #1e3a8a !important;
+}
+header#app-topbar #nav-login-btn.ui-btn-primary:hover {
+  background: #1d4ed8 !important;
+}
+header#app-topbar #nav-login-btn.ui-account-pill {
+  background: #f8fafc !important;
+  color: #0f172a !important;
+  border: 1px solid #cbd5e1 !important;
+}
+header#app-topbar #nav-login-btn.ui-account-pill:hover {
+  background: #eff6ff !important;
+  border-color: #93c5fd !important;
+}
+
+/* 2. Unified Button System */
+.ui-btn-primary,
+.ui-btn-secondary,
+.ui-btn-danger-soft,
+.ui-btn-light,
+.ui-btn-ghost-dark,
+.ui-account-pill,
+.ui-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border-radius: 10px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
+}
+.ui-btn-primary:active,
+.ui-btn-secondary:active,
+.ui-btn-light:active,
+.ui-btn-ghost-dark:active,
+.ui-account-pill:active,
+.ui-icon-btn:active {
+  transform: scale(0.98);
+}
+
+.ui-btn-primary {
+  height: 40px;
+  padding: 0 16px;
+  font-size: 13px;
+  background: #1e3a8a;
+  color: #ffffff;
+  border: 1px solid #1e3a8a;
+}
+.ui-btn-primary:hover {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+}
+.ui-btn-lg {
+  height: auto;
+  min-height: 46px;
+  padding: 10px 18px;
+  font-size: 14px;
+  border-radius: 12px;
+  white-space: normal;
+  text-align: center;
+}
+.ui-btn-sm {
+  height: 36px;
+  padding: 0 13px;
+  font-size: 12.5px;
+}
+.ui-btn-xs {
+  height: 32px;
+  padding: 0 12px;
+  font-size: 11.5px;
+  border-radius: 8px;
+}
+
+.ui-btn-secondary {
+  height: 40px;
+  padding: 0 15px;
+  font-size: 13px;
+  background: #ffffff;
+  color: #1e293b;
+  border: 1px solid #cbd5e1;
+}
+.ui-btn-secondary:hover {
+  background: #f8fafc;
+  border-color: #1e3a8a;
+  color: #1e3a8a;
+}
+
+.ui-btn-danger-soft {
+  height: 40px;
+  padding: 0 15px;
+  font-size: 13px;
+  background: #fff1f2;
+  color: #be123c;
+  border: 1px solid #fecdd3;
+}
+.ui-btn-danger-soft:hover {
+  background: #ffe4e6;
+  border-color: #fda4af;
+}
+
+.ui-btn-light {
+  height: 42px;
+  padding: 0 18px;
+  font-size: 13.5px;
+  background: #ffffff;
+  color: #0f172a;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.28);
+}
+.ui-btn-light:hover {
+  background: #f1f5f9;
+}
+
+.ui-btn-ghost-dark {
+  height: 42px;
+  padding: 0 18px;
+  font-size: 13.5px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  backdrop-filter: blur(8px);
+}
+.ui-btn-ghost-dark:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.ui-icon-btn {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+}
+
+.ui-account-pill {
+  height: 36px;
+  padding: 0 10px 0 6px;
+  font-size: 12.5px;
+  border-radius: 10px;
+}
+
+/* 3. Restrained Section Kicker & Clean Stat Cards */
+.section-kicker {
+  display: inline-flex;
+  align-items: center;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: #f1f5f9 !important;
+  color: #475569 !important;
+  border: 1px solid #e2e8f0 !important;
+}
+
+.stat-clean-card {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 1rem 1.1rem;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.stat-clean-card:hover {
+  border-color: #93c5fd;
+  box-shadow: 0 8px 20px -12px rgba(30, 58, 138, 0.18);
+}
+.stat-clean-ico {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: #eff6ff;
+  color: #1e3a8a;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* Keep hero banner calm, dignified navy instead of overly loud purple */
+.teacher-welcome-banner {
+  border-radius: 20px !important;
+  background: linear-gradient(115deg, #0f172a 0%, #1e3a8a 58%, #1d4ed8 100%) !important;
+  box-shadow: 0 16px 36px -18px rgba(15, 23, 42, 0.42) !important;
+}
+.teacher-welcome-banner .banner-scrim {
+  background: linear-gradient(90deg, rgba(15, 23, 42, 0.92) 0%, rgba(30, 58, 138, 0.78) 52%, rgba(30, 58, 138, 0.18) 80%, transparent 100%) !important;
+}
+
+/* Compact non-overlapping Táo Bot FAB (below mobile sidebar drawer z-index) */
+#tb-fab {
+  bottom: 14px !important;
+  right: 14px !important;
+  z-index: 44 !important;
+  padding: 6px 13px 6px 7px !important;
+  border-radius: 999px !important;
+  box-shadow: 0 10px 24px -8px rgba(15, 23, 42, 0.45) !important;
+}
+#tb-chat-panel {
+  bottom: 72px !important;
+}
+
+/* Dark mode harmony for unified components */
+body.app-dark .topbar-brand-title { color: #f8fafc !important; }
+body.app-dark #topbar-brand-sub { color: #94a3b8 !important; }
+body.app-dark #mobile-sidebar-toggle,
+body.app-dark header#app-topbar #sound-toggle,
+body.app-dark header#app-topbar #nav-play-cta,
+body.app-dark header#app-topbar #nav-login-btn.ui-account-pill,
+body.app-dark .ui-btn-secondary {
+  background: #1e293b !important;
+  border-color: #334155 !important;
+  color: #f1f5f9 !important;
+}
+body.app-dark .stat-clean-card {
+  background: #131c31 !important;
+  border-color: #24324d !important;
+}
+body.app-dark .stat-clean-ico {
+  background: rgba(59, 130, 246, 0.16) !important;
+  color: #93c5fd !important;
+}
+body.app-dark .section-kicker {
+  background: #1e293b !important;
+  border-color: #334155 !important;
+  color: #cbd5e1 !important;
+}
+body.app-dark #start-form {
+  background: transparent !important;
+  border-color: transparent !important;
+}
+body.app-dark #start-form label > div {
+  background: #131c31 !important;
+  border-color: #24324d !important;
+  color: #f1f5f9 !important;
+}
+body.app-dark #start-form label > input:checked + div {
+  background: #172554 !important;
+  border-color: #60a5fa !important;
+}
+body.app-dark #start-form label > input:checked + div .text-slate-900 {
+  color: #ffffff !important;
+}
+body.app-dark #start-form label > input:checked + div .text-slate-500 {
+  color: #bfdbfe !important;
+}
+body.app-dark #start-form label > div > div:first-child {
+  background: #1e293b !important;
+  color: #cbd5e1 !important;
+}
+body.app-dark .quick-card {
+  background: #131c31 !important;
+  border-color: #24324d !important;
+}
+body.app-dark .quick-card:hover {
+  border-color: #60a5fa !important;
+}
+body.app-dark .quick-card[data-quick="hotline"] {
+  background: rgba(159, 18, 57, 0.22) !important;
+  border-color: rgba(251, 113, 133, 0.4) !important;
+}
+body.app-dark .quick-card[data-quick="hotline"] > div > div:first-child {
+  color: #fda4af !important;
+}
+body.app-dark .quick-card[data-quick="hotline"] > div > div:last-child {
+  color: #fecdd3 !important;
+}
+body.app-dark #section-5-buttons .rounded-2xl {
+  background: #131c31 !important;
+  border-color: #24324d !important;
+}
+body.app-dark #section-5-buttons .rounded-2xl h3 {
+  color: #f1f5f9 !important;
+}
+body.app-dark #section-5-buttons .rounded-2xl p {
+  color: #94a3b8 !important;
+}
+
+/* Comprehensive Responsive Polish: Mobile (<640px) & Tablet (640-1023px) */
+@media (max-width: 639px) {
+  header#app-topbar {
+    padding: 0.45rem 0.65rem !important;
+  }
+  header#app-topbar #main-pill-nav {
+    gap: 0.35rem !important;
+  }
+  header#app-topbar .u447-topbar {
+    width: 54px;
+    height: 26px;
+  }
+  header#app-topbar .u447-b {
+    transform: scale(0.31);
+  }
+  header#app-topbar #sound-toggle {
+    width: 34px !important;
+    height: 34px !important;
+  }
+  header#app-topbar #nav-play-cta,
+  header#app-topbar #nav-login-btn.ui-btn-primary {
+    height: 34px !important;
+    padding: 0 10px !important;
+    font-size: 11.5px !important;
+  }
+  header#app-topbar #nav-login-btn.ui-account-pill {
+    height: 34px !important;
+    padding: 0 7px !important;
+  }
+  .stat-clean-card {
+    padding: 0.75rem 0.8rem;
+    gap: 0.6rem;
+  }
+  .stat-clean-ico {
+    width: 34px;
+    height: 34px;
+  }
+  .stat-clean-ico svg {
+    width: 17px;
+    height: 17px;
+  }
+  .teacher-welcome-banner .banner-scrim {
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.9) 0%, rgba(30, 58, 138, 0.84) 70%, rgba(15, 23, 42, 0.88) 100%) !important;
+  }
+  #app-site-footer {
+    padding-bottom: 5.5rem !important;
+  }
+  /* Compact round FAB on mobile so it never blocks cards or buttons */
+  #tb-fab {
+    padding: 5px !important;
+    gap: 0 !important;
+    right: 12px !important;
+    bottom: 12px !important;
+  }
+  #tb-fab > div {
+    display: none !important;
+  }
+  #tb-fab img {
+    width: 36px !important;
+    height: 36px !important;
+  }
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+  header#app-topbar {
+    padding: 0.6rem 1.25rem !important;
+  }
+}
+
 
 
