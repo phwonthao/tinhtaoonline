@@ -845,6 +845,80 @@ app.post('/api/progress', requireStudent, async (req, res) => {
   }
 });
 
+// Nộp kết quả phòng lớp QR đồng bộ nguyên tử 1 lần (tránh trạng thái 0/5 giữa chừng)
+app.post('/api/classroom/submit', studentLoginLimiter, async (req, res) => {
+  try {
+    await ensureProgressArcadeColumns();
+    const { nickname, school_level, class_name, avatar, topics, play_time } = req.body || {};
+
+    const nickCheck = validateNickname(nickname);
+    if (nickCheck.error) return res.status(400).json({ error: nickCheck.error });
+
+    if (typeof class_name !== 'string' || !class_name.trim()) {
+      return res.status(400).json({ error: 'Tên lớp là bắt buộc.' });
+    }
+    const cleanClass = class_name.trim().toUpperCase();
+    if (cleanClass.length > 30 || /[<>"'&`]/.test(cleanClass)) {
+      return res.status(400).json({ error: 'Tên lớp không hợp lệ.' });
+    }
+    const cleanLevel = VALID_LEVELS.includes(school_level) ? school_level : 'thcs';
+    const cleanNick = nickCheck.clean;
+    const av = (typeof avatar === 'string' && avatar.trim().length <= 16) ? avatar.trim() : 'stu-01';
+
+    await db.query(
+      `INSERT INTO students (nickname, school_level, class_name, avatar)
+       VALUES (?, ?, ?, ?)
+       ON DUPLICATE KEY UPDATE avatar = VALUES(avatar)`,
+      [cleanNick, cleanLevel, cleanClass, av]
+    );
+    const [stuRows] = await db.query(
+      'SELECT * FROM students WHERE nickname = ? AND school_level = ? AND class_name = ?',
+      [cleanNick, cleanLevel, cleanClass]
+    );
+    const student = stuRows[0];
+    if (!student) return res.status(500).json({ error: 'Không tạo được hồ sơ học sinh.' });
+
+    const topicList = Array.isArray(topics) ? topics : [];
+    const playSec = Math.max(1, Math.floor(Number(play_time) || 60));
+    let savedTopics = 0;
+
+    for (const item of topicList) {
+      const slug = item && item.topic_slug;
+      if (!VALID_TOPICS.includes(slug)) continue;
+      const totalQ = Math.min(100, Math.max(1, Math.floor(Number(item.total_questions) || 4)));
+      const correctQ = Math.min(totalQ, Math.max(0, Math.floor(Number(item.correct_count) || 0)));
+      const maxAllowed = computeMaxArcadeScore(correctQ, totalQ);
+      const rawScore = Number(item.score ?? Math.round((correctQ / totalQ) * 65));
+      const score = Math.min(maxAllowed, Math.max(0, Math.floor(rawScore)));
+
+      await db.query(
+        `INSERT INTO progress (student_id, topic_slug, best_score, correct_count, total_questions, completed, hints_used, wrong_by_situation, retries, play_time)
+         VALUES (?, ?, ?, ?, ?, 1, 0, NULL, 0, ?)
+         ON DUPLICATE KEY UPDATE
+           best_score = GREATEST(best_score, VALUES(best_score)),
+           correct_count = GREATEST(correct_count, VALUES(correct_count)),
+           total_questions = VALUES(total_questions),
+           completed = 1,
+           play_time = GREATEST(play_time, VALUES(play_time))`,
+        [student.id, slug, score, correctQ, totalQ, playSec]
+      );
+      savedTopics++;
+    }
+
+    const updated = await recalcStudentStats(student.id);
+    res.json({
+      ok: true,
+      student_id: student.id,
+      saved_topics: savedTopics,
+      xp: updated.xp,
+      badges: updated.badges,
+      progress: updated.progRows
+    });
+  } catch (err) {
+    return serverError(res, err, 'POST /api/classroom/submit');
+  }
+});
+
 // Ghi nhận điểm thưởng từ minigame (Cờ Tỷ Phú, Ai Là Triệu Phú)
 app.post('/api/minigame/complete', requireStudent, minigameLimiter, async (req, res) => {
   try {

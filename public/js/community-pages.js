@@ -1403,7 +1403,52 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
     return fallback.length >= 2 ? fallback : 'HS-01';
   }
 
+  function generateQrRandomAlias(maxLen) {
+    const nouns = ['Mèo', 'Cáo', 'Rồng', 'Thỏ', 'Sóc', 'Cú', 'Gấu', 'Hạc', 'Sói', 'Nai', 'Koi', 'Nhím', 'Sao', 'Mây', 'Sóng', 'Chip'];
+    const adjs = ['Xanh', 'Vui', 'Nhanh', 'Giỏi', 'Sáng', 'Tinh', 'Bền', 'Mát', 'Sắc', 'Ngọc', 'Vàng', 'Lam', 'Số', 'Chuẩn'];
+    const limit = Math.max(6, Number(maxLen) || 12);
+    for (let i = 0; i < 20; i++) {
+      const a = nouns[Math.floor(Math.random() * nouns.length)];
+      const b = adjs[Math.floor(Math.random() * adjs.length)];
+      const candidate = `${a}${b}`;
+      if (candidate.length <= limit) return candidate;
+    }
+    return nouns[Math.floor(Math.random() * nouns.length)] + Math.floor(10 + Math.random() * 89);
+  }
+
   async function syncRoomResultToServer(tRow, entry) {
+    const validTopics = ['password', 'scam', 'privacy', 'netiquette', 'copyright'];
+    const topicsPayload = Object.entries(entry.topicStats || {})
+      .filter(([slug, st]) => validTopics.includes(slug) && (st?.t || 0) > 0)
+      .map(([slug, st]) => {
+        const totalQ = Math.max(1, Number(st.t) || 1);
+        const correctQ = Math.min(totalQ, Math.max(0, Number(st.c) || 0));
+        return {
+          topic_slug: slug,
+          score: Math.round((correctQ / totalQ) * 65),
+          correct_count: correctQ,
+          total_questions: totalQ
+        };
+      });
+
+    // Ưu tiên 1 yêu cầu nguyên tử duy nhất (POST /api/classroom/submit) để lưu đồng thời HS + toàn bộ 5 chủ đề
+    try {
+      const batchResp = await fetch('/api/classroom/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          nickname: tRow.nickname,
+          school_level: tRow.school_level,
+          class_name: tRow.class_name,
+          avatar: tRow.avatar || 'stu-01',
+          topics: topicsPayload,
+          play_time: Math.max(1, Number(entry.playTimeSec) || 60)
+        })
+      });
+      if (batchResp.ok) return { ok: true, count: topicsPayload.length };
+    } catch (_) {}
+
+    // Dự phòng nếu máy chủ chạy bản cũ chưa có /api/classroom/submit
     try {
       const loginResp = await fetch('/api/students/login', {
         method: 'POST',
@@ -1415,36 +1460,23 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
           avatar: tRow.avatar || 'stu-01'
         })
       });
-      if (!loginResp.ok) return false;
+      if (!loginResp.ok) return { ok: false, count: 0 };
       const loginData = await loginResp.json().catch(() => null);
       const token = loginData && loginData.token;
-      if (!token) return false;
+      if (!token) return { ok: false, count: 0 };
 
-      const validTopics = ['password', 'scam', 'privacy', 'netiquette', 'copyright'];
-      const entries = Object.entries(entry.topicStats || {}).filter(([slug, st]) => validTopics.includes(slug) && (st?.t || 0) > 0);
-      for (const [slug, st] of entries) {
-        const totalQ = Math.max(1, Number(st.t) || 1);
-        const correctQ = Math.min(totalQ, Math.max(0, Number(st.c) || 0));
-        const topicScore = Math.round((correctQ / totalQ) * 65);
-        await fetch('/api/progress', {
+      let savedCount = 0;
+      await Promise.all(topicsPayload.map(async (tp) => {
+        const r = await fetch('/api/progress', {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`
-          },
-          body: JSON.stringify({
-            topic_slug: slug,
-            score: topicScore,
-            correct_count: correctQ,
-            total_questions: totalQ,
-            completed: 1,
-            play_time: Math.max(1, Number(entry.playTimeSec) || 60)
-          })
-        }).catch(() => {});
-      }
-      return true;
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ ...tp, completed: 1, play_time: Math.max(1, Number(entry.playTimeSec) || 60) })
+        }).catch(() => null);
+        if (r && r.ok) savedCount++;
+      }));
+      return { ok: savedCount > 0, count: savedCount };
     } catch (_) {
-      return false;
+      return { ok: false, count: 0 };
     }
   }
 
@@ -1512,10 +1544,28 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
       localStorage.setItem('dca_offline_results_v1', JSON.stringify(arr));
     } catch (_) {}
 
-    // 3) Đẩy trực tiếp lên MySQL (/api/students/login + /api/progress) để Giáo viên ở máy khác xem được ngay!
-    syncRoomResultToServer(tRow, entry).then((synced) => {
-      if (synced && typeof window.renderTeacherPortal === 'function') {
-        try { window.renderTeacherPortal(); } catch (_) {}
+    // 3) Đẩy nguyên tử lên MySQL để Giáo viên ở máy khác xem được ngay không bao giờ bị 0/5!
+    const updateSyncBadge = (stateStr, text) => {
+      const el = document.getElementById('clq-sync-status');
+      if (!el) return;
+      if (stateStr === 'ok') {
+        el.className = 'inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-800';
+      } else if (stateStr === 'warn') {
+        el.className = 'inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] font-bold text-amber-800';
+      } else {
+        el.className = 'inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-[11px] font-bold text-blue-800';
+      }
+      el.textContent = text;
+    };
+
+    syncRoomResultToServer(tRow, entry).then((res) => {
+      if (res && res.ok) {
+        updateSyncBadge('ok', `Đã đồng bộ kết quả (${res.count}/5 chủ đề) về trang Giáo viên`);
+        if (typeof window.renderTeacherPortal === 'function') {
+          try { window.renderTeacherPortal(); } catch (_) {}
+        }
+      } else {
+        updateSyncBadge('warn', 'Đã lưu kết quả trên thiết bị (sẽ tự đồng bộ khi có máy chủ)');
       }
     });
   }
@@ -1923,13 +1973,23 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
                 <p class="mt-1 text-[11px] text-slate-500">Chỉ các mã hợp lệ từ danh sách lớp (${escH(officialCodes[0])} → ${escH(officialCodes[officialCodes.length - 1])}) mới được tham gia phòng này.</p>
               </div>
               <div>
-                <label for="clq-nick-input" class="block text-xs font-extrabold text-slate-700 mb-1">Biệt danh hiển thị thêm (tùy chọn):</label>
-                <input id="clq-nick-input" type="text" maxlength="20" value="${escH(loggedNick)}" placeholder="VD: MeoCon, RongXanh (có thể để trống)" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold outline-none focus:border-indigo-500" />
+                <label for="clq-nick-input" class="block text-xs font-extrabold text-slate-700 mb-1">Biệt danh hiển thị thêm (tùy chọn — bấm xí ngầu để đặt ngẫu nhiên):</label>
+                <div class="flex gap-2">
+                  <input id="clq-nick-input" type="text" maxlength="12" value="${escH(loggedNick.slice(0, 12))}" placeholder="VD: MeoCon, RongXanh (có thể để trống)" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold outline-none focus:border-indigo-500" />
+                  <button type="button" id="clq-nick-random" title="Đặt biệt danh ngẫu nhiên" aria-label="Đặt biệt danh ngẫu nhiên" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 active:scale-95 transition">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="3"/><circle cx="8.5" cy="8.5" r="1.1" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.1" fill="currentColor"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.1" fill="currentColor"/></svg>
+                  </button>
+                </div>
               </div>
             ` : `
               <div>
-                <label for="clq-nick-input" class="block text-xs font-extrabold text-slate-800 mb-1">Nhập mã học sinh hoặc biệt danh ẩn danh của em:</label>
-                <input id="clq-nick-input" type="text" maxlength="25" value="${escH(studentNick)}" placeholder="VD: HS-01, MeoCon5A..." class="w-full rounded-xl border border-indigo-200 bg-white px-3.5 py-2.5 text-sm font-bold outline-none focus:border-indigo-500" required />
+                <label for="clq-nick-input" class="block text-xs font-extrabold text-slate-800 mb-1">Nhập mã học sinh hoặc bấm xí ngầu để tạo biệt danh ẩn danh:</label>
+                <div class="flex gap-2">
+                  <input id="clq-nick-input" type="text" maxlength="20" value="${escH(studentNick)}" placeholder="VD: HS-01, MeoCon5A..." class="w-full rounded-xl border border-indigo-200 bg-white px-3.5 py-2.5 text-sm font-bold outline-none focus:border-indigo-500" required />
+                  <button type="button" id="clq-nick-random" title="Đặt biệt danh ngẫu nhiên" aria-label="Đặt biệt danh ngẫu nhiên" class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 active:scale-95 transition">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="3"/><circle cx="8.5" cy="8.5" r="1.1" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.1" fill="currentColor"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.1" fill="currentColor"/></svg>
+                  </button>
+                </div>
               </div>
             `}
             <p class="text-[11px] text-slate-500">Hệ thống bảo mật ẩn danh — không nhập họ tên thật, SĐT hay địa chỉ cá nhân.</p>
@@ -1937,6 +1997,16 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
           </form>
         </div>
       `;
+
+      document.getElementById('clq-nick-random')?.addEventListener('click', () => {
+        const inp = document.getElementById('clq-nick-input');
+        if (!inp) return;
+        const maxChars = hasOfficialCodes
+          ? Math.max(6, 19 - String(document.getElementById('clq-code-select')?.value || selectedOfficialCode || '').length)
+          : 14;
+        inp.value = generateQrRandomAlias(maxChars);
+        inp.focus();
+      });
 
       document.getElementById('clq-exit-lobby').addEventListener('click', () => {
         if (isStudentMode) showCreateView();
@@ -2132,6 +2202,9 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
           </div>
           <h2 class="text-2xl font-extrabold text-slate-900">Hoàn Thành Nhiệm Vụ Lớp ${escH(roomObj.class_name)} (${escH(lvlLabel)})</h2>
           <p class="text-sm text-slate-600">Chúc mừng <strong>${escH(studentNick)}</strong> đã hoàn thành ${allQs.length} câu hỏi trong phòng <strong>${escH(roomObj.invite_code)}</strong>.</p>
+          <div>
+            <span id="clq-sync-status" class="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-[11px] font-bold text-blue-800">Đang đồng bộ kết quả về trang Giáo viên...</span>
+          </div>
 
           <div class="grid grid-cols-3 gap-3 max-w-lg mx-auto">
             <div class="rounded-2xl bg-blue-50 border border-blue-100 p-3">

@@ -238,11 +238,21 @@
       }
     } catch (_) {}
 
+    const rowScoreWeight = (r) => {
+      const scObj = r && r.scores && typeof r.scores === 'object' ? r.scores : {};
+      const sumSc = Object.values(scObj).reduce((s, v) => s + (Number(v) || 0), 0);
+      const comp = Number(r?.completed_topics_count || 0) * 10;
+      return sumSc + comp + (Number(r?.xp) || 0) * 0.01;
+    };
+
     const map = new Map();
     [...srv, ...off, ...roomRows].forEach(r => {
       if (!r || !r.nickname) return;
       const key = `${normSlug(r.class_name || 'noclass')}__${normSlug(r.nickname)}`;
-      if (!map.has(key)) map.set(key, r);
+      const existing = map.get(key);
+      if (!existing || rowScoreWeight(r) > rowScoreWeight(existing)) {
+        map.set(key, r);
+      }
     });
     return [...map.values()];
   }
@@ -2132,9 +2142,25 @@
   // =========================================================================
   // MAIN PORTAL SHELL
   // =========================================================================
+  let tpLiveStream = null;
+  function ensureTeacherLiveStream() {
+    if (tpLiveStream || !hasLiveToken() || typeof EventSource === 'undefined') return;
+    try {
+      tpLiveStream = new EventSource('/api/leaderboard/stream');
+      tpLiveStream.addEventListener('leaderboard', () => {
+        if (!isTeacherActive() || !hasLiveToken()) return;
+        const tab = document.getElementById('tab-teacher');
+        if (tab && !tab.classList.contains('hidden')) {
+          syncFromBackend(true);
+        }
+      });
+    } catch (_) {}
+  }
+
   function rawRenderPortal() {
     const tab = document.getElementById('tab-teacher');
     if (!tab) return;
+    ensureTeacherLiveStream();
     let shell = document.getElementById('teacher-portal-shell');
     if (!shell) {
       shell = document.createElement('div');
