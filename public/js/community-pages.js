@@ -1641,9 +1641,13 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
 
     const lvlLabel = EXTRA_LEVELS[roomObj.school_level] || roomObj.school_level;
     const allQs = buildClassroomQuestions(roomObj);
-    let studentNick = (state.student?.nickname && state.student.nickname !== 'AnhHungSo')
+    let baseNick = (state.student?.nickname && state.student.nickname !== 'AnhHungSo')
       ? state.student.nickname
       : `HocSinh_${Math.floor(10 + Math.random() * 89)}`;
+    const stuAnonCode = String(state.student?.student_code || '').trim().toUpperCase();
+    let studentNick = (stuAnonCode && !baseNick.toUpperCase().includes(stuAnonCode))
+      ? `${baseNick} (${stuAnonCode})`
+      : baseNick;
     const studentAvatar = state.student?.avatar || '🦊';
 
     let idx = 0;
@@ -2391,18 +2395,26 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
       });
     }
 
+    window.joinClassroomByCode = async function (rawCode) {
+      await loadClasses();
+      const code = String(rawCode || '').trim().toUpperCase();
+      const found = classesList.find(c => (c.invite_code || '').toUpperCase() === code);
+      if (!found) {
+        showToast(`Không tìm thấy phòng có mã ${code}. Em hãy kiểm tra lại mã phòng nhé!`, true);
+        return false;
+      }
+      const inp = document.getElementById('join-room-code');
+      if (inp) inp.value = code;
+      startClassroomLiveQuiz(found, true);
+      return true;
+    };
+
     const joinForm = document.getElementById('join-room-form');
     if (joinForm) {
       joinForm.addEventListener('submit', async e => {
         e.preventDefault();
-        await loadClasses();
         const code = document.getElementById('join-room-code').value.trim().toUpperCase();
-        const found = classesList.find(c => (c.invite_code || '').toUpperCase() === code);
-        if (!found) {
-          showToast(`Không tìm thấy phòng có mã ${code}. Em hãy kiểm tra lại mã phòng nhé!`, true);
-          return;
-        }
-        startClassroomLiveQuiz(found, true);
+        await window.joinClassroomByCode(code);
       });
     }
 

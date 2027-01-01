@@ -53,6 +53,40 @@
     'Vững', 'Ấm', 'Mát', 'Sắc', 'Đỉnh', 'Hồng', 'Cam', 'Ngọc', 'Cool', 'Pro'
   ];
   let lastRandomNick = '';
+  let selectedStudentMode = '';
+
+  const RG_ICO = {
+    compass: '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>',
+    school: '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 22v-4a2 2 0 1 0-4 0v4"/><path d="m18 10 4 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-8l4-2"/><path d="M18 5v17"/><path d="m4 6 8-4 8 4"/><path d="M6 5v17"/><circle cx="12" cy="9" r="2"/></svg>',
+    shield: '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
+    shuffle: '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>',
+    check: '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+    key: '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>',
+    user: '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>'
+  };
+
+  async function findRoomByCode(rawCode) {
+    const clean = String(rawCode || '').trim().toUpperCase();
+    if (!clean) return null;
+    try {
+      const resp = await fetch('/api/classes');
+      if (resp.ok) {
+        const list = await resp.json();
+        if (Array.isArray(list)) {
+          const hit = list.find(c => String(c.invite_code || '').trim().toUpperCase() === clean);
+          if (hit) return hit;
+        }
+      }
+    } catch (_) {}
+    try {
+      const localList = JSON.parse(localStorage.getItem('dca_classes_v1') || '[]');
+      if (Array.isArray(localList)) {
+        const hit = localList.find(c => String(c.invite_code || '').trim().toUpperCase() === clean);
+        if (hit) return hit;
+      }
+    } catch (_) {}
+    return null;
+  }
 
   const LEVEL_NAMES = {
     tieuhoc: 'Tiểu học (Lớp 1–5)',
@@ -356,7 +390,17 @@
           pillNav.classList.remove('rounded-3xl', 'py-2.5');
           pillNav.style.background = '';
         }
-        if (stuBadge) stuBadge.classList.remove('hidden');
+        if (stuBadge) {
+          stuBadge.classList.remove('hidden');
+          const curStu = window.state?.student || loadSavedStudent();
+          if (curStu && curStu.study_mode === 'classroom' && curStu.room_code) {
+            stuBadge.innerHTML = `${RG_ICO.school}<span>LỚP ${esc(curStu.class_name || '')} · MÃ ${esc(curStu.room_code)}</span>`;
+            stuBadge.className = 'inline-flex items-center gap-1.5 rounded-full bg-sky-400/20 border border-sky-300/40 px-3 py-1 text-[10px] font-extrabold tracking-wide text-sky-100';
+          } else {
+            stuBadge.innerHTML = `${RG_ICO.user}<span>CỔNG HỌC SINH · TỰ DO</span>`;
+            stuBadge.className = 'inline-flex items-center gap-1.5 rounded-full bg-emerald-400/20 border border-emerald-300/35 px-3 py-1 text-[10px] font-extrabold tracking-wide text-emerald-100';
+          }
+        }
         if (tcBadge) tcBadge.classList.add('hidden');
         if (brandSub) brandSub.textContent = 'Học mà chơi · Kết nối an toàn · Không tổn thương';
         if (playCta) playCta.classList.remove('hidden');
@@ -456,6 +500,12 @@
     const isLegacyGuest = !savedStu?.class_name || String(savedStu.class_name).trim().toUpperCase() === 'TUDO';
     const defNick = isLegacyGuest ? '' : (savedStu?.nickname || '');
     const defCls = isLegacyGuest ? '' : (savedStu?.class_name || '');
+    const defRoomCode = isLegacyGuest ? '' : (savedStu?.room_code || '');
+    const defStuCode = isLegacyGuest ? '' : (savedStu?.student_code || '');
+    if (!selectedStudentMode) {
+      selectedStudentMode = (savedStu?.study_mode === 'classroom' && defRoomCode) ? 'classroom' : 'free';
+    }
+    const isClassMode = selectedStudentMode === 'classroom';
     if (savedStu?.avatar && AVATARS.includes(savedStu.avatar)) {
       selectedAvatar = savedStu.avatar;
     }
@@ -506,16 +556,57 @@
           ${isStu ? `
             <!-- Student quick profile form -->
             <form id="rg-student-form" class="space-y-4">
+              <!-- Chọn chế độ học tập: Học sinh tự do vs Học sinh của lớp -->
+              <div>
+                <div class="mb-1.5 block text-xs font-extrabold uppercase text-slate-700">Chế độ tham gia học tập</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <button type="button" data-rg-stu-mode="free" class="rounded-xl border-2 px-3.5 py-2.5 text-left transition ${!isClassMode ? 'border-[#1e3a8a] bg-blue-50/70 shadow-2xs' : 'border-slate-200 bg-white hover:border-blue-300'}">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="inline-flex items-center gap-1.5 text-xs font-extrabold ${!isClassMode ? 'text-[#1e3a8a]' : 'text-slate-800'}">${RG_ICO.compass}<span>Học sinh tự do</span></span>
+                      ${!isClassMode ? `<span class="text-[#1e3a8a]">${RG_ICO.check}</span>` : ''}
+                    </div>
+                    <div class="mt-0.5 text-[11px] text-slate-500">Tự học 5 chủ đề &amp; luyện tập ẩn danh, không cần mã lớp.</div>
+                  </button>
+
+                  <button type="button" data-rg-stu-mode="classroom" class="rounded-xl border-2 px-3.5 py-2.5 text-left transition ${isClassMode ? 'border-[#1e3a8a] bg-blue-50/70 shadow-2xs' : 'border-slate-200 bg-white hover:border-blue-300'}">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="inline-flex items-center gap-1.5 text-xs font-extrabold ${isClassMode ? 'text-[#1e3a8a]' : 'text-slate-800'}">${RG_ICO.school}<span>Học sinh của lớp</span></span>
+                      ${isClassMode ? `<span class="text-[#1e3a8a]">${RG_ICO.check}</span>` : ''}
+                    </div>
+                    <div class="mt-0.5 text-[11px] text-slate-500">Nhập Mã phòng / Mã HS do giáo viên cấp để vào lớp.</div>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Ô nhập mã phòng lớp khi chọn chế độ Học sinh của lớp -->
+              <div id="rg-class-mode-box" class="${isClassMode ? '' : 'hidden '}rounded-2xl border border-blue-200 bg-blue-50/55 p-3.5 space-y-3">
+                <div class="flex items-center gap-2 text-xs font-extrabold text-[#1e3a8a]">
+                  ${RG_ICO.key}
+                  <span>Thông tin phòng lớp do giáo viên cung cấp</span>
+                </div>
+                <div class="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label for="rg-stu-room-code" class="mb-1 block text-[11px] font-extrabold uppercase text-slate-700">Mã phòng lớp <span class="text-rose-600">*</span></label>
+                    <input id="rg-stu-room-code" type="text" maxlength="16" value="${esc(defRoomCode)}" placeholder="VD: 8A1-492" class="h-10 w-full rounded-xl border border-blue-200 bg-white px-3 text-sm font-bold uppercase tracking-wider outline-none focus:border-blue-600" />
+                  </div>
+                  <div>
+                    <label for="rg-stu-code" class="mb-1 block text-[11px] font-extrabold uppercase text-slate-700">Mã HS ẩn danh (nếu có)</label>
+                    <input id="rg-stu-code" type="text" maxlength="16" value="${esc(defStuCode)}" placeholder="VD: HS01" class="h-10 w-full rounded-xl border border-blue-200 bg-white px-3 text-sm font-semibold uppercase outline-none focus:border-blue-600" />
+                  </div>
+                </div>
+                <p class="text-[11px] text-slate-600 leading-relaxed">Sau khi xác nhận, hệ thống tự động đưa em vào đúng phòng lớp để làm bộ câu hỏi thầy/cô giao và ghi nhận kết quả cho giáo viên.</p>
+              </div>
+
               <div class="grid gap-3.5 sm:grid-cols-12 items-end">
                 <div class="sm:col-span-7">
                   <label for="rg-stu-nick" class="mb-1.5 block text-xs font-extrabold uppercase text-pink-900">Biệt danh ẩn danh</label>
                   <div class="flex gap-2">
                     <input id="rg-stu-nick" type="text" maxlength="20" value="${esc(defNick)}" placeholder="VD: CaoBacSo..." class="h-11 w-full rounded-xl border border-pink-200 bg-white px-3.5 text-sm font-medium outline-none focus:border-pink-500" />
-                    <button type="button" id="rg-stu-random" title="Tạo biệt danh ngẫu nhiên" class="h-11 w-11 shrink-0 flex items-center justify-center rounded-xl border border-pink-200 bg-pink-50 text-lg font-bold text-pink-700 hover:bg-pink-100 active:scale-95 transition">🎲</button>
+                    <button type="button" id="rg-stu-random" title="Tạo biệt danh ngẫu nhiên" class="h-11 w-11 shrink-0 flex items-center justify-center rounded-xl border border-pink-200 bg-pink-50 text-pink-700 hover:bg-pink-100 active:scale-95 transition">${RG_ICO.shuffle}</button>
                   </div>
                 </div>
                 <div class="sm:col-span-5">
-                  <label for="rg-stu-class" class="mb-1.5 block text-xs font-extrabold uppercase text-pink-900">Lớp</label>
+                  <label for="rg-stu-class" class="mb-1.5 block text-xs font-extrabold uppercase text-pink-900">Lớp${isClassMode ? ' (tự điền theo mã phòng)' : ''}</label>
                   <input id="rg-stu-class" type="text" maxlength="12" value="${esc(defCls)}" placeholder="VD: 3A, 8A1, 11C" class="h-11 w-full rounded-xl border border-pink-200 bg-white px-3.5 text-sm font-medium uppercase outline-none focus:border-pink-500" />
                 </div>
                 <div id="rg-class-level-hint" role="status" aria-live="polite" class="sm:col-span-12 hidden rounded-xl border px-3 py-2 text-xs font-bold"></div>
@@ -545,12 +636,12 @@
 
               <div id="rg-stu-err" role="alert" aria-live="assertive" class="hidden rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-bold text-rose-700"></div>
 
-              <button type="submit" class="w-full rounded-2xl bg-gradient-to-r from-[#14213d] via-[#1d4ed8] to-[#0f766e] py-3.5 text-sm font-extrabold text-white shadow-lg hover:opacity-95 active:scale-[0.99] transition">
-                ${defNick ? '✅ Lưu & Tiếp Tục Học Tập' : '🚀 Xác Nhận & Vào Học Ngay'}
+              <button type="submit" id="rg-stu-submit" class="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#14213d] via-[#1d4ed8] to-[#0f766e] py-3.5 text-sm font-extrabold text-white shadow-lg hover:opacity-95 active:scale-[0.99] transition">
+                ${isClassMode ? `${RG_ICO.school}<span>Xác Nhận &amp; Vào Phòng Lớp Học</span>` : `${RG_ICO.check}<span>${defNick ? 'Lưu & Tiếp Tục Tự Học' : 'Xác Nhận & Vào Tự Học Ngay'}</span>`}
               </button>
 
-              <div class="rounded-2xl border border-pink-100 bg-pink-50/70 px-4 py-2.5 text-[11px] font-semibold text-pink-900 flex items-center gap-2">
-                <span>🛡️</span>
+              <div class="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-[11px] font-semibold text-slate-700 flex items-center gap-2">
+                <span class="text-[#1e3a8a]">${RG_ICO.shield}</span>
                 <span>Tài khoản sẽ được <strong>tự động ghi nhớ</strong> trên trình duyệt này — hệ thống không yêu cầu tên thật, SĐT, email hay địa chỉ.</span>
               </div>
             </form>
@@ -684,8 +775,38 @@
     if (isStu) {
       const nickInput = modal.querySelector('#rg-stu-nick');
       const clsInput = modal.querySelector('#rg-stu-class');
+      const roomCodeInput = modal.querySelector('#rg-stu-room-code');
+      const stuCodeInput = modal.querySelector('#rg-stu-code');
       const errEl = modal.querySelector('#rg-stu-err');
       const showErr = (m) => { errEl.textContent = m; errEl.classList.remove('hidden'); };
+
+      const preserveAndRerender = () => {
+        const curNick = nickInput?.value || '';
+        const curCls = clsInput?.value || '';
+        const curRoom = roomCodeInput?.value || '';
+        const curStuCode = stuCodeInput?.value || '';
+        renderRoleGateContent(modal);
+        const n2 = modal.querySelector('#rg-stu-nick');
+        const c2 = modal.querySelector('#rg-stu-class');
+        const r2 = modal.querySelector('#rg-stu-room-code');
+        const s2 = modal.querySelector('#rg-stu-code');
+        if (n2) n2.value = curNick;
+        if (c2) { c2.value = curCls; c2.dispatchEvent(new Event('input')); }
+        if (r2) r2.value = curRoom;
+        if (s2) s2.value = curStuCode;
+      };
+
+      modal.querySelectorAll('[data-rg-stu-mode]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const nextMode = btn.dataset.rgStuMode === 'classroom' ? 'classroom' : 'free';
+          if (selectedStudentMode === nextMode) return;
+          selectedStudentMode = nextMode;
+          preserveAndRerender();
+          if (nextMode === 'classroom') {
+            modal.querySelector('#rg-stu-room-code')?.focus();
+          }
+        });
+      });
 
       const hintEl = modal.querySelector('#rg-class-level-hint');
       const updateClassHint = () => {
@@ -700,13 +821,13 @@
           clsInput.classList.remove('border-rose-500', 'border-pink-200');
           clsInput.classList.add('border-emerald-500');
           hintEl.className = 'sm:col-span-12 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[11px] font-bold text-emerald-800';
-          hintEl.textContent = `✅ Lớp ${clsVal} hợp lệ → Tự động mở cấp ${LEVEL_NAMES[lv]} (2 cấp còn lại sẽ bị khóa).`;
+          hintEl.textContent = `Lớp ${clsVal} hợp lệ → Tự động mở cấp ${LEVEL_NAMES[lv]} (2 cấp còn lại sẽ bị khóa).`;
           hintEl.classList.remove('hidden');
         } else {
           clsInput.classList.remove('border-emerald-500', 'border-pink-200');
           clsInput.classList.add('border-rose-500');
           hintEl.className = 'sm:col-span-12 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-[11px] font-bold text-rose-700';
-          hintEl.textContent = '⚠️ Lớp không hợp lệ! Chỉ chấp nhận Tiểu học (lớp 1–5), THCS (lớp 6–9) hoặc THPT (lớp 10–12).';
+          hintEl.textContent = 'Lớp không hợp lệ! Chỉ chấp nhận Tiểu học (lớp 1–5), THCS (lớp 6–9) hoặc THPT (lớp 10–12).';
           hintEl.classList.remove('hidden');
         }
       };
@@ -719,14 +840,8 @@
       });
 
       modal.querySelector('#rg-stu-avatar-toggle')?.addEventListener('click', () => {
-        const curNick = nickInput?.value || '';
-        const curCls = clsInput?.value || '';
         showAllStudentAvatars = !showAllStudentAvatars;
-        renderRoleGateContent(modal);
-        const n2 = modal.querySelector('#rg-stu-nick');
-        const c2 = modal.querySelector('#rg-stu-class');
-        if (n2) n2.value = curNick;
-        if (c2) { c2.value = curCls; c2.dispatchEvent(new Event('input')); }
+        preserveAndRerender();
       });
 
       modal.querySelectorAll('[data-rg-avatar]').forEach(btn => {
@@ -743,18 +858,43 @@
         e.preventDefault();
         errEl.classList.add('hidden');
 
+        const isClassroomEntry = selectedStudentMode === 'classroom';
+        const rawRoomCode = String(roomCodeInput?.value || '').trim().toUpperCase();
+        const stuCode = String(stuCodeInput?.value || '').trim().toUpperCase().slice(0, 16);
+        let matchedRoom = null;
+
+        if (isClassroomEntry) {
+          if (!rawRoomCode) {
+            roomCodeInput?.focus();
+            return showErr('Vui lòng nhập Mã phòng lớp do giáo viên cung cấp (hoặc chuyển sang "Học sinh tự do").');
+          }
+          matchedRoom = await findRoomByCode(rawRoomCode);
+          if (!matchedRoom) {
+            roomCodeInput?.focus();
+            return showErr(`Không tìm thấy phòng lớp có mã "${rawRoomCode}". Em hãy kiểm tra lại mã từ thầy/cô hoặc chọn "Học sinh tự do".`);
+          }
+          if (matchedRoom.is_open === false) {
+            return showErr(`Phòng lớp "${rawRoomCode}" hiện đang tạm đóng bởi giáo viên.`);
+          }
+        }
+
         const nickCheck = validateStudentNick(nickInput.value);
-        if (nickCheck.error) return showErr(`⚠️ ${nickCheck.error}`);
+        if (nickCheck.error) return showErr(nickCheck.error);
         const nickname = nickCheck.value;
-        const class_name = String(clsInput.value || '').trim().toUpperCase();
+
+        let class_name = String(clsInput.value || '').trim().toUpperCase();
+        if (!class_name && matchedRoom && matchedRoom.class_name) {
+          class_name = String(matchedRoom.class_name).trim().toUpperCase();
+          if (clsInput) clsInput.value = class_name;
+        }
         if (!class_name) {
           clsInput.focus();
-          return showErr('⚠️ Vui lòng nhập lớp (VD: 3A, 8A1, 11C).');
+          return showErr('Vui lòng nhập lớp (VD: 3A, 8A1, 11C).');
         }
-        const detectedLv = detectLevelFromClass(class_name);
+        const detectedLv = detectLevelFromClass(class_name) || (matchedRoom?.school_level || '');
         if (!detectedLv) {
           clsInput.focus();
-          return showErr(`⚠️ Lớp "${class_name}" không hợp lệ! Chỉ chấp nhận lớp 1–5 (Tiểu học), 6–9 (THCS) hoặc 10–12 (THPT).`);
+          return showErr(`Lớp "${class_name}" không hợp lệ! Chỉ chấp nhận lớp 1–5 (Tiểu học), 6–9 (THCS) hoặc 10–12 (THPT).`);
         }
         const school_level = detectedLv;
         const avatar = selectedAvatar || AVATARS[0];
@@ -809,6 +949,10 @@
           try { localStorage.setItem(PROFILES_KEY, JSON.stringify(store)); } catch (_) {}
         }
 
+        student.study_mode = isClassroomEntry ? 'classroom' : 'free';
+        student.room_code = isClassroomEntry && matchedRoom ? String(matchedRoom.invite_code || rawRoomCode).toUpperCase() : '';
+        student.student_code = isClassroomEntry ? stuCode : '';
+
         try {
           sessionStorage.removeItem(TEACHER_TOKEN_KEY);
           sessionStorage.removeItem(TEACHER_DEMO_KEY);
@@ -825,12 +969,23 @@
         pendingPlayAction = null;
         roleGateNotice = '';
         closeRoleGate(true);
-        if (typeof window.switchTab === 'function') {
-          window.switchTab('home');
-        }
-        toast(`Chào mừng ${nickname} (Lớp ${class_name}${LEVEL_NAMES[school_level] ? ' · ' + LEVEL_NAMES[school_level] : ''})! Đã mở đúng cấp học.`);
-        if (typeof nextAction === 'function') {
-          setTimeout(() => { try { nextAction(); } catch (err) { console.error(err); } }, 120);
+
+        if (isClassroomEntry && matchedRoom) {
+          if (typeof window.switchTab === 'function') {
+            window.switchTab('classroom');
+          }
+          toast(`Đã vào phòng Lớp ${matchedRoom.class_name} (Mã ${matchedRoom.invite_code}) với chế độ Học sinh của lớp!`);
+          if (typeof window.joinClassroomByCode === 'function') {
+            setTimeout(() => { window.joinClassroomByCode(matchedRoom.invite_code); }, 100);
+          }
+        } else {
+          if (typeof window.switchTab === 'function') {
+            window.switchTab('home');
+          }
+          toast(`Chào mừng ${nickname} (Lớp ${class_name}${LEVEL_NAMES[school_level] ? ' · ' + LEVEL_NAMES[school_level] : ''}) — Chế độ Học sinh tự do!`);
+          if (typeof nextAction === 'function') {
+            setTimeout(() => { try { nextAction(); } catch (err) { console.error(err); } }, 120);
+          }
         }
       });
     } else {
