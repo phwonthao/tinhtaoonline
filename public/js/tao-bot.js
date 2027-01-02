@@ -195,9 +195,9 @@
 
   function analyzePasswordInChat(rawText) {
     // Tìm ứng viên mật khẩu mẫu sau từ khóa "mật khẩu" / "password" / "pass" / "mk"
-    const m = rawText.match(/(?:mật khẩu|mat khau|password|pass|\bmk\b)\s*(?:là|la|:|=|mẫu|mau)?\s*["'`“‘]?([^\s"'`”’?,!]+)["'`”’]?/i);
+    const m = rawText.match(/(?:mật khẩu|mat khau|password|pass|\bmk\b)\s*(?:là|la|:|=|mẫu|mau)?\s*["'`“‘]?([^\s"'`”’]+)["'`”’]?/i);
     if (!m || !m[1]) return null;
-    const candidate = m[1].trim();
+    const candidate = m[1].replace(/[?,.;:]+$/, '').trim();
     const skipWords = new Set([
       'manh', 'yeu', 'an', 'toan', 'khong', 'ko', 'la', 'gi', 'nao', 'tot', 'nhu',
       'the', 'sao', 'cua', 'em', 'toi', 'minh', 'ban', 'nay', 'do', 'co', 'duoc',
