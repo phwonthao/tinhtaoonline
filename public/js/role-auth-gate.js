@@ -42,8 +42,14 @@
   const RG_ICO = {
     shuffle: '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>',
     user: '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
+    grad: '<svg class="w-6 h-6 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>',
+    backpack: '<svg class="w-6 h-6 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>',
     logout: '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>'
   };
+
+  function isSessionConfirmed() {
+    try { return sessionStorage.getItem(SESSION_CONFIRMED_KEY) === '1'; } catch (_) { return false; }
+  }
 
   function renderAvatarHtml(av, sizePx = 32) {
     const s = String(av || 'stu-01');
@@ -325,8 +331,10 @@
       loginBtn.addEventListener('click', () => {
         if (document.body.dataset.activeRole === 'teacher') {
           logoutTeacherToLoginPage();
+        } else if (isSessionConfirmed() && window.state?.student?.nickname) {
+          openRoleGate('student-profile');
         } else {
-          openRoleGate('student');
+          openRoleGate('choose');
         }
       });
     }
@@ -341,28 +349,29 @@
           ${renderAvatarHtml(loadTeacherAvatar(), 24)}
           <span class="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white" title="Đã đăng nhập"></span>
         </span>
-        <span class="hidden sm:inline max-w-[110px] truncate">${esc(tcName)}</span>
+        <span class="hidden sm:inline max-w-[130px] truncate">${esc(tcName)}</span>
         <span class="inline-flex items-center gap-1 text-slate-500 border-l border-slate-200 pl-2 ml-0.5">${RG_ICO.logout}<span class="hidden md:inline">Thoát</span></span>
       `;
       loginBtn.className = 'ui-account-pill is-logged-in';
       return;
     }
 
-    const curStu = window.state?.student || loadSavedStudent();
+    // Chỉ hiển thị trạng thái đã đăng nhập học sinh khi phiên hiện tại ĐÃ chọn vai trò & xác nhận
+    const curStu = isSessionConfirmed() ? window.state?.student : null;
     if (curStu && curStu.nickname && curStu.class_name && String(curStu.class_name).toUpperCase() !== 'TUDO') {
       const xpVal = Number(curStu.xp || 0);
-      loginBtn.setAttribute('title', `Đã đăng nhập: ${curStu.nickname} (Lớp ${curStu.class_name}) — Nhấn để chỉnh sửa hồ sơ`);
+      loginBtn.setAttribute('title', `Đã đăng nhập: ${curStu.nickname} (Lớp ${curStu.class_name}) — Nhấn để chỉnh sửa hoặc đăng xuất`);
       loginBtn.innerHTML = `
         <span class="relative inline-flex shrink-0">
           ${renderAvatarHtml(curStu.avatar || 'stu-01', 24)}
           <span class="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white" title="Đã đăng nhập"></span>
         </span>
         <span class="hidden sm:inline max-w-[100px] truncate">${esc(curStu.nickname)}</span>
-        <span class="hidden md:inline-flex items-center rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-bold text-slate-700" id="topbar-stu-xp">${xpVal} XP</span>
+        <span class="hidden md:inline-flex items-center rounded-md bg-blue-50 px-1.5 py-0.5 text-[11px] font-bold text-blue-700" id="topbar-stu-xp">${xpVal} XP</span>
       `;
       loginBtn.className = 'ui-account-pill is-logged-in';
     } else {
-      loginBtn.setAttribute('title', 'Đăng nhập hồ sơ Học sinh ẩn danh');
+      loginBtn.setAttribute('title', 'Chọn vai trò Học sinh hoặc Giáo viên để đăng nhập');
       loginBtn.innerHTML = `${RG_ICO.user}<span>Đăng nhập</span>`;
       loginBtn.className = 'ui-btn-primary ui-btn-sm';
     }
@@ -410,10 +419,10 @@
         tcNav.classList.remove('flex');
         if (stuBadge) {
           stuBadge.classList.remove('hidden');
-          const curStu = window.state?.student || loadSavedStudent();
+          const curStu = isSessionConfirmed() ? window.state?.student : null;
           stuBadge.textContent = (curStu && curStu.class_name && String(curStu.class_name).toUpperCase() !== 'TUDO')
             ? `CỔNG HỌC SINH · LỚP ${curStu.class_name}`
-            : 'CỔNG HỌC SINH';
+            : 'NGƯỜI VÃNG LAI (KHÁCH)';
         }
         if (tcBadge) tcBadge.classList.add('hidden');
         if (brandSub) brandSub.textContent = 'Giáo dục Công dân số';
@@ -440,27 +449,23 @@
 
   function getActiveRole() {
     try {
-      return sessionStorage.getItem(ROLE_KEY) || localStorage.getItem(ROLE_KEY) || 'student';
+      return sessionStorage.getItem(ROLE_KEY) || 'guest';
     } catch (_) {
-      return 'student';
+      return 'guest';
     }
   }
 
   function hasConfirmedRoleForPlay() {
-    let confirmed = false;
-    try { confirmed = sessionStorage.getItem(SESSION_CONFIRMED_KEY) === '1'; } catch (_) {}
+    if (!isSessionConfirmed()) return false;
     const role = getActiveRole();
     if (role === 'teacher') {
       try { return !!sessionStorage.getItem(TEACHER_TOKEN_KEY); } catch (_) { return false; }
     }
-    const stu = window.state?.student || loadSavedStudent();
+    const stu = window.state?.student;
     if (!stu || !stu.nickname || !stu.class_name) return false;
     const cls = String(stu.class_name).trim().toUpperCase();
     if (!cls || cls === 'TUDO') return false;
     if (!detectLevelFromClass(cls)) return false;
-    if (!confirmed) {
-      try { sessionStorage.setItem(SESSION_CONFIRMED_KEY, '1'); } catch (_) {}
-    }
     return true;
   }
 
@@ -470,9 +475,9 @@
       return true;
     }
     pendingPlayAction = (typeof onConfirmed === 'function') ? onConfirmed : null;
-    roleGateNotice = reasonText || 'Nhập biệt danh ẩn danh và lớp học trước khi vào làm bài.';
+    roleGateNotice = reasonText || 'Vui lòng chọn vai trò trước khi bắt đầu làm bài.';
     toast(roleGateNotice);
-    openRoleGate('student');
+    openRoleGate('choose');
     return false;
   }
 
@@ -486,30 +491,134 @@
     }
   }
 
+  let currentGateStep = 'choose'; // 'choose' | 'student'
+
   function renderRoleGateContent(modal) {
-    const savedStu = window.state?.student || loadSavedStudent() || null;
+    const isLoggedStudent = isSessionConfirmed() && Boolean(window.state?.student?.nickname);
+    const savedStu = isLoggedStudent ? window.state.student : loadSavedStudent();
     const isLegacyGuest = !savedStu?.class_name || String(savedStu.class_name).trim().toUpperCase() === 'TUDO';
-    const defNick = isLegacyGuest ? '' : (savedStu?.nickname || '');
-    const defCls = isLegacyGuest ? '' : (savedStu?.class_name || '');
+    const defNick = isLoggedStudent && !isLegacyGuest ? (savedStu?.nickname || '') : '';
+    const defCls = isLoggedStudent && !isLegacyGuest ? (savedStu?.class_name || '') : '';
     if (savedStu?.avatar && AVATARS.includes(savedStu.avatar)) {
       selectedAvatar = savedStu.avatar;
     }
 
+    if (currentGateStep === 'choose' && !isLoggedStudent) {
+      const hasPrevLocal = !isLegacyGuest && Boolean(savedStu?.nickname && savedStu?.class_name);
+      modal.innerHTML = `
+        <div class="w-full max-w-xl overflow-hidden rounded-3xl bg-white shadow-2xl border border-slate-200">
+          <div class="flex items-center justify-between gap-3 bg-gradient-to-r from-[#0f172a] via-[#1d4ed8] to-[#4f46e5] px-6 py-5 text-white">
+            <div class="flex items-center gap-3 min-w-0">
+              <img src="assets/logo-tinh-tao-online.png" alt="Tỉnh Táo Online" class="h-10 w-auto shrink-0 object-contain" />
+              <div class="min-w-0">
+                <h2 class="text-base sm:text-lg font-extrabold tracking-tight text-white truncate">Chọn Vai Trò Tham Gia</h2>
+                <p class="text-[11.5px] text-blue-100 truncate">Bạn đang duyệt web ở chế độ khách — hãy chọn vai trò phù hợp.</p>
+              </div>
+            </div>
+            <button type="button" id="rg-close-btn" aria-label="Đóng" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/15 text-sm font-bold text-white hover:bg-white/25 transition">✕</button>
+          </div>
+
+          <div class="p-6 space-y-4">
+            ${roleGateNotice ? `
+              <div class="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-semibold text-amber-900">
+                ${esc(roleGateNotice)}
+              </div>
+            ` : ''}
+
+            <div class="grid gap-3.5 sm:grid-cols-2">
+              <button type="button" id="rg-pick-student" class="group rounded-2xl border-2 border-blue-200 bg-gradient-to-b from-blue-50/70 to-white p-5 text-left transition hover:border-blue-600 hover:shadow-lg">
+                <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-md group-hover:scale-105 transition">
+                  ${RG_ICO.backpack}
+                </div>
+                <div class="mt-3.5 text-base font-extrabold text-slate-900">Tôi là Học sinh</div>
+                <p class="mt-1 text-xs leading-relaxed text-slate-600">
+                  Nhập biệt danh ẩn danh &amp; lớp để chơi 60 tình huống, quét mã QR vào lớp và nhận Giấy khen.
+                </p>
+                <div class="mt-3 inline-flex items-center gap-1 text-xs font-extrabold text-blue-700">
+                  Tiếp tục với vai trò Học sinh →
+                </div>
+              </button>
+
+              <a href="/giaovien" class="group rounded-2xl border-2 border-indigo-200 bg-gradient-to-b from-indigo-50/70 to-white p-5 text-left transition hover:border-indigo-600 hover:shadow-lg block">
+                <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-md group-hover:scale-105 transition">
+                  ${RG_ICO.grad}
+                </div>
+                <div class="mt-3.5 text-base font-extrabold text-slate-900">Tôi là Giáo viên</div>
+                <p class="mt-1 text-xs leading-relaxed text-slate-600">
+                  Đăng nhập hoặc đăng ký (bằng tài khoản / Google) để mở phòng lớp QR, xem điểm và tải giáo án.
+                </p>
+                <div class="mt-3 inline-flex items-center gap-1 text-xs font-extrabold text-indigo-700">
+                  Đến Cổng Giáo viên (/giaovien) →
+                </div>
+              </a>
+            </div>
+
+            ${hasPrevLocal ? `
+              <div class="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  ${renderAvatarHtml(savedStu.avatar || 'stu-01', 30)}
+                  <div class="min-w-0">
+                    <div class="text-xs font-extrabold text-slate-800 truncate">Hồ sơ gần nhất: ${esc(savedStu.nickname)} (Lớp ${esc(savedStu.class_name)})</div>
+                    <div class="text-[11px] text-slate-500">Nhấn để tiếp tục nhanh trên thiết bị này</div>
+                  </div>
+                </div>
+                <button type="button" id="rg-quick-resume" class="ui-btn-primary ui-btn-xs">Tiếp tục ngay</button>
+              </div>
+            ` : ''}
+
+            <p class="text-center text-[11px] text-slate-500">
+              Hệ thống bảo vệ quyền riêng tư tuyệt đối — học sinh chơi ẩn danh, tài khoản giáo viên được xác minh qua /admin.
+            </p>
+          </div>
+        </div>
+      `;
+
+      modal.querySelector('#rg-close-btn')?.addEventListener('click', () => closeRoleGate());
+      modal.querySelector('#rg-pick-student')?.addEventListener('click', () => {
+        currentGateStep = 'student';
+        renderRoleGateContent(modal);
+      });
+      modal.querySelector('#rg-quick-resume')?.addEventListener('click', () => {
+        const restored = restoreStudentFromStorage();
+        if (restored) {
+          try {
+            sessionStorage.setItem(ROLE_KEY, 'student');
+            sessionStorage.setItem(SESSION_CONFIRMED_KEY, '1');
+          } catch (_) {}
+          applyRoleUI('student');
+          const nextAction = pendingPlayAction;
+          pendingPlayAction = null;
+          roleGateNotice = '';
+          closeRoleGate(true);
+          toast(`Chào mừng ${restored.nickname} (Lớp ${restored.class_name}) quay lại!`);
+          if (typeof nextAction === 'function') {
+            setTimeout(() => { try { nextAction(); } catch (err) { console.error(err); } }, 120);
+          }
+        }
+      });
+      return;
+    }
+
     modal.innerHTML = `
-      <div class="w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl border border-slate-200">
-        <!-- Clean minimalist header -->
-        <div class="flex items-center justify-between gap-3 border-b border-slate-200 bg-slate-900 px-5 py-4 text-white">
+      <div class="w-full max-w-lg overflow-hidden rounded-3xl bg-white shadow-2xl border border-slate-200">
+        <!-- Clean EdTech header -->
+        <div class="flex items-center justify-between gap-3 bg-gradient-to-r from-[#0f172a] via-[#1d4ed8] to-[#4f46e5] px-5 py-4 text-white">
           <div class="flex items-center gap-3 min-w-0">
             <img src="assets/logo-tinh-tao-online.png" alt="Tỉnh Táo Online" class="h-9 w-auto shrink-0 object-contain" />
             <div class="min-w-0">
               <h2 class="text-base sm:text-lg font-extrabold tracking-tight text-white truncate">Hồ Sơ Học Sinh Ẩn Danh</h2>
-              <p class="text-[11.5px] text-slate-300 truncate">Chỉ lưu biệt danh, lớp và điểm số học tập.</p>
+              <p class="text-[11.5px] text-blue-100 truncate">Chỉ lưu biệt danh, lớp và điểm số học tập.</p>
             </div>
           </div>
-          <button type="button" id="rg-close-btn" aria-label="Đóng" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/10 text-sm font-bold text-white hover:bg-white/20 transition">✕</button>
+          <button type="button" id="rg-close-btn" aria-label="Đóng" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/15 text-sm font-bold text-white hover:bg-white/25 transition">✕</button>
         </div>
 
         <div class="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
+          ${!isLoggedStudent ? `
+            <button type="button" id="rg-back-choose" class="inline-flex items-center gap-1 text-xs font-bold text-blue-700 hover:underline">
+              ← Quay lại chọn vai trò
+            </button>
+          ` : ''}
           ${roleGateNotice ? `
             <div class="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-semibold text-amber-900">
               ${esc(roleGateNotice)}
@@ -521,13 +630,13 @@
               <div class="sm:col-span-7">
                 <label for="rg-stu-nick" class="mb-1.5 block text-xs font-bold text-slate-700">Biệt danh ẩn danh</label>
                 <div class="flex gap-2">
-                  <input id="rg-stu-nick" type="text" maxlength="20" value="${esc(defNick)}" placeholder="VD: CaoBacSo..." class="h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-medium outline-none focus:border-[#1e3a8a]" />
+                  <input id="rg-stu-nick" type="text" maxlength="20" value="${esc(defNick)}" placeholder="VD: CaoBacSo..." class="h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-medium outline-none focus:border-blue-600" />
                   <button type="button" id="rg-stu-random" title="Tạo biệt danh ngẫu nhiên" class="h-10 w-10 shrink-0 flex items-center justify-center rounded-xl border border-slate-300 bg-slate-50 text-slate-700 hover:bg-slate-100 active:scale-95 transition">${RG_ICO.shuffle}</button>
                 </div>
               </div>
               <div class="sm:col-span-5">
                 <label for="rg-stu-class" class="mb-1.5 block text-xs font-bold text-slate-700">Lớp</label>
-                <input id="rg-stu-class" type="text" maxlength="12" value="${esc(defCls)}" placeholder="VD: 3A, 8A1, 11C" class="h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-medium uppercase outline-none focus:border-[#1e3a8a]" />
+                <input id="rg-stu-class" type="text" maxlength="12" value="${esc(defCls)}" placeholder="VD: 3A, 8A1, 11C" class="h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-medium uppercase outline-none focus:border-blue-600" />
               </div>
               <div id="rg-class-level-hint" role="status" aria-live="polite" class="sm:col-span-12 hidden rounded-xl border px-3 py-2 text-xs font-semibold"></div>
             </div>
@@ -547,7 +656,7 @@
                         ? STUDENT_AVATARS.slice(0, 8)
                         : [...STUDENT_AVATARS.slice(0, 7), selectedAvatar]);
                   return list.map(av => `
-                    <button type="button" data-rg-avatar="${av}" class="h-10 sm:h-11 w-full flex items-center justify-center rounded-lg border-2 transition ${selectedAvatar === av ? 'border-[#1e3a8a] bg-blue-50 ring-1 ring-blue-300' : 'border-transparent bg-white hover:border-slate-300'}">${renderAvatarHtml(av, 34)}</button>
+                    <button type="button" data-rg-avatar="${av}" class="h-10 sm:h-11 w-full flex items-center justify-center rounded-lg border-2 transition ${selectedAvatar === av ? 'border-blue-600 bg-blue-50 ring-1 ring-blue-300' : 'border-transparent bg-white hover:border-slate-300'}">${renderAvatarHtml(av, 34)}</button>
                   `).join('');
                 })()}
               </div>
@@ -557,9 +666,9 @@
 
             <div class="flex flex-wrap gap-2">
               <button type="submit" id="rg-stu-submit" class="ui-btn-primary flex-1">
-                ${defNick ? 'Lưu thay đổi' : 'Xác nhận & Bắt đầu học'}
+                ${isLoggedStudent ? 'Lưu thay đổi' : 'Xác nhận & Bắt đầu học'}
               </button>
-              ${defNick ? '<button type="button" id="rg-stu-logout" class="ui-btn-secondary">Đăng xuất</button>' : ''}
+              ${isLoggedStudent ? '<button type="button" id="rg-stu-logout" class="ui-btn-secondary">Đăng xuất</button>' : ''}
             </div>
 
             <p class="text-[11px] text-slate-500 leading-relaxed">
@@ -569,13 +678,17 @@
 
           <div class="border-t border-slate-200 pt-3 flex items-center justify-between gap-2 text-xs">
             <span class="text-slate-500">Bạn là Giáo viên?</span>
-            <a href="/giaovien" class="font-bold text-[#1e3a8a] hover:underline">Đăng nhập tại Cổng Giáo viên →</a>
+            <a href="/giaovien" class="font-bold text-blue-700 hover:underline">Đăng nhập tại Cổng Giáo viên →</a>
           </div>
         </div>
       </div>
     `;
 
     modal.querySelector('#rg-close-btn')?.addEventListener('click', () => closeRoleGate());
+    modal.querySelector('#rg-back-choose')?.addEventListener('click', () => {
+      currentGateStep = 'choose';
+      renderRoleGateContent(modal);
+    });
 
     const nickInput = modal.querySelector('#rg-stu-nick');
     const clsInput = modal.querySelector('#rg-stu-class');
@@ -638,14 +751,15 @@
       try {
         localStorage.removeItem(STUDENT_KEY);
         sessionStorage.removeItem(SESSION_CONFIRMED_KEY);
+        sessionStorage.removeItem(ROLE_KEY);
         sessionStorage.removeItem('dca_student_token');
         localStorage.removeItem('dca_student_token');
       } catch (_) {}
       if (window.state) window.state.student = null;
       applySchoolLevelLock('', '');
-      applyRoleUI('student');
+      applyRoleUI('guest');
       closeRoleGate();
-      toast('Đã đăng xuất hồ sơ học sinh trên trình duyệt này.');
+      toast('Đã đăng xuất về chế độ Người vãng lai (Khách).');
     });
 
     modal.querySelector('#rg-student-form')?.addEventListener('submit', async (e) => {
@@ -749,6 +863,7 @@
     }
     closeRoleGate(true);
     showAllStudentAvatars = false;
+    currentGateStep = (preferredRole === 'student' || preferredRole === 'student-profile') ? 'student' : 'choose';
     const modal = document.createElement('div');
     modal.id = 'role-gate-modal';
     modal.className = 'fixed inset-0 z-[180] flex items-start sm:items-center justify-center overflow-y-auto bg-slate-950/70 p-3 sm:p-4 backdrop-blur-sm';
@@ -766,7 +881,7 @@
   window.restoreStudentFromStorage = restoreStudentFromStorage;
   window.hasConfirmedRoleForPlay = hasConfirmedRoleForPlay;
   window.requireRoleBeforePlay = requireRoleBeforePlay;
-  window.refreshTopbarAccount = () => renderAccountButton(document.body.dataset.activeRole || 'student');
+  window.refreshTopbarAccount = () => renderAccountButton(document.body.dataset.activeRole || 'guest');
 
   document.addEventListener('DOMContentLoaded', () => {
     try { sessionStorage.removeItem(TEACHER_DEMO_KEY); } catch (_) {}
@@ -790,6 +905,7 @@
       return;
     }
 
+    // Luồng học sinh quét mã QR vào thẳng phòng lớp
     if (params.get('room')) {
       try {
         sessionStorage.setItem(ROLE_KEY, 'student');
@@ -806,11 +922,19 @@
       return;
     }
 
-    const savedStudent = restoreStudentFromStorage();
-    applyRoleUI('student');
-    if (savedStudent) {
-      const lv = detectLevelFromClass(savedStudent.class_name || '');
-      if (lv) applySchoolLevelLock(lv, (savedStudent.class_name || '').toUpperCase());
+    // Chỉ khôi phục hồ sơ học sinh nếu TRONG PHIÊN NÀY người dùng đã chọn vai trò & xác nhận.
+    // Ngược lại, luôn khởi đầu ở chế độ Người vãng lai (Khách), chưa đăng nhập tài khoản.
+    if (isSessionConfirmed() && activeRole === 'student') {
+      const savedStudent = restoreStudentFromStorage();
+      applyRoleUI('student');
+      if (savedStudent) {
+        const lv = detectLevelFromClass(savedStudent.class_name || '');
+        if (lv) applySchoolLevelLock(lv, (savedStudent.class_name || '').toUpperCase());
+      }
+    } else {
+      if (window.state) window.state.student = null;
+      applySchoolLevelLock('', '');
+      applyRoleUI('guest');
     }
   });
 })();

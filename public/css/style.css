@@ -5186,13 +5186,41 @@ header#app-topbar #nav-login-btn.ui-account-pill:hover {
   height: 40px;
   padding: 0 16px;
   font-size: 13px;
-  background: #1e3a8a;
+  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
   color: #ffffff;
-  border: 1px solid #1e3a8a;
+  border: 1px solid #2563eb;
+  box-shadow: 0 8px 18px -8px rgba(37, 99, 235, 0.55);
 }
 .ui-btn-primary:hover {
-  background: #1d4ed8;
+  background: linear-gradient(135deg, #1d4ed8 0%, #4338ca 100%);
   border-color: #1d4ed8;
+  box-shadow: 0 10px 22px -8px rgba(37, 99, 235, 0.65);
+}
+.ui-btn-accent-soft {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border-radius: 10px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  height: 36px;
+  padding: 0 14px;
+  font-size: 12.5px;
+  background: #eef2ff;
+  color: #4338ca;
+  border: 1px solid #c7d2fe;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
+}
+.ui-btn-accent-soft:hover {
+  background: #e0e7ff;
+  border-color: #818cf8;
+  color: #3730a3;
+}
+.ui-btn-accent-soft:active {
+  transform: scale(0.98);
 }
 .ui-btn-lg {
   height: auto;
@@ -5296,56 +5324,71 @@ header#app-topbar #nav-login-btn.ui-account-pill:hover {
   border-radius: 10px;
 }
 
-/* 3. Restrained Section Kicker & Clean Stat Cards */
+/* 3. Harmonized EdTech Section Kicker & Color-Coded Stat Cards */
 .section-kicker {
   display: inline-flex;
   align-items: center;
   font-size: 10.5px;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  padding: 3px 9px;
-  border-radius: 6px;
-  background: #f1f5f9 !important;
-  color: #475569 !important;
-  border: 1px solid #e2e8f0 !important;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #eff6ff !important;
+  color: #1d4ed8 !important;
+  border: 1px solid #bfdbfe !important;
 }
 
 .stat-clean-card {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 0.85rem;
   background: #ffffff;
   border: 1px solid #e2e8f0;
-  border-radius: 14px;
+  border-top: 3px solid #2563eb;
+  border-radius: 16px;
   padding: 1rem 1.1rem;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+  box-shadow: 0 4px 16px -10px rgba(15, 23, 42, 0.1);
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
 }
 .stat-clean-card:hover {
-  border-color: #93c5fd;
-  box-shadow: 0 8px 20px -12px rgba(30, 58, 138, 0.18);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px -14px rgba(37, 99, 235, 0.25);
 }
 .stat-clean-ico {
-  width: 42px;
-  height: 42px;
-  border-radius: 10px;
-  background: #eff6ff;
-  color: #1e3a8a;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
+.stat-tone-blue { border-top-color: #2563eb; }
+.stat-tone-blue .stat-clean-ico { background: #eff6ff; color: #2563eb; }
+.stat-tone-blue .stat-clean-num { color: #1d4ed8; }
 
-/* Keep hero banner calm, dignified navy instead of overly loud purple */
+.stat-tone-violet { border-top-color: #7c3aed; }
+.stat-tone-violet .stat-clean-ico { background: #f5f3ff; color: #7c3aed; }
+.stat-tone-violet .stat-clean-num { color: #6d28d9; }
+
+.stat-tone-amber { border-top-color: #d97706; }
+.stat-tone-amber .stat-clean-ico { background: #fffbeb; color: #d97706; }
+.stat-tone-amber .stat-clean-num { color: #b45309; }
+
+.stat-tone-emerald { border-top-color: #059669; }
+.stat-tone-emerald .stat-clean-ico { background: #ecfdf5; color: #059669; }
+.stat-tone-emerald .stat-clean-num { color: #047857; }
+
+/* Vibrant yet refined EdTech hero banner */
 .teacher-welcome-banner {
-  border-radius: 20px !important;
-  background: linear-gradient(115deg, #0f172a 0%, #1e3a8a 58%, #1d4ed8 100%) !important;
-  box-shadow: 0 16px 36px -18px rgba(15, 23, 42, 0.42) !important;
+  border-radius: 22px !important;
+  background: linear-gradient(115deg, #0f172a 0%, #1d4ed8 55%, #4f46e5 100%) !important;
+  box-shadow: 0 18px 40px -18px rgba(37, 99, 235, 0.45) !important;
 }
 .teacher-welcome-banner .banner-scrim {
-  background: linear-gradient(90deg, rgba(15, 23, 42, 0.92) 0%, rgba(30, 58, 138, 0.78) 52%, rgba(30, 58, 138, 0.18) 80%, transparent 100%) !important;
+  background: linear-gradient(90deg, rgba(15, 23, 42, 0.9) 0%, rgba(29, 78, 216, 0.72) 52%, rgba(79, 70, 229, 0.16) 80%, transparent 100%) !important;
 }
 
 /* Compact non-overlapping Táo Bot FAB (below mobile sidebar drawer z-index) */
@@ -5377,14 +5420,31 @@ body.app-dark .stat-clean-card {
   background: #131c31 !important;
   border-color: #24324d !important;
 }
-body.app-dark .stat-clean-ico {
-  background: rgba(59, 130, 246, 0.16) !important;
+body.app-dark .stat-tone-blue { border-top-color: #3b82f6 !important; }
+body.app-dark .stat-tone-blue .stat-clean-ico { background: rgba(59, 130, 246, 0.16) !important; color: #93c5fd !important; }
+body.app-dark .stat-tone-blue .stat-clean-num { color: #60a5fa !important; }
+body.app-dark .stat-tone-violet { border-top-color: #a78bfa !important; }
+body.app-dark .stat-tone-violet .stat-clean-ico { background: rgba(139, 92, 246, 0.18) !important; color: #c4b5fd !important; }
+body.app-dark .stat-tone-violet .stat-clean-num { color: #c4b5fd !important; }
+body.app-dark .stat-tone-amber { border-top-color: #f59e0b !important; }
+body.app-dark .stat-tone-amber .stat-clean-ico { background: rgba(245, 158, 11, 0.18) !important; color: #fcd34d !important; }
+body.app-dark .stat-tone-amber .stat-clean-num { color: #fbbf24 !important; }
+body.app-dark .stat-tone-emerald { border-top-color: #10b981 !important; }
+body.app-dark .stat-tone-emerald .stat-clean-ico { background: rgba(16, 185, 129, 0.18) !important; color: #6ee7b7 !important; }
+body.app-dark .stat-tone-emerald .stat-clean-num { color: #34d399 !important; }
+body.app-dark .section-kicker {
+  background: rgba(37, 99, 235, 0.18) !important;
+  border-color: rgba(96, 165, 250, 0.35) !important;
   color: #93c5fd !important;
 }
-body.app-dark .section-kicker {
-  background: #1e293b !important;
-  border-color: #334155 !important;
-  color: #cbd5e1 !important;
+body.app-dark .ui-btn-accent-soft {
+  background: rgba(99, 102, 241, 0.18) !important;
+  border-color: rgba(129, 140, 248, 0.35) !important;
+  color: #c7d2fe !important;
+}
+body.app-dark .quick-dot {
+  background: rgba(59, 130, 246, 0.16) !important;
+  color: #93c5fd !important;
 }
 body.app-dark #start-form {
   background: transparent !important;

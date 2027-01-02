@@ -3859,7 +3859,8 @@ window.onload = async function () {
           body: JSON.stringify({ username, password })
         });
         sessionStorage.setItem('dca_teacher_token', res.token);
-        sessionStorage.setItem('dca_teacher_username', res.teacher?.username || username);
+        sessionStorage.setItem('dca_teacher_username', res.teacher?.full_name || res.teacher?.username || username);
+        if (res.teacher?.school_name) sessionStorage.setItem('dca_teacher_school', res.teacher.school_name);
         tlForm.reset();
         showToast('Đăng nhập giáo viên thành công!');
         renderTeacher();

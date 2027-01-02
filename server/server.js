@@ -480,48 +480,150 @@ app.get('/api/config/google', async (req, res) => {
   }
 });
 
-app.post('/api/teacher/google', teacherLoginLimiter, async (req, res) => {
+async function loadGoogleOAuthConfig() {
+  let activeClientId = GOOGLE_CLIENT_ID;
+  let activeWhitelist = [...TEACHER_EMAIL_WHITELIST];
   try {
-    let activeClientId = GOOGLE_CLIENT_ID;
-    let activeWhitelist = [...TEACHER_EMAIL_WHITELIST];
-    try {
-      const [cfgRows] = await db.query(
-        "SELECT setting_key, setting_value FROM site_settings WHERE setting_key IN ('google_client_id', 'teacher_email_whitelist')"
-      );
-      (cfgRows || []).forEach(r => {
-        if (r.setting_key === 'google_client_id' && r.setting_value.trim()) activeClientId = r.setting_value.trim();
-        if (r.setting_key === 'teacher_email_whitelist' && r.setting_value.trim()) {
-          activeWhitelist = r.setting_value.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
-        }
-      });
-    } catch (_) {}
+    const [cfgRows] = await db.query(
+      "SELECT setting_key, setting_value FROM site_settings WHERE setting_key IN ('google_client_id', 'teacher_email_whitelist')"
+    );
+    (cfgRows || []).forEach(r => {
+      if (r.setting_key === 'google_client_id' && r.setting_value.trim()) activeClientId = r.setting_value.trim();
+      if (r.setting_key === 'teacher_email_whitelist' && r.setting_value.trim()) {
+        activeWhitelist = r.setting_value.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+      }
+    });
+  } catch (_) {}
+  return { activeClientId, activeWhitelist };
+}
 
-    if (!activeClientId) {
-      return res.status(503).json({ error: 'Máy chủ chưa cấu hình GOOGLE_CLIENT_ID (có thể thiết lập trong Trang Quản trị /admin).' });
-    }
-    const credential = typeof req.body?.credential === 'string' ? req.body.credential.trim() : '';
-    if (!credential) {
-      return res.status(400).json({ error: 'Thiếu mã xác thực Google (credential).' });
-    }
+async function verifyGoogleCredentialToken(credential) {
+  const { activeClientId, activeWhitelist } = await loadGoogleOAuthConfig();
+  if (!activeClientId) {
+    return { status: 503, error: 'Máy chủ chưa cấu hình GOOGLE_CLIENT_ID (có thể thiết lập trong Trang Quản trị /admin).' };
+  }
+  const cleanCred = typeof credential === 'string' ? credential.trim() : '';
+  if (!cleanCred) {
+    return { status: 400, error: 'Thiếu mã xác thực Google (credential).' };
+  }
+  const verifyResp = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(cleanCred)}`);
+  const info = await verifyResp.json().catch(() => null);
+  if (!verifyResp.ok || !info || !info.email) {
+    return { status: 401, error: 'Token Google không hợp lệ hoặc đã hết hạn. Vui lòng chọn lại tài khoản Google.' };
+  }
+  if (info.aud !== activeClientId) {
+    return { status: 401, error: 'Google Client ID không khớp với cấu hình máy chủ.' };
+  }
+  if (String(info.email_verified) !== 'true') {
+    return { status: 401, error: 'Email Google chưa được xác minh.' };
+  }
+  const email = String(info.email).trim().toLowerCase();
+  const displayName = String(info.name || email.split('@')[0]).trim();
+  const picture = typeof info.picture === 'string' ? info.picture.trim() : '';
+  return { ok: true, email, displayName, picture, username: email.slice(0, 50), activeWhitelist };
+}
 
-    const verifyResp = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`);
-    const info = await verifyResp.json().catch(() => null);
-    if (!verifyResp.ok || !info || !info.email) {
-      return res.status(401).json({ error: 'Token Google không hợp lệ hoặc đã hết hạn.' });
-    }
-    if (info.aud !== activeClientId) {
-      return res.status(401).json({ error: 'Google Client ID không khớp với cấu hình máy chủ.' });
-    }
-    if (String(info.email_verified) !== 'true') {
-      return res.status(401).json({ error: 'Email Google chưa được xác minh.' });
-    }
-
-    const email = String(info.email).trim().toLowerCase();
-    const displayName = String(info.name || email.split('@')[0]).trim();
-    const username = email.slice(0, 50);
+// Bước 1 Đăng ký GV bằng Google: xác thực token Google & trả thông tin email/tên gợi ý để GV điền hồ sơ
+app.post('/api/teacher/google/preview', teacherLoginLimiter, async (req, res) => {
+  try {
+    const v = await verifyGoogleCredentialToken(req.body?.credential);
+    if (!v.ok) return res.status(v.status || 401).json({ error: v.error });
 
     const [existing] = await db.query(
-      'SELECT id, username, full_name, role, is_active, status FROM teachers WHERE username = ? LIMIT 1',
+      'SELECT id, username, full_name, school_name, status, is_active FROM teachers WHERE username = ? LIMIT 1',
+      [v.username]
+    );
+    const row = existing[0] || null;
+    res.json({
+      ok: true,
+      email: v.email,
+      suggested_name: row?.full_name || v.displayName,
+      school_name: row?.school_name || '',
+      picture: v.picture,
+      exists: Boolean(row),
+      status: row?.status || null,
+      is_active: row ? row.is_active : null
+    });
+  } catch (err) {
+    return serverError(res, err, 'POST /api/teacher/google/preview');
+  }
+});
+
+// Bước 2 Đăng ký GV bằng Google: lưu hồ sơ với đúng Họ tên Giáo viên & Trường công tác (Chờ Admin duyệt)
+app.post('/api/teacher/register-google', teacherLoginLimiter, async (req, res) => {
+  try {
+    const v = await verifyGoogleCredentialToken(req.body?.credential);
+    if (!v.ok) return res.status(v.status || 401).json({ error: v.error });
+
+    const fullName = typeof req.body?.full_name === 'string' ? req.body.full_name.trim().slice(0, 120) : '';
+    const schoolName = typeof req.body?.school_name === 'string' ? req.body.school_name.trim().slice(0, 160) : '';
+    const optionalPassword = typeof req.body?.password === 'string' ? req.body.password : '';
+
+    if (fullName.length < 2) {
+      return res.status(400).json({ error: 'Vui lòng nhập họ và tên đầy đủ của giáo viên.' });
+    }
+    if (schoolName.length < 2) {
+      return res.status(400).json({ error: 'Vui lòng nhập tên Trường / Đơn vị công tác để Admin đối chiếu.' });
+    }
+    if (optionalPassword && optionalPassword.length < 6) {
+      return res.status(400).json({ error: 'Nếu đặt mật khẩu dự phòng, mật khẩu phải dài tối thiểu 6 ký tự.' });
+    }
+
+    const [existing] = await db.query(
+      'SELECT id, status, is_active FROM teachers WHERE username = ? LIMIT 1',
+      [v.username]
+    );
+    const passwordHash = await bcrypt.hash(optionalPassword || crypto.randomBytes(24).toString('hex'), 10);
+
+    if (existing.length) {
+      if (existing[0].status === 'active' && existing[0].is_active === 1) {
+        return res.status(409).json({ error: 'Email Google này đã được phê duyệt và đang hoạt động. Thầy/cô vui lòng chuyển sang tab Đăng nhập.' });
+      }
+      if (existing[0].status === 'locked') {
+        return res.status(403).json({ error: 'Tài khoản Google này đang bị khóa. Vui lòng liên hệ Quản trị viên.' });
+      }
+      await db.query(
+        'UPDATE teachers SET full_name = ?, school_name = ?, password_hash = ?, provider = "google", status = "pending", is_active = 0 WHERE id = ?',
+        [fullName, schoolName, passwordHash, existing[0].id]
+      );
+      await writeAuditLog(v.username, 'Cập nhật hồ sơ ĐK Google (Chờ duyệt)', `${fullName} · ${schoolName}`);
+      return res.status(200).json({
+        ok: true,
+        pending: true,
+        email: v.email,
+        full_name: fullName,
+        school_name: schoolName,
+        message: `Đã cập nhật hồ sơ đăng ký cho ${fullName} (${v.email}). Tài khoản đang ở trạng thái CHỜ ADMIN DUYỆT tại /admin.`
+      });
+    }
+
+    await db.query(
+      'INSERT INTO teachers (username, password_hash, full_name, role, provider, status, school_name, is_active) VALUES (?, ?, ?, "teacher", "google", "pending", ?, 0)',
+      [v.username, passwordHash, fullName, schoolName]
+    );
+    await writeAuditLog(v.username, 'Đăng ký tài khoản GV bằng Google (Chờ duyệt)', `${fullName} · ${schoolName}`);
+    return res.status(201).json({
+      ok: true,
+      pending: true,
+      email: v.email,
+      full_name: fullName,
+      school_name: schoolName,
+      message: `Đã gửi hồ sơ đăng ký Giáo viên ${fullName} (${v.email})! Sau khi Quản trị viên phê duyệt tại /admin, thầy/cô đăng nhập bằng Google và hệ thống sẽ hiển thị tên "${fullName}".`
+    });
+  } catch (err) {
+    return serverError(res, err, 'POST /api/teacher/register-google');
+  }
+});
+
+app.post('/api/teacher/google', teacherLoginLimiter, async (req, res) => {
+  try {
+    const v = await verifyGoogleCredentialToken(req.body?.credential);
+    if (!v.ok) return res.status(v.status || 401).json({ error: v.error });
+
+    const { email, displayName, username, activeWhitelist } = v;
+
+    const [existing] = await db.query(
+      'SELECT id, username, full_name, school_name, role, is_active, status FROM teachers WHERE username = ? LIMIT 1',
       [username]
     );
 
@@ -542,32 +644,34 @@ app.post('/api/teacher/google', teacherLoginLimiter, async (req, res) => {
         'INSERT INTO teachers (username, password_hash, full_name, role, provider, status, is_active) VALUES (?, ?, ?, "teacher", "google", "active", 1)',
         [username, passwordHash, displayName]
       );
-      teacher = { id: ins.insertId, username, full_name: displayName, role: 'teacher' };
+      teacher = { id: ins.insertId, username, full_name: displayName, school_name: '', role: 'teacher' };
       isNew = true;
     } else {
-      // Ghi nhận yêu cầu ở trạng thái CHỜ DUYỆT (is_active=0) và CHẶN TUYỆT ĐỐI không cấp quyền vào Cổng Giáo viên
-      try {
-        const randomSecret = crypto.randomBytes(24).toString('hex');
-        const passwordHash = await bcrypt.hash(randomSecret, 10);
-        await db.query(
-          'INSERT IGNORE INTO teachers (username, password_hash, full_name, role, provider, status, is_active) VALUES (?, ?, ?, "teacher", "google", "pending", 0)',
-          [username, passwordHash, displayName]
-        );
-        await writeAuditLog(username, 'Yêu cầu GV qua Google (Chờ duyệt)', `${displayName} (${email})`);
-      } catch (_) {}
       return res.status(403).json({
-        error: 'Email Google này chưa có trong danh sách giáo viên được duyệt. Hệ thống đã ghi nhận yêu cầu ở trạng thái CHỜ ADMIN DUYỆT — vui lòng liên hệ Quản trị viên xác minh trong trang /admin.'
+        error: 'Email Google này chưa đăng ký tài khoản Giáo viên. Thầy/cô vui lòng chuyển sang tab "Đăng ký Giáo viên" → chọn "Đăng ký bằng Google" để điền Họ tên & Trường công tác gửi Admin duyệt.'
       });
     }
 
     const role = teacher.role === 'admin' ? 'admin' : 'teacher';
+    const registeredName = teacher.full_name || displayName;
     const token = jwt.sign(
-      { sub: teacher.id, username: teacher.username, full_name: teacher.full_name || displayName, email, role, provider: 'google' },
+      { sub: teacher.id, username: teacher.username, full_name: registeredName, email, role, provider: 'google' },
       JWT_SECRET,
       { expiresIn: JWT_EXPIRES_IN }
     );
-    await writeAuditLog(teacher.username, 'Đăng nhập Google', `Vai trò: ${role}`);
-    res.json({ token, isNew, teacher: { id: teacher.id, username: teacher.username, email, full_name: teacher.full_name || displayName, role } });
+    await writeAuditLog(teacher.username, 'Đăng nhập Google', `${registeredName} · Vai trò: ${role}`);
+    res.json({
+      token,
+      isNew,
+      teacher: {
+        id: teacher.id,
+        username: teacher.username,
+        email,
+        full_name: registeredName,
+        school_name: teacher.school_name || '',
+        role
+      }
+    });
   } catch (err) {
     return serverError(res, err, 'POST /api/teacher/google');
   }

@@ -1920,7 +1920,23 @@
     // Notification bell toggle
     $('#adm-notif-btn')?.addEventListener('click', () => $('#adm-notif-dropdown')?.classList.toggle('hidden'));
 
-    // Sidebar mobile
+    // Sidebar collapse rail (desktop) + mobile drawer
+    const SB_COLLAPSE_KEY = 'dca_admin_sb_collapsed';
+    const collapseBtn = $('#adm-collapse-toggle');
+    const applyAdminSbCollapsed = (collapsed) => {
+      document.body.classList.toggle('adm-sb-collapsed', !!collapsed);
+      if (collapseBtn) {
+        collapseBtn.setAttribute('aria-expanded', String(!collapsed));
+        collapseBtn.setAttribute('aria-label', collapsed ? 'Mở rộng thanh danh mục' : 'Thu gọn thanh danh mục');
+      }
+      try { localStorage.setItem(SB_COLLAPSE_KEY, collapsed ? '1' : '0'); } catch (_) {}
+      setTimeout(() => window.dispatchEvent(new Event('resize')), 320);
+    };
+    try { applyAdminSbCollapsed(localStorage.getItem(SB_COLLAPSE_KEY) === '1'); } catch (_) {}
+    collapseBtn?.addEventListener('click', () => {
+      applyAdminSbCollapsed(!document.body.classList.contains('adm-sb-collapsed'));
+    });
+
     $('#adm-open-sidebar')?.addEventListener('click', () => { $('#adm-sidebar')?.classList.add('open'); $('#adm-backdrop')?.classList.remove('hidden'); });
     const closeSb = () => { $('#adm-sidebar')?.classList.remove('open'); $('#adm-backdrop')?.classList.add('hidden'); };
     $('#adm-close-sidebar')?.addEventListener('click', closeSb);

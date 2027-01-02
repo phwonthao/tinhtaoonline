@@ -117,7 +117,7 @@
           </a>
         </div>
 
-        <!-- Right: Theme Toggle + Sound + Minigame + Unified Account / Logged-in State -->
+        <!-- Right: Theme Toggle + Minigame + Unified Account / Role Selector -->
         <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <div class="ux u447-topbar" title="Chuyển chế độ Sáng / Tối">
             <button type="button" id="app-theme-toggle" class="u447-b" role="switch" aria-checked="false" aria-label="Chuyển chế độ Sáng / Tối">
@@ -129,10 +129,7 @@
               <span class="u447-th"><svg viewBox="0 0 62 62" aria-hidden="true"><circle cx="22" cy="24" r="6.5"/><circle cx="40" cy="38" r="8"/><circle cx="39" cy="18" r="3.6"/></svg></span>
             </button>
           </div>
-          <button type="button" id="sound-toggle" title="Bật/Tắt âm thanh" aria-label="Bật hoặc tắt âm thanh" class="ui-icon-btn">
-            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
-          </button>
-          <button type="button" id="nav-play-cta" class="ui-btn-secondary ui-btn-sm">
+          <button type="button" id="nav-play-cta" class="ui-btn-accent-soft ui-btn-sm">
             Minigame
           </button>
           <div id="header-player" class="hidden items-center gap-1.5" aria-hidden="true">
@@ -179,7 +176,7 @@
         </div>
       </div>
 
-      <!-- 2. THỐNG KÊ HOẠT ĐỘNG HỌC TẬP (GỌN SẠCH, ĐỒNG BỘ MÀU SẮC) -->
+      <!-- 2. THỐNG KÊ HOẠT ĐỘNG HỌC TẬP (SẮC NÉT · MÀU SẮC HÀI HÒA ĐỒNG BỘ HỆ THỐNG) -->
       <section class="space-y-3" data-no-edu-icon="1">
         <div class="flex flex-wrap items-end justify-between gap-2">
           <div>
@@ -189,39 +186,39 @@
           <span id="real-stats-source" class="text-xs font-medium text-slate-500">Đang đồng bộ...</span>
         </div>
         <div class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-          <div class="stat-clean-card">
+          <div class="stat-clean-card stat-tone-blue">
             <div class="stat-clean-ico" aria-hidden="true">
               <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
             </div>
             <div class="min-w-0">
-              <div id="stat-real-users" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">0</div>
+              <div id="stat-real-users" class="stat-clean-num text-2xl sm:text-3xl font-extrabold tracking-tight">0</div>
               <div class="text-xs font-semibold leading-snug text-slate-500">Người tham gia</div>
             </div>
           </div>
-          <div class="stat-clean-card">
+          <div class="stat-clean-card stat-tone-violet">
             <div class="stat-clean-ico" aria-hidden="true">
               <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
             </div>
             <div class="min-w-0">
-              <div id="stat-real-classes" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">0</div>
+              <div id="stat-real-classes" class="stat-clean-num text-2xl sm:text-3xl font-extrabold tracking-tight">0</div>
               <div class="text-xs font-semibold leading-snug text-slate-500">Lớp học đang mở</div>
             </div>
           </div>
-          <div class="stat-clean-card">
+          <div class="stat-clean-card stat-tone-amber">
             <div class="stat-clean-ico" aria-hidden="true">
               <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
             </div>
             <div class="min-w-0">
-              <div id="stat-real-xp" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">0</div>
+              <div id="stat-real-xp" class="stat-clean-num text-2xl sm:text-3xl font-extrabold tracking-tight">0</div>
               <div class="text-xs font-semibold leading-snug text-slate-500">Tổng XP tích lũy</div>
             </div>
           </div>
-          <div class="stat-clean-card">
+          <div class="stat-clean-card stat-tone-emerald">
             <div class="stat-clean-ico" aria-hidden="true">
               <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
             </div>
             <div class="min-w-0">
-              <div id="stat-real-creations" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">0</div>
+              <div id="stat-real-creations" class="stat-clean-num text-2xl sm:text-3xl font-extrabold tracking-tight">0</div>
               <div class="text-xs font-semibold leading-snug text-slate-500">Bài cộng đồng</div>
             </div>
           </div>
@@ -229,37 +226,37 @@
       </section>
 
       <!-- 3. KHU VỰC CHỌN CẤP HỌC & KHỞI ĐỘNG NHIỆM VỤ -->
-      <section class="glass-card rounded-2xl p-5 sm:p-7 space-y-5" data-no-edu-icon="1">
+      <section class="glass-card rounded-2xl p-5 sm:p-7 space-y-5 border-t-[3px] border-t-blue-600" data-no-edu-icon="1">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <span class="section-kicker">Bước 1 · Phân hóa theo lứa tuổi</span>
             <h2 class="mt-1.5 text-lg sm:text-2xl font-extrabold tracking-tight text-slate-900">Chọn Cấp Học Để Bắt Đầu Trải Nghiệm</h2>
           </div>
-          <span class="rounded-md bg-slate-100 border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-600">20 tình huống / cấp · 5 chủ đề</span>
+          <span class="rounded-lg bg-blue-50 border border-blue-200 px-3 py-1 text-xs font-bold text-blue-700">20 tình huống / cấp · 5 chủ đề</span>
         </div>
 
         <form id="start-form" class="w-full space-y-4">
           <div class="grid gap-3 sm:gap-4 sm:grid-cols-3">
             <label class="cursor-pointer">
               <input type="radio" name="school_level" value="tieuhoc" class="peer sr-only" />
-              <div class="rounded-2xl border-2 border-slate-200 bg-white p-4 sm:p-5 text-center transition hover:border-blue-400 peer-checked:border-[#1e3a8a] peer-checked:bg-blue-50/50 peer-checked:shadow-sm">
-                <div class="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-700 font-extrabold text-sm">1–5</div>
+              <div class="level-pick-card level-tone-sky rounded-2xl border-2 border-slate-200 bg-white p-4 sm:p-5 text-center transition hover:border-sky-400 peer-checked:border-sky-600 peer-checked:bg-sky-50/70 peer-checked:shadow-sm">
+                <div class="level-pill mx-auto flex h-11 w-14 items-center justify-center rounded-xl bg-sky-100 text-sky-700 font-extrabold text-sm">1–5</div>
                 <div class="mt-3 text-base sm:text-lg font-extrabold text-slate-900">Tiểu học</div>
                 <div class="mt-1 text-xs font-medium text-slate-500">Lớp 1 – 5 · 20 câu trực quan (A–C)</div>
               </div>
             </label>
             <label class="cursor-pointer">
               <input type="radio" name="school_level" value="thcs" checked class="peer sr-only" />
-              <div class="rounded-2xl border-2 border-slate-200 bg-white p-4 sm:p-5 text-center transition hover:border-blue-400 peer-checked:border-[#1e3a8a] peer-checked:bg-blue-50/50 peer-checked:shadow-sm">
-                <div class="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-700 font-extrabold text-sm">6–9</div>
+              <div class="level-pick-card level-tone-blue rounded-2xl border-2 border-slate-200 bg-white p-4 sm:p-5 text-center transition hover:border-blue-400 peer-checked:border-blue-600 peer-checked:bg-blue-50/70 peer-checked:shadow-sm">
+                <div class="level-pill mx-auto flex h-11 w-14 items-center justify-center rounded-xl bg-blue-100 text-blue-700 font-extrabold text-sm">6–9</div>
                 <div class="mt-3 text-base sm:text-lg font-extrabold text-slate-900">THCS</div>
                 <div class="mt-1 text-xs font-medium text-slate-500">Lớp 6 – 9 · 20 câu tình huống thực tế</div>
               </div>
             </label>
             <label class="cursor-pointer">
               <input type="radio" name="school_level" value="thpt" class="peer sr-only" />
-              <div class="rounded-2xl border-2 border-slate-200 bg-white p-4 sm:p-5 text-center transition hover:border-blue-400 peer-checked:border-[#1e3a8a] peer-checked:bg-blue-50/50 peer-checked:shadow-sm">
-                <div class="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-700 font-extrabold text-sm">10–12</div>
+              <div class="level-pick-card level-tone-indigo rounded-2xl border-2 border-slate-200 bg-white p-4 sm:p-5 text-center transition hover:border-indigo-400 peer-checked:border-indigo-600 peer-checked:bg-indigo-50/70 peer-checked:shadow-sm">
+                <div class="level-pill mx-auto flex h-11 w-14 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700 font-extrabold text-sm">10–12</div>
                 <div class="mt-3 text-base sm:text-lg font-extrabold text-slate-900">THPT</div>
                 <div class="mt-1 text-xs font-medium text-slate-500">Lớp 10 – 12 · 20 câu phản biện nâng cao</div>
               </div>
@@ -281,54 +278,76 @@
       <!-- 4. Khối truy cập nhanh -->
       <div class="glass-card rounded-2xl p-5 sm:p-6" data-no-edu-icon="1">
         <div class="text-center">
-          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Bạn muốn làm gì hôm nay?</h2>
+          <span class="section-kicker">Khám phá tiện ích</span>
+          <h2 class="mt-1.5 text-lg sm:text-xl font-extrabold text-slate-900">Bạn muốn làm gì hôm nay?</h2>
           <p class="mt-1 text-xs text-slate-500">Chọn nhanh một mục bên dưới — miễn phí và bảo vệ quyền riêng tư.</p>
         </div>
 
         <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <button type="button" data-quick="lab" class="quick-card flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-[#1e3a8a] hover:shadow-sm">
+          <button type="button" data-quick="lab" class="quick-card quick-tone-sky flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-sky-400 hover:shadow-sm">
+            <span class="quick-dot mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-600">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 9V3"/><path d="M14 9V3"/><path d="M6.864 18.364 10 15.228V9h4v6.228l3.136 3.136A2 2 0 0 1 15.722 21H8.278a2 2 0 0 1-1.414-2.636Z"/></svg>
+            </span>
             <div>
               <div class="text-sm font-extrabold text-slate-900">Phòng Thí Nghiệm Số</div>
               <div class="mt-0.5 text-xs text-slate-500">Đo độ mạnh mật khẩu &amp; soi tin nhắn lừa đảo</div>
             </div>
           </button>
 
-          <button type="button" data-quick="minigame" class="quick-card flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-[#1e3a8a] hover:shadow-sm">
+          <button type="button" data-quick="minigame" class="quick-card quick-tone-violet flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-violet-400 hover:shadow-sm">
+            <span class="quick-dot mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-violet-50 text-violet-600">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="3"/><path d="M6 12h4"/><path d="M8 10v4"/><circle cx="15" cy="11" r="1"/><circle cx="17.5" cy="13" r="1"/></svg>
+            </span>
             <div>
               <div class="text-sm font-extrabold text-slate-900">Minigame Công Dân Số</div>
               <div class="mt-0.5 text-xs text-slate-500">Ai là triệu phú &amp; Cờ Tỷ Phú tương tác</div>
             </div>
           </button>
 
-          <button type="button" data-quick="buttons5" class="quick-card flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-[#1e3a8a] hover:shadow-sm">
+          <button type="button" data-quick="buttons5" class="quick-card quick-tone-amber flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-amber-400 hover:shadow-sm">
+            <span class="quick-dot mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </span>
             <div>
               <div class="text-sm font-extrabold text-slate-900">5 Nút xử lý sự cố</div>
               <div class="mt-0.5 text-xs text-slate-500">Hướng dẫn xử lý khi gặp rủi ro trên mạng</div>
             </div>
           </button>
 
-          <button type="button" data-quick="leaderboard" class="quick-card flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-[#1e3a8a] hover:shadow-sm">
+          <button type="button" data-quick="leaderboard" class="quick-card quick-tone-emerald flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-emerald-400 hover:shadow-sm">
+            <span class="quick-dot mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+            </span>
             <div>
               <div class="text-sm font-extrabold text-slate-900">Bảng Thành tích</div>
               <div class="mt-0.5 text-xs text-slate-500">Xem điểm XP và xếp hạng theo lớp</div>
             </div>
           </button>
 
-          <button type="button" data-quick="teacher" class="quick-card flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-[#1e3a8a] hover:shadow-sm">
+          <button type="button" data-quick="teacher" class="quick-card quick-tone-indigo flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-indigo-400 hover:shadow-sm">
+            <span class="quick-dot mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+            </span>
             <div>
               <div class="text-sm font-extrabold text-slate-900">Cổng Giáo viên</div>
               <div class="mt-0.5 text-xs text-slate-500">Đăng nhập riêng · Quản lý lớp, kết quả &amp; học liệu</div>
             </div>
           </button>
 
-          <button type="button" data-quick="guide" class="quick-card flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-[#1e3a8a] hover:shadow-sm">
+          <button type="button" data-quick="guide" class="quick-card quick-tone-blue flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-blue-400 hover:shadow-sm">
+            <span class="quick-dot mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+            </span>
             <div>
               <div class="text-sm font-extrabold text-slate-900">Thư viện Học liệu số</div>
               <div class="mt-0.5 text-xs text-slate-500">Kế hoạch bài dạy, phiếu học tập &amp; tài liệu 3 cấp</div>
             </div>
           </button>
 
-          <button type="button" data-quick="hotline" class="quick-card flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50/50 p-4 text-left transition hover:border-rose-400 hover:shadow-sm sm:col-span-2 lg:col-span-1">
+          <button type="button" data-quick="hotline" class="quick-card flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50/70 p-4 text-left transition hover:border-rose-400 hover:shadow-sm sm:col-span-2 lg:col-span-1">
+            <span class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-rose-100 text-rose-600">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+            </span>
             <div>
               <div class="text-sm font-extrabold text-rose-900">Hỗ trợ khẩn cấp 111</div>
               <div class="mt-0.5 text-xs text-rose-700">Tổng đài Bảo vệ trẻ em miễn phí 24/7</div>

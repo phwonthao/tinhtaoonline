@@ -65,50 +65,56 @@
   <div id="adm-app-shell" class="hidden">
     <div id="adm-backdrop" class="fixed inset-0 z-30 hidden bg-slate-950/50 backdrop-blur-xs lg:hidden"></div>
 
-    <!-- SIDEBAR (3 NHÓM CHỨC NĂNG) -->
+    <!-- SIDEBAR (3 NHÓM CHỨC NĂNG · HỖ TRỢ THU GỌN GIỐNG TRANG NGƯỜI DÙNG) -->
     <aside id="adm-sidebar" class="adm-sidebar no-print">
-      <div class="p-4 border-b border-white/10 space-y-3">
+      <button type="button" id="adm-collapse-toggle" class="adm-u040-tog" aria-expanded="true" aria-label="Thu gọn thanh danh mục" title="Thu gọn / Mở rộng danh mục" data-no-edu-icon="1">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5"/></svg>
+      </button>
+
+      <div class="adm-sb-header p-4 border-b border-white/10 space-y-3">
         <div class="flex items-center justify-between gap-2">
-          <img src="/assets/logo-tinh-tao-online.png" alt="Tỉnh Táo Online" class="h-10 w-auto object-contain" />
+          <img src="/assets/logo-tinh-tao-online.png" alt="Tỉnh Táo Online" class="adm-sb-logo h-10 w-auto object-contain" />
           <button type="button" id="adm-close-sidebar" class="lg:hidden rounded-lg bg-white/10 px-2.5 py-1 text-xs font-bold text-white">✕</button>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="adm-sb-badges flex items-center gap-2">
           <span id="adm-role-badge" class="inline-flex items-center gap-1 rounded-full bg-amber-400/20 border border-amber-300/40 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-200">👑 @admin</span>
           <span id="adm-db-pill" class="inline-flex items-center gap-1 rounded-full bg-emerald-400/20 border border-emerald-300/35 px-2 py-0.5 text-[10px] font-bold text-emerald-200">● MySQL</span>
         </div>
       </div>
 
-      <nav id="adm-nav" class="flex-1 overflow-y-auto px-3 py-3.5 space-y-4">
+      <nav id="adm-nav" class="adm-sb-nav flex-1 overflow-y-auto px-3 py-3.5 space-y-4">
         <!-- NHÓM 1: QUẢN TRỊ NỘI DUNG -->
         <div class="space-y-1">
-          <div class="px-2 pb-1 text-[10px] font-extrabold uppercase tracking-widest text-blue-300/75">1. Quản trị nội dung</div>
-          <button type="button" data-sec="questions" class="adm-nav-btn"><span>📝</span><span>5 Chủ đề &amp; Tình huống</span></button>
-          <button type="button" data-sec="handbook" class="adm-nav-btn"><span>📘</span><span>Cẩm nang &amp; Tài liệu</span></button>
-          <button type="button" data-sec="community" class="adm-nav-btn"><span>🛡️</span><span>Kiểm duyệt Cộng đồng</span></button>
-          <button type="button" data-sec="library" class="adm-nav-btn"><span>🎨</span><span>Thư viện &amp; Giấy khen</span></button>
+          <div class="adm-nav-group-label px-2 pb-1 text-[10px] font-extrabold uppercase tracking-widest text-blue-300/75">1. Quản trị nội dung</div>
+          <button type="button" data-sec="questions" title="5 Chủ đề &amp; Tình huống" class="adm-nav-btn"><span class="adm-nav-ico">📝</span><span class="adm-nav-label">5 Chủ đề &amp; Tình huống</span></button>
+          <button type="button" data-sec="handbook" title="Cẩm nang &amp; Tài liệu" class="adm-nav-btn"><span class="adm-nav-ico">📘</span><span class="adm-nav-label">Cẩm nang &amp; Tài liệu</span></button>
+          <button type="button" data-sec="community" title="Kiểm duyệt Cộng đồng" class="adm-nav-btn"><span class="adm-nav-ico">🛡️</span><span class="adm-nav-label">Kiểm duyệt Cộng đồng</span></button>
+          <button type="button" data-sec="library" title="Thư viện &amp; Giấy khen" class="adm-nav-btn"><span class="adm-nav-ico">🎨</span><span class="adm-nav-label">Thư viện &amp; Giấy khen</span></button>
         </div>
 
         <!-- NHÓM 2: QUẢN TRỊ TÀI KHOẢN -->
         <div class="space-y-1">
-          <div class="px-2 pb-1 text-[10px] font-extrabold uppercase tracking-widest text-amber-300/80">2. Quản trị tài khoản</div>
-          <button type="button" data-sec="users" id="nav-btn-users" class="adm-nav-btn"><span>👥</span><span>Tài khoản &amp; Phân quyền</span></button>
-          <button type="button" data-sec="classes" class="adm-nav-btn"><span>🏫</span><span>Lớp học &amp; Hồ sơ cá nhân</span></button>
+          <div class="adm-nav-group-label px-2 pb-1 text-[10px] font-extrabold uppercase tracking-widest text-amber-300/80">2. Quản trị tài khoản</div>
+          <button type="button" data-sec="users" id="nav-btn-users" title="Tài khoản &amp; Phân quyền" class="adm-nav-btn"><span class="adm-nav-ico">👥</span><span class="adm-nav-label">Tài khoản &amp; Phân quyền</span></button>
+          <button type="button" data-sec="classes" title="Lớp học &amp; Hồ sơ cá nhân" class="adm-nav-btn"><span class="adm-nav-ico">🏫</span><span class="adm-nav-label">Lớp học &amp; Hồ sơ cá nhân</span></button>
         </div>
 
         <!-- NHÓM 3: BÁO CÁO & LIÊN HỆ -->
         <div class="space-y-1">
-          <div class="px-2 pb-1 text-[10px] font-extrabold uppercase tracking-widest text-emerald-300/80">3. Báo cáo &amp; Liên hệ</div>
-          <button type="button" data-sec="stats" class="adm-nav-btn active"><span>📊</span><span>Thống kê hệ thống</span></button>
-          <button type="button" data-sec="feedback" class="adm-nav-btn"><span>📜</span><span>Phản hồi &amp; Nhật ký</span></button>
+          <div class="adm-nav-group-label px-2 pb-1 text-[10px] font-extrabold uppercase tracking-widest text-emerald-300/80">3. Báo cáo &amp; Liên hệ</div>
+          <button type="button" data-sec="stats" title="Thống kê hệ thống" class="adm-nav-btn active"><span class="adm-nav-ico">📊</span><span class="adm-nav-label">Thống kê hệ thống</span></button>
+          <button type="button" data-sec="feedback" title="Phản hồi &amp; Nhật ký" class="adm-nav-btn"><span class="adm-nav-ico">📜</span><span class="adm-nav-label">Phản hồi &amp; Nhật ký</span></button>
         </div>
       </nav>
 
-      <div class="p-3.5 border-t border-white/10 space-y-2">
-        <a href="/" target="_blank" class="flex items-center justify-center gap-1.5 w-full rounded-xl bg-white/10 hover:bg-white/20 px-3 py-2 text-xs font-extrabold text-white transition">
-          🌐 Mở Trang Học sinh (/)
+      <div class="adm-sb-footer p-3.5 border-t border-white/10 space-y-2" data-no-edu-icon="1">
+        <a href="/" target="_blank" title="Mở Trang Học sinh (/)" class="adm-sb-foot-btn flex items-center justify-center gap-1.5 w-full rounded-xl bg-white/10 hover:bg-white/20 px-3 py-2 text-xs font-extrabold text-white transition">
+          <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          <span class="adm-sb-foot-label">Mở Trang Học sinh (/)</span>
         </a>
-        <button type="button" id="adm-logout-btn" class="w-full rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/30 px-3 py-2 text-xs font-extrabold text-rose-100 transition">
-          🚪 Đăng xuất
+        <button type="button" id="adm-logout-btn" title="Đăng xuất" class="adm-sb-foot-btn flex items-center justify-center gap-1.5 w-full rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/30 px-3 py-2 text-xs font-extrabold text-rose-100 transition">
+          <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span class="adm-sb-foot-label">Đăng xuất</span>
         </button>
       </div>
     </aside>
@@ -118,7 +124,9 @@
       <!-- TOPBAR: Tìm chức năng · Sáng/Tối · Chuông thông báo · @admin -->
       <header class="adm-topbar shrink-0 z-20 flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 no-print">
         <div class="flex items-center gap-3 min-w-0">
-          <button type="button" id="adm-open-sidebar" class="lg:hidden flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white text-sm font-bold">☰</button>
+          <button type="button" id="adm-open-sidebar" data-no-edu-icon="1" aria-label="Mở menu quản trị" class="lg:hidden flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+          </button>
           <div class="min-w-0">
             <h2 id="adm-page-title" class="text-sm sm:text-base font-black text-slate-900 truncate">Thống kê hệ thống</h2>
             <p id="adm-page-sub" class="text-[11px] font-medium text-slate-500 truncate">Lượt chơi, tỷ lệ đúng/sai 5 chủ đề và 5 mức xếp loại toàn hệ thống</p>
