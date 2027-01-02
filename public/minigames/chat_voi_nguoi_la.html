@@ -206,7 +206,6 @@
     @media print {
       body { background: #fff !important; color: #000 !important; }
       .no-print { display: none !important; }
-      #view-guide { display: block !important; box-shadow: none !important; margin: 0 !important; padding: 0 !important; }
     }
   </style>
 </head>
@@ -531,23 +530,12 @@
               <span>Điều hướng &amp; Công cụ</span>
             </span>
           </div>
-          <div class="flex flex-wrap items-center gap-2.5">
-            <button id="btn-random-scenario" type="button" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#4F46E5] hover:brightness-105 active:scale-[0.98] text-white font-bold text-xs sm:text-[13px] shadow-md shadow-blue-600/20 transition inline-flex items-center gap-2">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <button id="btn-random-scenario" type="button" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#4F46E5] hover:brightness-105 active:scale-[0.98] text-white font-bold text-xs sm:text-[13px] shadow-md shadow-blue-600/20 transition inline-flex items-center gap-2 shrink-0">
               <i data-lucide="shuffle" class="w-4 h-4"></i>
               <span>Chơi ngẫu nhiên</span>
             </button>
-            <button id="btn-open-scoreboard" type="button" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-amber-50/70 text-[#172033] hover:text-amber-800 border border-slate-200 hover:border-amber-300 font-semibold text-xs sm:text-[13px] shadow-2xs transition active:scale-[0.98] inline-flex items-center gap-1.5">
-              <i data-lucide="trophy" class="w-4 h-4 text-amber-500"></i>
-              <span>Bảng điểm &amp; Huy hiệu</span>
-            </button>
-            <button id="btn-open-teacher" type="button" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-indigo-50/70 text-[#172033] hover:text-[#4F46E5] border border-slate-200 hover:border-indigo-300 font-semibold text-xs sm:text-[13px] shadow-2xs transition active:scale-[0.98] inline-flex items-center gap-1.5">
-              <i data-lucide="graduation-cap" class="w-4 h-4 text-[#4F46E5]"></i>
-              <span>Góc Giáo viên</span>
-            </button>
-            <button id="btn-open-guide" type="button" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-emerald-50/70 text-[#172033] hover:text-emerald-800 border border-slate-200 hover:border-emerald-300 font-semibold text-xs sm:text-[13px] shadow-2xs transition active:scale-[0.98] inline-flex items-center gap-1.5">
-              <i data-lucide="book-open" class="w-4 h-4 text-emerald-600"></i>
-              <span>Hướng dẫn dạy học</span>
-            </button>
+            <span class="text-xs font-medium text-[#64748B]">Chọn nhanh một tình huống chưa chơi để rèn phản xạ thực tế.</span>
           </div>
         </div>
 
@@ -749,11 +737,6 @@
         </div>
         <div id="res-takeaway" class="mt-1.5 text-base sm:text-lg font-extrabold text-indigo-900 leading-snug"></div>
         <p id="res-tip" class="mt-1 text-xs sm:text-sm text-slate-600"></p>
-        <button id="btn-res-guide" type="button" class="mt-2.5 inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-indigo-700 hover:text-indigo-900 hover:underline">
-          <i data-lucide="book-open" class="w-4 h-4 shrink-0"></i>
-          <span>Xem 5 nút xử lý an toàn</span>
-          <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
-        </button>
       </div>
 
       <!-- Reminder footer -->
@@ -779,268 +762,6 @@
       </div>
     </div>
   </section>
-
-  <!-- ==================== VIEW 5: SCOREBOARD & BADGES ==================== -->
-  <section id="view-scoreboard" class="hidden flex-1 w-full max-w-5xl mx-auto p-3 sm:p-6">
-    <div class="pro-card rounded-3xl p-5 sm:p-7 space-y-6">
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
-        <div>
-          <h2 class="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-2"><i data-lucide="trophy" class="w-6 h-6 text-amber-500"></i><span>Bảng điểm &amp; Hồ sơ Rèn luyện</span></h2>
-          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Theo dõi tiến độ rèn luyện 5 trụ cột an toàn trên không gian mạng của bạn.</p>
-        </div>
-        <button id="btn-close-scoreboard" type="button" class="px-4 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm">← Quay lại sảnh</button>
-      </div>
-
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div class="rounded-2xl bg-indigo-50 p-4 text-center">
-          <div id="sb-total-score" class="text-2xl font-black text-indigo-900">0</div>
-          <div class="text-xs font-bold text-indigo-700 mt-0.5">Tổng điểm</div>
-        </div>
-        <div class="rounded-2xl bg-emerald-50 p-4 text-center">
-          <div id="sb-completed" class="text-2xl font-black text-emerald-800">0/20</div>
-          <div class="text-xs font-bold text-emerald-700 mt-0.5">Nhiệm vụ đã xong</div>
-        </div>
-        <div class="rounded-2xl bg-amber-50 p-4 text-center">
-          <div id="sb-stars" class="text-2xl font-black text-amber-700">0/60</div>
-          <div class="text-xs font-bold text-amber-700 mt-0.5">Tổng số sao</div>
-        </div>
-        <div class="rounded-2xl bg-sky-50 p-4 text-center">
-          <div id="sb-avg-shield" class="text-2xl font-black text-sky-800">0%</div>
-          <div class="text-xs font-bold text-sky-700 mt-0.5">Khiên trung bình</div>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        <div class="lg:col-span-6 rounded-2xl border border-slate-200 p-4">
-          <h3 class="font-extrabold text-sm text-slate-800 mb-2 flex items-center gap-1.5"><i data-lucide="radar" class="w-4 h-4 text-indigo-600"></i><span>Mức độ thành thạo theo 7 chủ đề (%)</span></h3>
-          <div class="relative h-64">
-            <canvas id="student-radar-chart"></canvas>
-          </div>
-        </div>
-
-        <div class="lg:col-span-6 rounded-2xl border border-slate-200 p-4">
-          <h3 class="font-extrabold text-sm text-slate-800 mb-3 flex items-center gap-1.5"><i data-lucide="award" class="w-4 h-4 text-amber-500"></i><span>Huy hiệu Thành tích</span></h3>
-          <div id="badge-grid" class="grid grid-cols-2 gap-2.5"></div>
-        </div>
-      </div>
-
-      <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
-        <button id="btn-export-student-code" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm inline-flex items-center gap-1.5"><i data-lucide="copy" class="w-4 h-4"></i><span>Sao chép mã nộp kết quả cho Giáo viên</span></button>
-        <button id="btn-reset-progress" type="button" class="px-4 py-2 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 font-bold text-xs sm:text-sm inline-flex items-center gap-1.5"><i data-lucide="trash-2" class="w-4 h-4"></i><span>Đặt lại tiến độ cá nhân</span></button>
-      </div>
-    </div>
-  </section>
-
-  <!-- ==================== VIEW 6: TEACHER DASHBOARD ==================== -->
-  <section id="view-teacher" class="hidden flex-1 w-full max-w-6xl mx-auto p-3 sm:p-6">
-    <div class="pro-card rounded-3xl p-5 sm:p-7 space-y-6">
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
-        <div>
-          <h2 class="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-2"><i data-lucide="graduation-cap" class="w-6 h-6 text-indigo-600"></i><span>Góc Giáo viên – Theo dõi Kết quả Lớp học</span></h2>
-          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Xem tiến độ, điểm số và chủ đề học sinh hay mắc lỗi (dữ liệu hoàn toàn ẩn danh theo biệt danh).</p>
-        </div>
-        <div class="flex items-center gap-2 flex-wrap">
-          <button id="btn-teacher-csv" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm inline-flex items-center gap-1.5"><i data-lucide="download" class="w-4 h-4"></i><span>Xuất Excel (CSV)</span></button>
-          <button id="btn-close-teacher" type="button" class="px-4 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm">← Quay lại</button>
-        </div>
-      </div>
-
-      <!-- Teacher KPIs -->
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div class="rounded-2xl bg-indigo-50 p-4">
-          <div class="text-xs font-bold text-indigo-700">Tổng học sinh ghi nhận</div>
-          <div id="t-kpi-students" class="text-2xl font-black text-indigo-950 mt-1">0</div>
-        </div>
-        <div class="rounded-2xl bg-emerald-50 p-4">
-          <div class="text-xs font-bold text-emerald-700">Tỷ lệ hoàn thành TB</div>
-          <div id="t-kpi-completion" class="text-2xl font-black text-emerald-900 mt-1">0%</div>
-        </div>
-        <div class="rounded-2xl bg-amber-50 p-4">
-          <div class="text-xs font-bold text-amber-700">Điểm trung bình</div>
-          <div id="t-kpi-avgscore" class="text-2xl font-black text-amber-900 mt-1">0</div>
-        </div>
-        <div class="rounded-2xl bg-rose-50 p-4">
-          <div class="text-xs font-bold text-rose-700">Chủ đề cần lưu ý nhất</div>
-          <div id="t-kpi-weakest" class="text-sm sm:text-base font-black text-rose-900 mt-1.5">—</div>
-        </div>
-      </div>
-
-      <!-- Chart + Import -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div class="lg:col-span-7 rounded-2xl border border-slate-200 p-4">
-          <h3 class="font-extrabold text-sm text-slate-800 mb-2 flex items-center gap-1.5"><i data-lucide="bar-chart-3" class="w-4 h-4 text-indigo-600"></i><span>Tỷ lệ xử lý an toàn trung bình cả lớp theo 7 chủ đề (%)</span></h3>
-          <div class="relative h-64">
-            <canvas id="teacher-bar-chart"></canvas>
-          </div>
-        </div>
-        <div class="lg:col-span-5 rounded-2xl border border-slate-200 p-4 flex flex-col justify-between space-y-3">
-          <div>
-            <h3 class="font-extrabold text-sm text-slate-800 flex items-center gap-1.5"><i data-lucide="import" class="w-4 h-4 text-indigo-600"></i><span>Nhập mã kết quả từ học sinh</span></h3>
-            <p class="text-xs text-slate-500 mt-1">Học sinh bấm <em>"Sao chép mã kết quả"</em> và gửi qua nhóm lớp; giáo viên dán mã vào đây để tổng hợp vào bảng điểm lớp.</p>
-            <textarea id="teacher-import-input" rows="4" placeholder='Dán mã kết quả (ví dụ: CDS::eyJuaWNrIjoi...)' class="w-full mt-2 rounded-xl border border-slate-300 p-2.5 text-xs font-mono focus:outline-none focus:border-indigo-500"></textarea>
-            <button id="btn-teacher-import" type="button" class="mt-2 w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5"><i data-lucide="plus" class="w-4 h-4"></i><span>Thêm kết quả vào danh sách lớp</span></button>
-          </div>
-          <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-            <label class="flex items-center gap-2 text-xs font-semibold text-slate-600 cursor-pointer">
-              <input id="toggle-demo-students" type="checkbox" checked class="rounded text-indigo-600" />
-              Hiển thị 5 học sinh mẫu minh họa
-            </label>
-          </div>
-        </div>
-      </div>
-
-      <!-- Filter + Student Table -->
-      <div class="space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 class="font-extrabold text-base text-slate-800 flex items-center gap-1.5"><i data-lucide="users" class="w-4 h-4 text-indigo-600"></i><span>Danh sách kết quả học sinh</span></h3>
-          <div class="flex items-center gap-2">
-            <label for="teacher-class-filter" class="text-xs font-bold text-slate-600">Lọc theo lớp:</label>
-            <select id="teacher-class-filter" class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-700">
-              <option value="all">Tất cả lớp</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="overflow-x-auto rounded-2xl border border-slate-200">
-          <table class="w-full text-left text-xs sm:text-sm">
-            <thead class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
-              <tr>
-                <th class="px-4 py-3">Biệt danh (Ẩn danh)</th>
-                <th class="px-3 py-3">Lớp</th>
-                <th class="px-3 py-3">Tiến độ</th>
-                <th class="px-3 py-3">Tổng điểm</th>
-                <th class="px-3 py-3">Khiên TB</th>
-                <th class="px-3 py-3">Xếp loại</th>
-                <th class="px-3 py-3 text-right">Chi tiết</th>
-              </tr>
-            </thead>
-            <tbody id="teacher-table-body" class="divide-y divide-slate-100"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ==================== VIEW 7: TEACHING GUIDE ==================== -->
-  <section id="view-guide" class="hidden flex-1 w-full max-w-5xl mx-auto p-3 sm:p-6">
-    <div class="pro-card rounded-3xl p-5 sm:p-8 space-y-6">
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4 no-print">
-        <div>
-          <h2 class="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-2"><i data-lucide="book-open" class="w-6 h-6 text-indigo-600"></i><span>Hướng dẫn Tổ chức Hoạt động Dạy học</span></h2>
-          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Tài liệu dành cho giáo viên tích hợp trò chơi vào môn Tin học, Hoạt động trải nghiệm – Hướng nghiệp hoặc Sinh hoạt lớp.</p>
-        </div>
-        <div class="flex items-center gap-2">
-          <button id="btn-print-guide" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm inline-flex items-center gap-1.5"><i data-lucide="printer" class="w-4 h-4"></i><span>In hướng dẫn</span></button>
-          <button id="btn-close-guide" type="button" class="px-4 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm">← Quay lại</button>
-        </div>
-      </div>
-
-      <!-- 1. Mục tiêu & Nguyên tắc an toàn -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div class="rounded-2xl bg-indigo-50/70 border border-indigo-100 p-4">
-          <h3 class="font-extrabold text-indigo-950 text-base flex items-center gap-1.5"><i data-lucide="target" class="w-4 h-4 text-indigo-600"></i><span>1. Mục tiêu năng lực số</span></h3>
-          <ul class="mt-2 space-y-1.5 text-sm text-slate-700 list-disc pl-5">
-            <li>Nhận diện và thiết lập <strong>mật khẩu mạnh, xác thực 2 lớp (2FA)</strong>.</li>
-            <li>Phát hiện sớm các chiêu trò <strong>lừa đảo trực tuyến</strong> (link lạ, OTP, giả mạo bạn thân/admin).</li>
-            <li>Bảo vệ <strong>dữ liệu cá nhân</strong> và quyền riêng tư trên mạng xã hội, ứng dụng.</li>
-            <li>Thực hành <strong>ứng xử văn minh</strong>, phòng chống bắt nạt mạng và tin giả.</li>
-            <li>Tôn trọng <strong>bản quyền số</strong>, trích dẫn nguồn và trung thực khi dùng AI.</li>
-          </ul>
-        </div>
-        <div class="rounded-2xl bg-emerald-50/70 border border-emerald-100 p-4">
-          <h3 class="font-extrabold text-emerald-950 text-base flex items-center gap-1.5"><i data-lucide="lock" class="w-4 h-4 text-emerald-600"></i><span>2. Nguyên tắc bảo vệ dữ liệu học sinh</span></h3>
-          <ul class="mt-2 space-y-1.5 text-sm text-slate-700 list-disc pl-5">
-            <li>Học sinh <strong>chỉ dùng biệt danh ẩn danh</strong> (không nhập họ tên thật, SĐT, email hay địa chỉ).</li>
-            <li>Các tình huống thiết kế phù hợp tâm lý lứa tuổi THCS & THPT, không chứa nội dung bạo lực hay gây sốc.</li>
-            <li>Dữ liệu tiến độ lưu cục bộ trên trình duyệt; giáo viên thu thập kết quả qua mã chia sẻ ẩn danh hoặc tệp CSV.</li>
-          </ul>
-        </div>
-      </div>
-
-      <!-- 2. Kịch bản 45 phút -->
-      <div class="rounded-2xl border border-slate-200 p-5">
-        <h3 class="font-extrabold text-slate-900 text-base flex items-center gap-1.5"><i data-lucide="clock" class="w-4 h-4 text-indigo-600"></i><span>3. Gợi ý kịch bản tổ chức tiết học 45 phút</span></h3>
-        <div class="mt-3 grid grid-cols-1 sm:grid-cols-4 gap-3 text-sm">
-          <div class="rounded-xl bg-slate-50 p-3.5 border border-slate-200">
-            <div class="text-xs font-extrabold text-indigo-700 uppercase">Hoạt động 1 · 5 phút</div>
-            <div class="font-bold text-slate-900 mt-1">Khởi động & Tạo biệt danh</div>
-            <p class="text-xs text-slate-600 mt-1">Giáo viên chiếu 1 tình huống mức <em>Dễ</em> (VD: Admin báo trúng thưởng), cả lớp cùng giơ thẻ A/B/C.</p>
-          </div>
-          <div class="rounded-xl bg-slate-50 p-3.5 border border-slate-200">
-            <div class="text-xs font-extrabold text-emerald-700 uppercase">Hoạt động 2 · 20 phút</div>
-            <div class="font-bold text-slate-900 mt-1">Chinh phục nhiệm vụ</div>
-            <p class="text-xs text-slate-600 mt-1">Học sinh (cá nhân hoặc theo nhóm 2–4 em) hoàn thành tối thiểu 5 tình huống (mỗi chủ đề 1 tình huống).</p>
-          </div>
-          <div class="rounded-xl bg-slate-50 p-3.5 border border-slate-200">
-            <div class="text-xs font-extrabold text-amber-700 uppercase">Hoạt động 3 · 12 phút</div>
-            <div class="font-bold text-slate-900 mt-1">Thảo luận & Chốt quy tắc</div>
-            <p class="text-xs text-slate-600 mt-1">Giáo viên mở <strong>Góc Giáo viên</strong> xem biểu đồ chủ đề có tỷ lệ sai cao nhất để phân tích sâu và chốt 5 nút xử lý.</p>
-          </div>
-          <div class="rounded-xl bg-slate-50 p-3.5 border border-slate-200">
-            <div class="text-xs font-extrabold text-rose-700 uppercase">Hoạt động 4 · 8 phút</div>
-            <div class="font-bold text-slate-900 mt-1">Đánh giá & Mở rộng</div>
-            <p class="text-xs text-slate-600 mt-1">Học sinh sao chép mã kết quả gửi giáo viên xuất CSV; giao thử thách mức <em>Khó</em> về nhà.</p>
-          </div>
-        </div>
-      </div>
-
-      <!-- 3. Rubric đánh giá -->
-      <div class="rounded-2xl border border-slate-200 p-5">
-        <h3 class="font-extrabold text-slate-900 text-base flex items-center gap-1.5"><i data-lucide="clipboard-check" class="w-4 h-4 text-indigo-600"></i><span>4. Tiêu chí đánh giá kết quả học tập (Rubric)</span></h3>
-        <div class="overflow-x-auto mt-3">
-          <table class="w-full text-left text-xs sm:text-sm border-collapse">
-            <thead>
-              <tr class="bg-slate-100 text-slate-700">
-                <th class="p-2.5 border border-slate-200">Mức xếp loại</th>
-                <th class="p-2.5 border border-slate-200">Chỉ số khiên an toàn</th>
-                <th class="p-2.5 border border-slate-200">Mô tả năng lực đạt được</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td class="p-2.5 border border-slate-200 font-bold text-emerald-700">Xuất sắc (3 sao)</td>
-                <td class="p-2.5 border border-slate-200 font-semibold">85% – 100%</td>
-                <td class="p-2.5 border border-slate-200">Nhận diện chính xác rủi ro, chủ động kiểm chứng, bảo vệ bản thân và biết tìm hỗ trợ đúng cách.</td>
-              </tr>
-              <tr>
-                <td class="p-2.5 border border-slate-200 font-bold text-amber-700">Đạt yêu cầu (2 sao)</td>
-                <td class="p-2.5 border border-slate-200 font-semibold">60% – 84%</td>
-                <td class="p-2.5 border border-slate-200">Xử lý được phần lớn tình huống cơ bản nhưng đôi khi còn do dự trước áp lực tâm lý hoặc link/ứng dụng lạ.</td>
-              </tr>
-              <tr>
-                <td class="p-2.5 border border-slate-200 font-bold text-rose-700">Cần rèn luyện thêm (1 sao)</td>
-                <td class="p-2.5 border border-slate-200 font-semibold">&lt; 60%</td>
-                <td class="p-2.5 border border-slate-200">Còn dễ tin theo lời dụ dỗ hoặc chia sẻ thông tin nhạy cảm; cần đọc lại giải thích và chơi lại các tình huống.</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- 4. 5 nút xử lý -->
-      <div class="rounded-2xl bg-sky-50 border border-sky-200 p-5">
-        <h3 class="font-extrabold text-indigo-950 text-base flex items-center gap-1.5"><i data-lucide="shield-alert" class="w-4 h-4 text-indigo-600"></i><span>5. Quy tắc 5 nút xử lý khi gặp sự cố trên mạng</span></h3>
-        <div class="mt-3 grid grid-cols-1 sm:grid-cols-5 gap-2.5 text-xs">
-          <div class="bg-white rounded-xl p-3 border border-sky-100"><strong class="text-indigo-900 block">1. Dừng</strong>Ngừng tương tác, không bấm link, không gửi thêm thông tin.</div>
-          <div class="bg-white rounded-xl p-3 border border-sky-100"><strong class="text-indigo-900 block">2. Không lan truyền</strong>Không chuyển tiếp, không bình luận hùa theo nội dung xấu.</div>
-          <div class="bg-white rounded-xl p-3 border border-sky-100"><strong class="text-indigo-900 block">3. Lưu</strong>Chụp màn hình tin nhắn, tài khoản, đường dẫn làm bằng chứng.</div>
-          <div class="bg-white rounded-xl p-3 border border-sky-100"><strong class="text-indigo-900 block">4. Báo cáo</strong>Chặn và báo cáo tài khoản vi phạm trên nền tảng.</div>
-          <div class="bg-white rounded-xl p-3 border border-sky-100"><strong class="text-indigo-900 block">5. Chia sẻ</strong>Nói ngay với cha mẹ, thầy cô hoặc gọi <strong>111</strong> (24/7).</div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Student Detail Modal (Teacher view) -->
-  <div id="student-detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
-    <div class="bg-white text-slate-900 rounded-2xl max-w-lg w-full p-5 shadow-2xl max-h-[85vh] flex flex-col">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <h3 id="sdm-title" class="font-extrabold text-slate-900 text-base">Chi tiết học sinh</h3>
-        <button id="sdm-close" type="button" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 font-bold text-slate-600">✕</button>
-      </div>
-      <div id="sdm-body" class="mt-3 overflow-y-auto space-y-2 text-xs sm:text-sm"></div>
-    </div>
-  </div>
 
 <script>
 // ==================== 1. TOPICS & 20 INTERACTIVE SCENARIOS ====================
@@ -2761,68 +2482,6 @@ const BADGES = [
   { id: 'grooming', icon: 'siren', name: 'Khiên Chống Dụ Dỗ', desc: 'Hoàn thành 2/2 chủ đề Phòng chống dụ dỗ', check: (p) => countTopicDone(p, 'grooming') >= 2 }
 ];
 
-const DEMO_STUDENTS = [
-  {
-    id: 'demo-1', nick: 'Cáo Thông Minh', className: '8A1', isDemo: true,
-    results: {
-      'pw-1': { score: 960, shield: 100, stars: 3, safeCount: 4, totalSteps: 4 },
-      'pw-2': { score: 880, shield: 90, stars: 3, safeCount: 3, totalSteps: 4 },
-      'scam-1': { score: 940, shield: 95, stars: 3, safeCount: 4, totalSteps: 4 },
-      'scam-2': { score: 820, shield: 85, stars: 3, safeCount: 3, totalSteps: 4 },
-      'priv-1': { score: 920, shield: 100, stars: 3, safeCount: 4, totalSteps: 4 },
-      'cond-1': { score: 900, shield: 95, stars: 3, safeCount: 4, totalSteps: 4 },
-      'copy-1': { score: 760, shield: 75, stars: 2, safeCount: 3, totalSteps: 4 },
-      'copy-4': { score: 680, shield: 65, stars: 2, safeCount: 2, totalSteps: 4 }
-    }
-  },
-  {
-    id: 'demo-2', nick: 'Mèo Mũm Mĩm', className: '8A1', isDemo: true,
-    results: {
-      'pw-1': { score: 840, shield: 85, stars: 3, safeCount: 3, totalSteps: 4 },
-      'scam-1': { score: 720, shield: 70, stars: 2, safeCount: 2, totalSteps: 4 },
-      'scam-3': { score: 560, shield: 55, stars: 1, safeCount: 2, totalSteps: 4 },
-      'priv-2': { score: 910, shield: 95, stars: 3, safeCount: 4, totalSteps: 4 },
-      'cond-3': { score: 880, shield: 90, stars: 3, safeCount: 3, totalSteps: 4 },
-      'copy-2': { score: 620, shield: 60, stars: 2, safeCount: 2, totalSteps: 4 }
-    }
-  },
-  {
-    id: 'demo-3', nick: 'Sóc Siêu Tốc', className: '8A2', isDemo: true,
-    results: {
-      'pw-1': { score: 980, shield: 100, stars: 3, safeCount: 4, totalSteps: 4 },
-      'pw-3': { score: 940, shield: 95, stars: 3, safeCount: 4, totalSteps: 4 },
-      'scam-1': { score: 960, shield: 100, stars: 3, safeCount: 4, totalSteps: 4 },
-      'scam-4': { score: 890, shield: 90, stars: 3, safeCount: 3, totalSteps: 4 },
-      'priv-1': { score: 950, shield: 100, stars: 3, safeCount: 4, totalSteps: 4 },
-      'priv-3': { score: 860, shield: 85, stars: 3, safeCount: 3, totalSteps: 4 },
-      'cond-1': { score: 940, shield: 100, stars: 3, safeCount: 4, totalSteps: 4 },
-      'cond-2': { score: 900, shield: 90, stars: 3, safeCount: 3, totalSteps: 4 },
-      'copy-1': { score: 920, shield: 95, stars: 3, safeCount: 4, totalSteps: 4 },
-      'copy-3': { score: 840, shield: 85, stars: 3, safeCount: 3, totalSteps: 4 }
-    }
-  },
-  {
-    id: 'demo-4', nick: 'Gấu Trúc Nhỏ', className: '8A2', isDemo: true,
-    results: {
-      'pw-2': { score: 640, shield: 60, stars: 2, safeCount: 2, totalSteps: 4 },
-      'scam-2': { score: 520, shield: 50, stars: 1, safeCount: 1, totalSteps: 4 },
-      'priv-1': { score: 850, shield: 85, stars: 3, safeCount: 3, totalSteps: 4 },
-      'cond-1': { score: 780, shield: 80, stars: 2, safeCount: 3, totalSteps: 4 },
-      'copy-2': { score: 540, shield: 50, stars: 1, safeCount: 1, totalSteps: 4 }
-    }
-  },
-  {
-    id: 'demo-5', nick: 'Chim Cánh Cụt', className: '7B1', isDemo: true,
-    results: {
-      'pw-1': { score: 920, shield: 95, stars: 3, safeCount: 4, totalSteps: 4 },
-      'scam-1': { score: 860, shield: 85, stars: 3, safeCount: 3, totalSteps: 4 },
-      'priv-2': { score: 800, shield: 80, stars: 2, safeCount: 3, totalSteps: 4 },
-      'cond-4': { score: 940, shield: 100, stars: 3, safeCount: 4, totalSteps: 4 },
-      'copy-1': { score: 700, shield: 70, stars: 2, safeCount: 2, totalSteps: 4 }
-    }
-  }
-];
-
 const RANDOM_NICKS = [
   'Mèo Thông Thái', 'Cáo An Toàn', 'Sóc Nhanh Trí', 'Gấu Bảo Mật',
   'Cú Mắt Tinh', 'Thỏ Tỉnh Táo', 'Cá Heo Số', 'Chim Ưng Xanh', 'Sư Tử Nhí', 'Rùa Kiên Nhẫn'
@@ -2844,8 +2503,6 @@ let chatSession = null;
 let pendingTimers = [];
 let callInterval = null;
 let ringInterval = null;
-let studentRadarChart = null;
-let teacherBarChart = null;
 let audioCtx = null;
 
 function loadState() {
@@ -3011,8 +2668,9 @@ function clearChatTimers() {
 
 function showView(viewId) {
   clearChatTimers();
-  ['view-welcome', 'view-lobby', 'view-chat', 'view-result', 'view-scoreboard', 'view-teacher', 'view-guide'].forEach(id => {
+  ['view-welcome', 'view-lobby', 'view-chat', 'view-result'].forEach(id => {
     const el = document.getElementById(id);
+    if (!el) return;
     if (id === viewId) el.classList.remove('hidden');
     else el.classList.add('hidden');
   });
@@ -3849,230 +3507,7 @@ function finishScenario() {
   document.getElementById('btn-res-replay').onclick = () => startScenario(sc.id);
   document.getElementById('btn-res-copy').onclick = () => copyText(encodeStudentCode(appState.player));
   document.getElementById('btn-res-invite').onclick = () => copyText(`Thử thách Chat Với Người Lạ: Mình vừa đạt ${chatSession.score} điểm (${shield}% khiên an toàn) ở tình huống "${sc.title}"! Bạn có dám thử không?`);
-  document.getElementById('btn-res-guide').onclick = () => { appState.lastViewBeforeModal = 'lobby'; showView('view-guide'); };
   document.getElementById('btn-res-exit').onclick = () => { showView('view-welcome'); };
-}
-
-// ==================== 10. SCOREBOARD & CHARTS ====================
-function renderScoreboard() {
-  showView('view-scoreboard');
-  const stats = getPlayerStats(appState.player);
-  document.getElementById('sb-total-score').textContent = stats.totalScore.toLocaleString('vi-VN');
-  document.getElementById('sb-completed').textContent = `${stats.done}/${SCENARIOS.length}`;
-  document.getElementById('sb-stars').textContent = `${stats.totalStars}/${SCENARIOS.length * 3}`;
-  document.getElementById('sb-avg-shield').textContent = `${stats.avgShield}%`;
-
-  // Badges
-  document.getElementById('badge-grid').innerHTML = BADGES.map(b => {
-    const unlocked = b.check(appState.player);
-    return `
-      <div class="rounded-xl p-3 border ${unlocked ? 'bg-amber-50 border-amber-200' : 'bg-slate-50 border-slate-200 opacity-65'}">
-        <div class="flex items-center gap-2.5">
-          <span class="w-9 h-9 rounded-xl ${unlocked ? 'bg-amber-100 text-amber-700' : 'bg-slate-200/70 text-slate-500'} inline-flex items-center justify-center shrink-0">${lucideIcon(b.icon, 'w-5 h-5')}</span>
-          <div>
-            <div class="text-xs font-extrabold text-slate-900">${b.name}</div>
-            <div class="text-[11px] text-slate-500">${b.desc}</div>
-          </div>
-        </div>
-        <div class="mt-2 text-[10px] font-extrabold inline-flex items-center gap-1 ${unlocked ? 'text-emerald-700' : 'text-slate-400'}">${unlocked ? lucideIcon('check-circle-2', 'w-3 h-3') + '<span>ĐÃ MỞ KHÓA</span>' : lucideIcon('lock', 'w-3 h-3') + '<span>CHƯA MỞ</span>'}</div>
-      </div>
-    `;
-  }).join('');
-  refreshIcons();
-
-  // Radar chart by 5 topics
-  const topicAvgs = TOPICS.map(t => {
-    const scs = SCENARIOS.filter(s => s.topic === t.id);
-    const vals = scs.map(s => appState.player.results[s.id]?.shield).filter(v => typeof v === 'number');
-    return vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : 0;
-  });
-
-  const ctx = document.getElementById('student-radar-chart').getContext('2d');
-  if (studentRadarChart) studentRadarChart.destroy();
-  studentRadarChart = new Chart(ctx, {
-    type: 'radar',
-    data: {
-      labels: TOPICS.map(t => t.name),
-      datasets: [{
-        label: 'Mức an toàn (%)',
-        data: topicAvgs,
-        backgroundColor: 'rgba(37, 99, 235, 0.2)',
-        borderColor: '#2563eb',
-        borderWidth: 2,
-        pointBackgroundColor: '#1d4ed8'
-      }]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      scales: { r: { min: 0, max: 100, ticks: { stepSize: 25, font: { size: 10 } } } },
-      plugins: { legend: { display: false } }
-    }
-  });
-}
-
-// ==================== 11. TEACHER DASHBOARD ====================
-function getAllTeacherStudents() {
-  const list = [];
-  if (appState.player.nick && Object.keys(appState.player.results).length > 0) {
-    list.push({ id: 'current-user', nick: appState.player.nick + ' (Bạn)', className: appState.player.className || 'Chung', results: appState.player.results, isDemo: false });
-  }
-  appState.importedStudents.forEach((st, idx) => {
-    list.push({ id: 'imp-' + idx, nick: st.nick, className: st.className || 'Chung', results: st.results || {}, isDemo: false });
-  });
-  if (appState.showDemoStudents) {
-    DEMO_STUDENTS.forEach(d => list.push(d));
-  }
-  return list;
-}
-
-function renderTeacherDashboard() {
-  showView('view-teacher');
-  document.getElementById('toggle-demo-students').checked = appState.showDemoStudents;
-
-  const allStudents = getAllTeacherStudents();
-  const classFilterEl = document.getElementById('teacher-class-filter');
-  const prevFilter = classFilterEl.value || 'all';
-  const classes = [...new Set(allStudents.map(s => s.className || 'Chung'))].sort();
-  classFilterEl.innerHTML = `<option value="all">Tất cả lớp (${allStudents.length})</option>` + classes.map(c => `<option value="${escapeHtml(c)}">Lớp ${escapeHtml(c)}</option>`).join('');
-  classFilterEl.value = classes.includes(prevFilter) ? prevFilter : 'all';
-
-  const filtered = classFilterEl.value === 'all' ? allStudents : allStudents.filter(s => (s.className || 'Chung') === classFilterEl.value);
-
-  // KPIs
-  const totalStudents = filtered.length;
-  const statsArr = filtered.map(s => getPlayerStats(s));
-  const avgComp = totalStudents ? Math.round((statsArr.reduce((a, b) => a + b.done, 0) / (totalStudents * SCENARIOS.length)) * 100) : 0;
-  const avgScore = totalStudents ? Math.round(statsArr.reduce((a, b) => a + b.totalScore, 0) / totalStudents) : 0;
-
-  // Per-topic average shield
-  const topicMeans = TOPICS.map(t => {
-    const vals = [];
-    filtered.forEach(st => {
-      SCENARIOS.filter(s => s.topic === t.id).forEach(s => {
-        if (st.results && st.results[s.id]) vals.push(st.results[s.id].shield);
-      });
-    });
-    return { topic: t, avg: vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : 0, count: vals.length };
-  });
-
-  const playedTopics = topicMeans.filter(x => x.count > 0);
-  let weakestText = 'Chưa có dữ liệu';
-  if (playedTopics.length > 0) {
-    playedTopics.sort((a, b) => a.avg - b.avg);
-    weakestText = `${playedTopics[0].topic.name} (${playedTopics[0].avg}%)`;
-  }
-
-  document.getElementById('t-kpi-students').textContent = totalStudents;
-  document.getElementById('t-kpi-completion').textContent = avgComp + '%';
-  document.getElementById('t-kpi-avgscore').textContent = avgScore.toLocaleString('vi-VN');
-  document.getElementById('t-kpi-weakest').textContent = weakestText;
-
-  // Bar Chart
-  const ctx = document.getElementById('teacher-bar-chart').getContext('2d');
-  if (teacherBarChart) teacherBarChart.destroy();
-  teacherBarChart = new Chart(ctx, {
-    type: 'bar',
-    data: {
-      labels: topicMeans.map(x => x.topic.name),
-      datasets: [{
-        label: 'Khiên an toàn TB (%)',
-        data: topicMeans.map(x => x.avg),
-        backgroundColor: ['#4f46e5', '#e11d48', '#10b981', '#f59e0b', '#9333ea', '#06b6d4', '#ec4899'],
-        borderRadius: 8
-      }]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      scales: { y: { min: 0, max: 100 } },
-      plugins: { legend: { display: false } }
-    }
-  });
-
-  // Table
-  const tbody = document.getElementById('teacher-table-body');
-  if (filtered.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-slate-400">Chưa có dữ liệu học sinh. Hãy chơi thử hoặc bật học sinh mẫu minh họa.</td></tr>`;
-    return;
-  }
-
-  tbody.innerHTML = filtered.map((st, idx) => {
-    const s = getPlayerStats(st);
-    const grade = s.avgShield >= 85
-      ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-xs">Xuất sắc</span>'
-      : s.avgShield >= 60
-      ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-xs">Đạt yêu cầu</span>'
-      : '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold text-xs">Cần rèn thêm</span>';
-    return `
-      <tr class="hover:bg-slate-50">
-        <td class="px-4 py-3 font-bold text-slate-800">${escapeHtml(st.nick)} ${st.isDemo ? '<span class="text-[10px] text-slate-400 font-normal">(mẫu)</span>' : ''}</td>
-        <td class="px-3 py-3 text-slate-600 font-semibold">${escapeHtml(st.className || 'Chung')}</td>
-        <td class="px-3 py-3 font-semibold text-indigo-700">${s.done}/${SCENARIOS.length}</td>
-        <td class="px-3 py-3 font-bold text-slate-900">${s.totalScore.toLocaleString('vi-VN')}</td>
-        <td class="px-3 py-3 font-bold text-slate-800">${s.avgShield}%</td>
-        <td class="px-3 py-3">${grade}</td>
-        <td class="px-3 py-3 text-right">
-          <button data-st-idx="${idx}" type="button" class="btn-view-st px-3 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs">Xem</button>
-        </td>
-      </tr>
-    `;
-  }).join('');
-
-  tbody.querySelectorAll('.btn-view-st').forEach(btn => {
-    btn.addEventListener('click', () => openStudentDetailModal(filtered[Number(btn.dataset.stIdx)]));
-  });
-}
-
-function openStudentDetailModal(student) {
-  const modal = document.getElementById('student-detail-modal');
-  document.getElementById('sdm-title').textContent = `Chi tiết: ${student.nick} (Lớp ${student.className || 'Chung'})`;
-  const body = document.getElementById('sdm-body');
-  const entries = SCENARIOS.filter(sc => student.results && student.results[sc.id]);
-  if (entries.length === 0) {
-    body.innerHTML = '<p class="text-slate-500">Chưa hoàn thành tình huống nào.</p>';
-  } else {
-    body.innerHTML = entries.map(sc => {
-      const r = student.results[sc.id];
-      const topic = TOPICS.find(t => t.id === sc.topic);
-      return `
-        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
-          <div>
-            <div class="font-bold text-slate-800 flex items-center gap-1.5">${lucideIcon(topic.icon, 'w-3.5 h-3.5 text-indigo-600')}<span>${escapeHtml(sc.title)}</span></div>
-            <div class="text-[11px] text-slate-500">${topic.name} · An toàn: ${r.safeCount}/${r.totalSteps} bước</div>
-          </div>
-          <div class="text-right shrink-0">
-            <div class="font-extrabold text-indigo-900">${r.score} đ</div>
-            <div class="text-[11px] font-bold inline-flex items-center gap-1 ${r.shield >= 85 ? 'text-emerald-700' : r.shield >= 60 ? 'text-amber-700' : 'text-rose-700'}"><span>Khiên ${r.shield}%</span><span>·</span><span class="inline-flex items-center">${starsInlineHtml(r.stars)}</span></div>
-          </div>
-        </div>
-      `;
-    }).join('');
-  }
-  modal.classList.remove('hidden');
-  modal.classList.add('flex');
-  refreshIcons();
-}
-
-function exportTeacherCSV() {
-  const allStudents = getAllTeacherStudents();
-  const rows = [['Biệt danh', 'Lớp', 'Số nhiệm vụ hoàn thành', 'Tổng điểm', 'Tổng sao', 'Khiên an toàn TB (%)', 'Xếp loại']];
-  allStudents.forEach(st => {
-    const s = getPlayerStats(st);
-    const grade = s.avgShield >= 85 ? 'Xuất sắc' : (s.avgShield >= 60 ? 'Đạt yêu cầu' : 'Cần rèn thêm');
-    rows.push([st.nick, st.className || 'Chung', `${s.done}/${SCENARIOS.length}`, s.totalScore, s.totalStars, s.avgShield, grade]);
-  });
-  const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'ket-qua-chat-voi-nguoi-la.csv';
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-  showToast('Đã tải xuống tệp kết quả CSV!');
 }
 
 // ==================== 12. EVENT LISTENERS & INIT ====================
@@ -4100,8 +3535,6 @@ function initApp() {
   });
   document.getElementById('btn-nav-start').addEventListener('click', enterLobby);
 
-
-
   // Lobby buttons
   document.getElementById('btn-back-home').addEventListener('click', () => {
     showView('view-welcome');
@@ -4112,16 +3545,6 @@ function initApp() {
     const pool = unplayed.length > 0 ? unplayed : SCENARIOS;
     const pick = pool[Math.floor(Math.random() * pool.length)];
     startScenario(pick.id);
-  });
-
-  document.getElementById('btn-open-scoreboard').addEventListener('click', () => renderScoreboard());
-  document.getElementById('btn-open-teacher').addEventListener('click', () => {
-    appState.lastViewBeforeModal = 'lobby';
-    renderTeacherDashboard();
-  });
-  document.getElementById('btn-open-guide').addEventListener('click', () => {
-    appState.lastViewBeforeModal = 'lobby';
-    showView('view-guide');
   });
 
   // Diff filter chips
@@ -4154,70 +3577,6 @@ function initApp() {
     renderLobby();
   });
 
-  // Scoreboard controls
-  document.getElementById('btn-close-scoreboard').addEventListener('click', () => {
-    showView('view-lobby');
-    renderLobby();
-  });
-  document.getElementById('btn-export-student-code').addEventListener('click', () => {
-    copyText(encodeStudentCode(appState.player));
-  });
-  document.getElementById('btn-reset-progress').addEventListener('click', () => {
-    openConfirm('Đặt lại tiến độ cá nhân?', 'Toàn bộ điểm số, sao và huy hiệu trên trình duyệt này sẽ được xóa để chơi lại từ đầu.', () => {
-      appState.player.results = {};
-      saveState();
-      renderScoreboard();
-      showToast('Đã đặt lại tiến độ cá nhân.');
-    });
-  });
-
-  // Teacher controls
-  document.getElementById('btn-close-teacher').addEventListener('click', () => {
-    if (appState.lastViewBeforeModal === 'lobby' && appState.player.nick) {
-      showView('view-lobby');
-      renderLobby();
-    } else {
-      showView('view-welcome');
-    }
-  });
-  document.getElementById('teacher-class-filter').addEventListener('change', () => renderTeacherDashboard());
-  document.getElementById('toggle-demo-students').addEventListener('change', (e) => {
-    appState.showDemoStudents = e.target.checked;
-    saveState();
-    renderTeacherDashboard();
-  });
-  document.getElementById('btn-teacher-import').addEventListener('click', () => {
-    const ta = document.getElementById('teacher-import-input');
-    try {
-      const parsed = decodeStudentCode(ta.value);
-      appState.importedStudents.unshift(parsed);
-      saveState();
-      ta.value = '';
-      renderTeacherDashboard();
-      showToast(` Đã thêm kết quả của "${parsed.nick}"!`);
-    } catch (err) {
-      showToast('Mã kết quả không hợp lệ. Hãy yêu cầu học sinh bấm "Sao chép mã kết quả".');
-    }
-  });
-  document.getElementById('btn-teacher-csv').addEventListener('click', exportTeacherCSV);
-
-  // Student detail modal close
-  document.getElementById('sdm-close').addEventListener('click', () => {
-    const modal = document.getElementById('student-detail-modal');
-    modal.classList.add('hidden');
-    modal.classList.remove('flex');
-  });
-
-  // Guide controls
-  document.getElementById('btn-close-guide').addEventListener('click', () => {
-    if (appState.lastViewBeforeModal === 'lobby' && appState.player.nick) {
-      showView('view-lobby');
-      renderLobby();
-    } else {
-      showView('view-welcome');
-    }
-  });
-  document.getElementById('btn-print-guide').addEventListener('click', () => window.print());
   refreshIcons();
 }
 
