@@ -494,7 +494,11 @@
             <button type="button" id="comm-refresh-btn" class="text-blue-600 hover:underline normal-case font-bold">Cập nhật</button>
           </div>
           <div class="grid gap-4 md:grid-cols-2">
-          ${filtered.map(p => `
+          ${filtered.map(p => {
+            const sr = window.__SOCIAL_REACTIONS__;
+            const cKey = `comm:${p.id}`;
+            const st = sr ? sr.getStat(cKey) : { likes: 0, myReaction: '', reactions: {} };
+            return `
             <article class="rounded-2xl border border-emerald-200/80 border-t-[3px] border-t-emerald-500 bg-white p-4 shadow-xs flex flex-col justify-between gap-2.5">
               <div class="space-y-2">
                 <div class="flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
@@ -507,12 +511,28 @@
                 <h4 class="text-sm font-black text-slate-900 leading-snug">${escHtml(p.title)}</h4>
                 <p class="text-xs text-slate-600 leading-relaxed whitespace-pre-line">${escHtml(p.content)}</p>
               </div>
-              <div class="pt-2 border-t border-slate-100 text-[11px] font-bold text-slate-500">
-                Tác giả ẩn danh: <span class="text-slate-800">${escHtml(p.author_alias)}${p.class_name ? ` · Lớp ${escHtml(p.class_name)}` : ''}</span>
+              <div class="space-y-2 pt-2 border-t border-slate-100">
+                <div class="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-500">
+                  <span>Tác giả ẩn danh: <span class="text-slate-800">${escHtml(p.author_alias)}${p.class_name ? ` · Lớp ${escHtml(p.class_name)}` : ''}</span></span>
+                  ${sr ? sr.renderSummary(st.reactions, st.likes) : ''}
+                </div>
+                ${sr ? `<div class="pt-1 border-t border-slate-100 text-xs font-bold">${sr.renderPicker('community', cKey, st.myReaction)}</div>` : ''}
               </div>
-            </article>`).join('')}
+            </article>`;
+          }).join('')}
           </div>
         `;
+        if (!wrap.dataset.reactBound) {
+          wrap.dataset.reactBound = '1';
+          wrap.addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-action="react"], button[data-action="like"]');
+            if (!btn || !window.__SOCIAL_REACTIONS__) return;
+            const key = btn.dataset.key;
+            const rid = btn.dataset.action === 'react' ? (btn.dataset.reaction || 'like') : '__toggle__';
+            window.__SOCIAL_REACTIONS__.apply('community', key, rid);
+            loadApprovedPosts();
+          });
+        }
         document.getElementById('comm-refresh-btn')?.addEventListener('click', loadApprovedPosts);
       } catch (_) {}
     };

@@ -673,14 +673,126 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
     return lvl === 'tieuhoc';
   }
 
+  const SOCIAL_REACTIONS = [
+    { id: 'like',  label: 'Thích',         color: '#1877F2', img: '/assets/reactions/like.png' },
+    { id: 'love',  label: 'Yêu thích',     color: '#F33E58', img: '/assets/reactions/love.png' },
+    { id: 'care',  label: 'Thương thương', color: '#D97706', img: '/assets/reactions/care.png' },
+    { id: 'haha',  label: 'Haha',          color: '#D97706', img: '/assets/reactions/haha.png' },
+    { id: 'sad',   label: 'Buồn',          color: '#2563EB', img: '/assets/reactions/sad.png' },
+    { id: 'angry', label: 'Phẫn nộ',       color: '#EA580C', img: '/assets/reactions/angry.png' }
+  ];
+
+  function getReactionMeta(id) {
+    return SOCIAL_REACTIONS.find(r => r.id === id) || null;
+  }
+
+  function normalizeReactions(rawReactions, likes, liked, myReaction) {
+    const counts = {};
+    if (rawReactions && typeof rawReactions === 'object') {
+      SOCIAL_REACTIONS.forEach(r => {
+        const n = Math.max(0, Number(rawReactions[r.id] || 0));
+        if (n > 0) counts[r.id] = n;
+      });
+    }
+    const active = getReactionMeta(myReaction)?.id || (liked ? 'like' : '');
+    const sum = Object.values(counts).reduce((a, b) => a + b, 0);
+    const totalLikes = Math.max(0, Number(likes || 0));
+    if (sum === 0 && totalLikes > 0) {
+      counts[active || 'like'] = totalLikes;
+    } else if (active && !counts[active]) {
+      counts[active] = 1;
+    }
+    return { counts, myReaction: active };
+  }
+
+  function sumReactions(counts) {
+    return Object.values(counts || {}).reduce((a, b) => a + Math.max(0, Number(b || 0)), 0);
+  }
+
+  function computeNextReactionState(cur, targetReaction) {
+    const norm = normalizeReactions(cur.reactions, cur.likes, cur.liked, cur.myReaction);
+    const counts = { ...norm.counts };
+    const prev = norm.myReaction;
+    let nextReaction = '';
+    if (targetReaction === '__toggle__') {
+      nextReaction = prev ? '' : 'like';
+    } else if (getReactionMeta(targetReaction)) {
+      nextReaction = prev === targetReaction ? '' : targetReaction;
+    }
+    if (prev && counts[prev]) {
+      counts[prev] = Math.max(0, counts[prev] - 1);
+      if (!counts[prev]) delete counts[prev];
+    }
+    if (nextReaction) {
+      counts[nextReaction] = (counts[nextReaction] || 0) + 1;
+    }
+    const total = sumReactions(counts);
+    return {
+      ...cur,
+      reactions: counts,
+      myReaction: nextReaction,
+      liked: Boolean(nextReaction),
+      likes: total
+    };
+  }
+
+  function buildReactionSummaryHtml(reactions, totalLikes) {
+    const entries = SOCIAL_REACTIONS
+      .map(r => ({ ...r, count: Math.max(0, Number((reactions || {})[r.id] || 0)) }))
+      .filter(r => r.count > 0)
+      .sort((a, b) => b.count - a.count);
+    const total = entries.length ? entries.reduce((s, x) => s + x.count, 0) : Math.max(0, Number(totalLikes || 0));
+    const topIcons = entries.length
+      ? entries.slice(0, 3)
+      : [SOCIAL_REACTIONS[0]];
+    const titleTip = entries.length
+      ? entries.map(x => `${x.label}: ${x.count}`).join(' · ')
+      : 'Chưa có cảm xúc nào';
+    return `
+      <div class="flex items-center gap-1.5 font-semibold text-slate-600" title="${escSocial(titleTip)}">
+        <span class="social-react-stack" aria-hidden="true">
+          ${topIcons.map(r => `<img src="${r.img}" alt="${escSocial(r.label)}" loading="lazy" />`).join('')}
+        </span>
+        <span>${total}</span>
+      </div>`;
+  }
+
+  function buildReactionPickerHtml(kind, key, myReaction) {
+    const safeKind = escSocial(kind);
+    const safeKey = escSocial(key);
+    const active = getReactionMeta(myReaction);
+    const btnIconHtml = active
+      ? `<img src="${active.img}" alt="" class="social-react-btn-img" aria-hidden="true" />`
+      : `<svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11v9H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3Zm0 0 3.6-7.2A1.8 1.8 0 0 1 13.8 5v4h5a2 2 0 0 1 1.9 2.5l-1.5 6.2A2 2 0 0 1 17.3 20H7"/></svg>`;
+    const btnStyle = active ? ` style="color:${active.color};"` : '';
+    const btnLabel = active ? active.label : 'Thích';
+    return `
+      <div class="social-react-wrap" data-react-wrap="${safeKey}">
+        <div class="social-react-tray" role="group" aria-label="Chọn cảm xúc">
+          ${SOCIAL_REACTIONS.map(r => `
+            <button type="button" data-action="react" data-kind="${safeKind}" data-key="${safeKey}" data-reaction="${r.id}" aria-label="${escSocial(r.label)}" class="social-react-opt${active && active.id === r.id ? ' is-active' : ''}">
+              <span class="social-react-tip">${escSocial(r.label)}</span>
+              <img src="${r.img}" alt="${escSocial(r.label)}" loading="lazy" />
+            </button>`).join('')}
+        </div>
+        <button type="button" data-action="like" data-kind="${safeKind}" data-key="${safeKey}" aria-pressed="${active ? 'true' : 'false'}" aria-label="${active ? `Bỏ cảm xúc ${active.label}` : 'Thích hoặc chọn cảm xúc'}" class="flex items-center justify-center gap-1.5 rounded-xl py-2 transition hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${active ? 'font-extrabold' : 'text-slate-600'}"${btnStyle}>
+          ${btnIconHtml}<span>${escSocial(btnLabel)}</span>
+        </button>
+      </div>`;
+  }
+
   function getPostStat(key) {
     const map = loadPostStats();
     const s = map[key] || {};
+    const norm = normalizeReactions(s.reactions, s.likes, s.liked, s.myReaction);
+    const total = sumReactions(norm.counts);
     return {
-      likes: Math.max(0, Number(s.likes || 0)),
+      likes: total,
       shares: Math.max(0, Number(s.shares || 0)),
       views: Math.max(0, Number(s.views || 0)),
-      liked: !!s.liked,
+      liked: Boolean(norm.myReaction),
+      myReaction: norm.myReaction,
+      reactions: norm.counts,
       comments: Array.isArray(s.comments) ? s.comments : []
     };
   }
@@ -688,24 +800,55 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
   function updatePostStat(key, updater) {
     const map = loadPostStats();
     const existing = map[key] || {};
+    const norm = normalizeReactions(existing.reactions, existing.likes, existing.liked, existing.myReaction);
     const cur = {
-      likes: Math.max(0, Number(existing.likes || 0)),
+      likes: sumReactions(norm.counts),
       shares: Math.max(0, Number(existing.shares || 0)),
       views: Math.max(0, Number(existing.views || 0)),
-      liked: !!existing.liked,
+      liked: Boolean(norm.myReaction),
+      myReaction: norm.myReaction,
+      reactions: norm.counts,
       comments: Array.isArray(existing.comments) ? [...existing.comments] : []
     };
     const next = updater(cur);
+    const nextNorm = normalizeReactions(next.reactions, next.likes, next.liked, next.myReaction);
     map[key] = {
-      likes: Math.max(0, Number(next.likes || 0)),
+      likes: sumReactions(nextNorm.counts),
       shares: Math.max(0, Number(next.shares || 0)),
       views: Math.max(0, Number(next.views || 0)),
-      liked: !!next.liked,
+      liked: Boolean(nextNorm.myReaction),
+      myReaction: nextNorm.myReaction,
+      reactions: nextNorm.counts,
       comments: Array.isArray(next.comments) ? next.comments : []
     };
     savePostStats(map);
     return map[key];
   }
+
+  function applyReactionToPost(kind, key, reactionId) {
+    if (kind === 'creation') {
+      const list = loadUserCreations();
+      const item = list.find(x => x.id === key);
+      if (!item) return null;
+      const updated = computeNextReactionState(item, reactionId);
+      item.reactions = updated.reactions;
+      item.myReaction = updated.myReaction;
+      item.liked = updated.liked;
+      item.likes = updated.likes;
+      saveUserCreations(list);
+      return updated;
+    }
+    return updatePostStat(key, cur => computeNextReactionState(cur, reactionId));
+  }
+
+  window.__SOCIAL_REACTIONS__ = {
+    list: SOCIAL_REACTIONS,
+    getMeta: getReactionMeta,
+    getStat: getPostStat,
+    apply: applyReactionToPost,
+    renderSummary: buildReactionSummaryHtml,
+    renderPicker: buildReactionPickerHtml
+  };
 
   function shareSocialContent({ title, summary, url }) {
     const text = `${title}\n${summary || ''}${url ? '\n' + url : ''}\n— Chia sẻ từ Tỉnh Táo Online`;
@@ -730,36 +873,48 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
       return;
     }
     bar.classList.remove('hidden');
-    let st = { likes: 0, shares: 0, views: 0, liked: false };
+    let st = { likes: 0, shares: 0, views: 0, liked: false, myReaction: '', reactions: {} };
     if (activeReaderContext.kind === 'post') {
       st = getPostStat(activeReaderContext.key);
     } else if (activeReaderContext.kind === 'creation') {
       const item = loadUserCreations().find(x => x.id === activeReaderContext.key);
-      if (item) st = { likes: Number(item.likes || 0), shares: Number(item.shares || 0), views: Number(item.views || 0), liked: !!item.liked };
-    }
-    statsEl.innerHTML = `<span class="inline-flex items-center gap-1"><svg class="h-3.5 w-3.5 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11v9H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3Zm0 0 3.6-7.2A1.8 1.8 0 0 1 13.8 5v4h5a2 2 0 0 1 1.9 2.5l-1.5 6.2A2 2 0 0 1 17.3 20H7"/></svg>${st.likes} lượt thích</span> · <span>${st.shares} chia sẻ</span> · <span class="inline-flex items-center gap-1"><svg class="h-3.5 w-3.5 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="3"/></svg>${st.views} lượt xem</span>`;
-    likeBtn.className = st.liked
-      ? 'inline-flex items-center gap-1.5 rounded-xl border border-rose-500 bg-rose-500 px-4 py-2 text-xs font-extrabold text-white shadow-sm transition hover:bg-rose-600'
-      : 'inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-extrabold text-rose-700 transition hover:bg-rose-100';
-    likeBtn.innerHTML = st.liked
-      ? '<svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.5 12.6 12 20l-7.5-7.4a4.8 4.8 0 0 1 6.8-6.8L12 6.5l.7-.7a4.8 4.8 0 0 1 6.8 6.8Z"/></svg><span>Đã thích</span>'
-      : '<svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11v9H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3Zm0 0 3.6-7.2A1.8 1.8 0 0 1 13.8 5v4h5a2 2 0 0 1 1.9 2.5l-1.5 6.2A2 2 0 0 1 17.3 20H7"/></svg><span>Thích</span>';
-    likeBtn.onclick = () => {
-      if (activeReaderContext.kind === 'post') {
-        updatePostStat(activeReaderContext.key, cur => ({
-          ...cur,
-          liked: !cur.liked,
-          likes: Math.max(0, (cur.likes || 0) + (!cur.liked ? 1 : -1))
-        }));
-      } else if (activeReaderContext.kind === 'creation') {
-        const list = loadUserCreations();
-        const item = list.find(x => x.id === activeReaderContext.key);
-        if (item) {
-          item.liked = !item.liked;
-          item.likes = Math.max(0, (item.likes || 0) + (item.liked ? 1 : -1));
-          saveUserCreations(list);
-        }
+      if (item) {
+        const norm = normalizeReactions(item.reactions, item.likes, item.liked, item.myReaction);
+        st = { likes: sumReactions(norm.counts), shares: Number(item.shares || 0), views: Number(item.views || 0), liked: Boolean(norm.myReaction), myReaction: norm.myReaction, reactions: norm.counts };
       }
+    }
+    const activeMeta = getReactionMeta(st.myReaction);
+    statsEl.innerHTML = `<span class="inline-flex items-center gap-2">${buildReactionSummaryHtml(st.reactions, st.likes)}<span>· ${st.shares} chia sẻ · ${st.views} lượt xem</span></span>`;
+    likeBtn.className = activeMeta
+      ? 'inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-extrabold shadow-xs transition hover:bg-slate-50'
+      : 'inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs font-extrabold text-blue-700 transition hover:bg-blue-100';
+    likeBtn.style.color = activeMeta ? activeMeta.color : '';
+    likeBtn.innerHTML = activeMeta
+      ? `<img src="${activeMeta.img}" alt="" class="social-react-btn-img" aria-hidden="true" /><span>${escSocial(activeMeta.label)}</span>`
+      : '<svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11v9H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3Zm0 0 3.6-7.2A1.8 1.8 0 0 1 13.8 5v4h5a2 2 0 0 1 1.9 2.5l-1.5 6.2A2 2 0 0 1 17.3 20H7"/></svg><span>Thích</span>';
+
+    let readerTray = document.getElementById('ar-react-strip');
+    if (!readerTray) {
+      readerTray = document.createElement('div');
+      readerTray.id = 'ar-react-strip';
+      readerTray.className = 'inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-1 shadow-2xs';
+      likeBtn.parentNode?.insertBefore(readerTray, likeBtn.nextSibling);
+    }
+    readerTray.innerHTML = SOCIAL_REACTIONS.map(r => `
+      <button type="button" data-ar-react="${r.id}" title="${escSocial(r.label)}" aria-label="${escSocial(r.label)}" class="social-react-opt !w-7 !h-7${st.myReaction === r.id ? ' is-active' : ''}">
+        <span class="social-react-tip">${escSocial(r.label)}</span>
+        <img src="${r.img}" alt="${escSocial(r.label)}" class="!w-6 !h-6" />
+      </button>`).join('');
+    readerTray.querySelectorAll('[data-ar-react]').forEach(rb => {
+      rb.onclick = () => {
+        applyReactionToPost(activeReaderContext.kind === 'creation' ? 'creation' : 'post', activeReaderContext.key, rb.dataset.arReact);
+        syncReaderActions();
+        renderArticlesPage();
+      };
+    });
+
+    likeBtn.onclick = () => {
+      applyReactionToPost(activeReaderContext.kind === 'creation' ? 'creation' : 'post', activeReaderContext.key, '__toggle__');
       syncReaderActions();
       renderArticlesPage();
     };
@@ -796,7 +951,7 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
   const openCommentBoxes = new Set();
   let gridDelegationBound = false;
 
-  function renderPostCard({ key, kind, avatar, name, place, date, badge, badgeClass, title, text, image, imageAlt, inlineMediaHtml, likes, liked, shares, views, comments, actionsExtra }) {
+  function renderPostCard({ key, kind, avatar, name, place, date, badge, badgeClass, title, text, image, imageAlt, inlineMediaHtml, likes, liked, myReaction, reactions, shares, views, comments, actionsExtra }) {
     const isExpanded = expandedPosts.has(key);
     const isCmtOpen = openCommentBoxes.has(key);
     const isLong = String(text || '').trim().length > 140;
@@ -848,7 +1003,7 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
          <div data-cmt-err="${safeKey}" class="hidden text-[11px] font-bold text-rose-600 px-2"></div>`;
 
     return `
-      <article class="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm hover:shadow-md transition" data-post-key="${safeKey}">
+      <article class="social-post-card rounded-3xl border border-slate-200/80 bg-white shadow-sm hover:shadow-md transition" data-post-key="${safeKey}">
         <div class="px-4 pt-4">
           <div class="flex items-start justify-between gap-2">
             <div class="flex min-w-0 items-center gap-2.5">
@@ -872,17 +1027,12 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
         ${mediaBlock}
 
         <div class="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 text-xs text-slate-500">
-          <div class="flex items-center gap-1.5 font-semibold text-slate-600">
-            <span class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-blue-600 text-white" aria-hidden="true"><svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11v9H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3Zm0 0 3.6-7.2A1.8 1.8 0 0 1 13.8 5v4h5a2 2 0 0 1 1.9 2.5l-1.5 6.2A2 2 0 0 1 17.3 20H7"/></svg></span>
-            <span>${Number(likes || 0)}</span>
-          </div>
+          ${buildReactionSummaryHtml(reactions, likes)}
           <div>${cmts.length} bình luận · ${Number(shares || 0)} chia sẻ · ${Number(views || 0)} lượt xem</div>
         </div>
 
         <div class="grid grid-cols-3 gap-1 px-2 py-1.5 text-xs sm:text-sm font-bold text-slate-600">
-          <button type="button" data-action="like" data-kind="${escSocial(kind)}" data-key="${safeKey}" aria-pressed="${liked ? 'true' : 'false'}" aria-label="${liked ? 'Bỏ thích bài viết' : 'Thích bài viết'}" class="flex items-center justify-center gap-1.5 rounded-xl py-2 transition hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${liked ? 'text-blue-600 font-extrabold' : 'text-slate-600'}">
-            <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="${liked ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11v9H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3Zm0 0 3.6-7.2A1.8 1.8 0 0 1 13.8 5v4h5a2 2 0 0 1 1.9 2.5l-1.5 6.2A2 2 0 0 1 17.3 20H7"/></svg><span>${liked ? 'Đã thích' : 'Thích'}</span>
-          </button>
+          ${buildReactionPickerHtml(kind, key, myReaction || (liked ? 'like' : ''))}
           <button type="button" data-action="comment-toggle" data-key="${safeKey}" aria-expanded="${isCmtOpen ? 'true' : 'false'}" aria-label="Mở khung bình luận" class="flex items-center justify-center gap-1.5 rounded-xl py-2 transition hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${isCmtOpen ? 'text-blue-600' : 'text-slate-600'}">
             <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Bình luận</span>
           </button>
@@ -891,9 +1041,9 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
           </button>
         </div>
 
-        ${actionsExtra ? `<div class="border-t border-slate-100 bg-slate-50/70 px-4 py-2 flex flex-wrap items-center justify-end gap-2">${actionsExtra}</div>` : ''}
+        ${actionsExtra ? `<div class="border-t border-slate-100 bg-slate-50/70 rounded-b-3xl px-4 py-2 flex flex-wrap items-center justify-end gap-2">${actionsExtra}</div>` : ''}
 
-        <div data-cmt-box="${safeKey}" class="${isCmtOpen ? '' : 'hidden '}border-t border-slate-200/80 bg-slate-50/80 px-4 py-3 space-y-2.5">
+        <div data-cmt-box="${safeKey}" class="${isCmtOpen ? '' : 'hidden '}border-t border-slate-200/80 bg-slate-50/80 rounded-b-3xl px-4 py-3 space-y-2.5">
           <div class="max-h-56 overflow-y-auto space-y-2">${cmtListHtml}</div>
           ${cmtComposerHtml}
         </div>
@@ -1028,21 +1178,20 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
         openPostReaderByKind(kind, key);
         return;
       }
+      if (action === 'react') {
+        const rid = btn.dataset.reaction || 'like';
+        applyReactionToPost(kind, key, rid);
+        grid.querySelectorAll('.social-react-wrap.is-open').forEach(w => w.classList.remove('is-open'));
+        if (activeReaderContext && activeReaderContext.key === key) syncReaderActions();
+        renderArticlesPage();
+        return;
+      }
       if (action === 'like') {
-        if (kind === 'creation') {
-          const list = loadUserCreations();
-          const item = list.find(x => x.id === key);
-          if (!item) return;
-          item.liked = !item.liked;
-          item.likes = Math.max(0, (item.likes || 0) + (item.liked ? 1 : -1));
-          saveUserCreations(list);
-        } else {
-          updatePostStat(key, cur => ({
-            ...cur,
-            liked: !cur.liked,
-            likes: Math.max(0, (cur.likes || 0) + (!cur.liked ? 1 : -1))
-          }));
+        if (btn.dataset.longPressHandled === '1') {
+          btn.dataset.longPressHandled = '';
+          return;
         }
+        applyReactionToPost(kind, key, '__toggle__');
         if (activeReaderContext && activeReaderContext.key === key) syncReaderActions();
         renderArticlesPage();
         return;
@@ -1092,6 +1241,27 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
         const err = addCommentToPost(kind, key, btn.dataset.text || '');
         if (err && typeof window.showToast === 'function') window.showToast(err, true);
         renderArticlesPage();
+      }
+    });
+
+    // Mobile touch long-press to open 6-reaction tray + tap outside to close
+    let lpTimer = null;
+    grid.addEventListener('touchstart', (e) => {
+      const likeBtn = e.target.closest('button[data-action="like"]');
+      if (!likeBtn) return;
+      const wrap = likeBtn.closest('.social-react-wrap');
+      if (!wrap) return;
+      lpTimer = setTimeout(() => {
+        grid.querySelectorAll('.social-react-wrap.is-open').forEach(w => { if (w !== wrap) w.classList.remove('is-open'); });
+        wrap.classList.add('is-open');
+        likeBtn.dataset.longPressHandled = '1';
+      }, 320);
+    }, { passive: true });
+    grid.addEventListener('touchend', () => { if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; } }, { passive: true });
+    grid.addEventListener('touchmove', () => { if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; } }, { passive: true });
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.social-react-wrap')) {
+        document.querySelectorAll('.social-react-wrap.is-open').forEach(w => w.classList.remove('is-open'));
       }
     });
 
@@ -1160,6 +1330,8 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
           inlineMediaHtml: buildSocialVideoPlayerHtml(v),
           likes: st.likes,
           liked: st.liked,
+          myReaction: st.myReaction,
+          reactions: st.reactions,
           shares: st.shares,
           views: st.views,
           comments: st.comments,
@@ -1190,6 +1362,8 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
           imageAlt: `Minh họa cho bài viết ${a.title}`,
           likes: st.likes,
           liked: st.liked,
+          myReaction: st.myReaction,
+          reactions: st.reactions,
           shares: st.shares,
           views: st.views,
           comments: st.comments,
@@ -1217,6 +1391,8 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
           imageAlt: `Minh họa tài liệu ${m.title}`,
           likes: st.likes,
           liked: st.liked,
+          myReaction: st.myReaction,
+          reactions: st.reactions,
           shares: st.shares,
           views: st.views,
           comments: st.comments,
@@ -1247,6 +1423,8 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
           inlineMediaHtml: inlineMedia,
           likes: c.likes || 0,
           liked: !!c.liked,
+          myReaction: c.myReaction || (c.liked ? 'like' : ''),
+          reactions: c.reactions || (c.likes ? { like: c.likes } : {}),
           shares: c.shares || 0,
           views: c.views || 0,
           comments: Array.isArray(c.comments) ? c.comments : [],
