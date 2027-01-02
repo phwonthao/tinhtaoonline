@@ -1130,10 +1130,9 @@
               <div>
                 <label class="font-bold block mb-1">Model AI Gemini</label>
                 <select id="gm-model" class="adm-input">
-                  <option value="gemini-3.5-flash-lite" ${(s.gemini_model || 'gemini-3.5-flash-lite') === 'gemini-3.5-flash-lite' ? 'selected' : ''}>gemini-3.5-flash-lite (Khuyên dùng · Mới nhất)</option>
-                  <option value="gemini-3.0-flash" ${s.gemini_model === 'gemini-3.0-flash' ? 'selected' : ''}>gemini-3.0-flash</option>
-                  <option value="gemini-2.5-flash-lite" ${s.gemini_model === 'gemini-2.5-flash-lite' ? 'selected' : ''}>gemini-2.5-flash-lite</option>
-                  <option value="gemini-2.5-flash" ${s.gemini_model === 'gemini-2.5-flash' ? 'selected' : ''}>gemini-2.5-flash (Tài khoản cũ)</option>
+                  <option value="gemini-2.5-flash-lite" ${(!s.gemini_model || s.gemini_model === 'gemini-2.5-flash-lite' || /^gemini-3\./i.test(s.gemini_model)) ? 'selected' : ''}>gemini-2.5-flash-lite (Khuyên dùng · Nhanh &amp; Tiết kiệm)</option>
+                  <option value="gemini-2.5-flash" ${s.gemini_model === 'gemini-2.5-flash' ? 'selected' : ''}>gemini-2.5-flash (Thông minh hơn)</option>
+                  <option value="gemini-2.0-flash" ${s.gemini_model === 'gemini-2.0-flash' ? 'selected' : ''}>gemini-2.0-flash (Phiên bản ổn định)</option>
                 </select>
               </div>
               <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="adm-btn-soft text-center">🔑 Lấy khóa miễn phí tại Google AI Studio ↗</a>
@@ -2313,7 +2312,7 @@
       if (!(await admConfirm('Xác nhận Khôi phục Dữ liệu?', modeMsg, 'Tiến hành khôi phục'))) return;
       const r = await api('/api/admin/restore', { method: 'POST', body: JSON.stringify({ snapshot: parsed, mode }) });
       if (!r.ok) return toast(r.data?.error || 'Khôi phục dữ liệu thất bại.', 'error');
-      toast(`Khôi phục thành công! +${r.data.restored_settings} cấu hình, +${r.data.restored_questions} câu hỏi mới (bỏ qua ${r.data.skipped_questions} câu trùng).`);
+      toast(`Khôi phục thành công! +${r.data.restored_settings} cấu hình, +${r.data.restored_questions} câu hỏi, +${r.data.restored_materials || 0} tài liệu (bỏ qua ${r.data.skipped_questions} câu trùng).`);
       if (fileInp) fileInp.value = '';
       await loadAllData();
       renderSection();

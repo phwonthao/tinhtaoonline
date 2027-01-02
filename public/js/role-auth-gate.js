@@ -878,6 +878,94 @@
     renderRoleGateContent(modal);
   }
 
+  function deleteMyStudentData() {
+    const oldModal = document.getElementById('delete-my-data-modal');
+    if (oldModal) oldModal.remove();
+
+    const curStu = window.state?.student || loadSavedStudent();
+    const stuLabel = curStu?.nickname
+      ? `${esc(curStu.nickname)}${curStu.class_name ? ` (Lớp ${esc(curStu.class_name)})` : ''}`
+      : 'dữ liệu học tập trên thiết bị này';
+
+    const wrap = document.createElement('div');
+    wrap.id = 'delete-my-data-modal';
+    wrap.className = 'fixed inset-0 z-[260] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs';
+    wrap.innerHTML = `
+      <div class="relative w-full max-w-md rounded-3xl bg-white border border-slate-200 shadow-2xl p-6 text-center space-y-4">
+        <button type="button" data-dmd-close aria-label="Đóng" class="absolute top-3.5 right-3.5 flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-xs font-extrabold text-slate-500 hover:bg-slate-200 hover:text-slate-800 transition">✕</button>
+        <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-50 border border-rose-200 text-rose-600">
+          <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+        </div>
+        <div>
+          <h3 class="text-lg font-extrabold text-slate-900">Xóa dữ liệu của tôi?</h3>
+          <p class="mt-1.5 text-xs sm:text-sm text-slate-600 leading-relaxed">
+            Hệ thống sẽ xóa toàn bộ biệt danh, điểm XP, tiến độ làm bài và phiên đăng nhập của <strong>${stuLabel}</strong> trên máy chủ (nếu đang đăng nhập) và trên trình duyệt này.
+          </p>
+        </div>
+        <div class="flex items-center justify-center gap-2.5 pt-1">
+          <button type="button" data-dmd-close class="ui-btn-secondary flex-1">Hủy bỏ</button>
+          <button type="button" id="dmd-confirm-btn" class="flex-1 rounded-xl bg-rose-600 hover:bg-rose-700 px-4 py-2.5 text-xs sm:text-sm font-extrabold text-white shadow-md transition">Xóa ngay</button>
+        </div>
+      </div>
+    `;
+
+    const close = () => {
+      document.removeEventListener('keydown', onKey);
+      wrap.remove();
+    };
+    const onKey = (e) => { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', onKey);
+    wrap.addEventListener('click', (e) => { if (e.target === wrap) close(); });
+    wrap.querySelectorAll('[data-dmd-close]').forEach(b => b.addEventListener('click', close));
+
+    wrap.querySelector('#dmd-confirm-btn')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      btn.textContent = 'Đang xóa...';
+      try {
+        const stuToken = (() => {
+          try { return sessionStorage.getItem('dca_student_token') || localStorage.getItem('dca_student_token') || ''; } catch (_) { return ''; }
+        })();
+        if (stuToken) {
+          await fetch('/api/students/me', {
+            method: 'DELETE',
+            headers: { Authorization: `Bearer ${stuToken}` }
+          }).catch(() => {});
+        }
+      } catch (_) {}
+
+      const localKeys = [
+        STUDENT_KEY, PROFILES_KEY, ROLE_KEY, USED_NICKS_KEY,
+        'dca_student_token', 'dca_creations_v1', 'dca_creative_draft_v1',
+        'dca_home_campaign_v1', 'dca_room_results_v1', 'cong_dan_so_v1'
+      ];
+      localKeys.forEach(k => {
+        try { localStorage.removeItem(k); } catch (_) {}
+        try { sessionStorage.removeItem(k); } catch (_) {}
+      });
+      try { sessionStorage.removeItem(SESSION_CONFIRMED_KEY); } catch (_) {}
+
+      if (window.state) {
+        window.state.student = null;
+        window.state.progressMap = {};
+        window.state.rpgMissions = {};
+      }
+      const nickInp = document.getElementById('input-nickname');
+      const clsInp = document.getElementById('input-class');
+      if (nickInp) nickInp.value = '';
+      if (clsInp) clsInp.value = '';
+
+      applySchoolLevelLock('', '');
+      applyRoleUI('guest');
+      if (typeof window.switchTab === 'function') window.switchTab('home');
+      close();
+      toast('Đã xóa sạch toàn bộ dữ liệu học tập của bạn và đưa về chế độ Khách!');
+    });
+
+    document.body.appendChild(wrap);
+  }
+
+  window.deleteMyStudentData = deleteMyStudentData;
   window.openRoleGate = openRoleGate;
   window.restoreStudentFromStorage = restoreStudentFromStorage;
   window.hasConfirmedRoleForPlay = hasConfirmedRoleForPlay;

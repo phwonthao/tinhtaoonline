@@ -104,10 +104,13 @@
           try {
             const res = await apiFetch('/api/rpg/cosmetic', {
               method: 'POST',
-              body: JSON.stringify({ cosmetic_id: id })
+              body: JSON.stringify({ cosmetic_id: id, action: 'buy' })
             });
-            state.student.coins = res.coins;
-            state.student.cosmetics = res.cosmetics || [...ownedList, id];
+            state.student.coins = Number(res.coins ?? (Number(state.student.coins || 0) - item.cost));
+            state.student.cosmetics = Array.isArray(res.cosmetics) && res.cosmetics.includes(id)
+              ? res.cosmetics
+              : [...ownedList, id];
+            if (res.equipped_cosmetic) state.student.equipped_cosmetic = res.equipped_cosmetic;
           } catch (_) {
             state.student.coins = Number(state.student.coins || 0) - item.cost;
             state.student.cosmetics = [...ownedList, id];

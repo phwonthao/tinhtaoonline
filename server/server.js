@@ -858,6 +858,18 @@ app.post('/api/students/login', studentLoginLimiter, async (req, res) => {
   }
 });
 
+// Học sinh tự xóa dữ liệu ẩn danh của chính mình (quyền riêng tư)
+app.delete('/api/students/me', requireStudent, async (req, res) => {
+  try {
+    const studentId = req.student.id;
+    await db.query('DELETE FROM students WHERE id = ?', [studentId]);
+    if (typeof broadcastLeaderboardUpdate === 'function') broadcastLeaderboardUpdate();
+    res.json({ ok: true, deleted_id: studentId });
+  } catch (err) {
+    return serverError(res, err, 'DELETE /api/students/me');
+  }
+});
+
 // Ghi log từng lần trả lời câu hỏi của học sinh
 app.post('/api/answers', requireStudent, async (req, res) => {
   try {
@@ -1508,19 +1520,84 @@ app.get('/api/teacher/analytics', requireTeacher, async (req, res) => {
 });
 
 // ============================================================
-// LỚP HỌC
+// LỚP HỌC (Chống lộ đáp án correct_index cho công khai + Kiểm soát quyền sở hữu)
 // ============================================================
+function sanitizeCustomQuestionsPublic(list) {
+  return (Array.isArray(list) ? list : []).map(q => ({
+    id: q.id,
+    topic_slug: q.topic_slug || 'password',
+    difficulty: q.difficulty || 'Hiểu',
+    question_text: q.question_text || '',
+    option_a: q.option_a || '',
+    option_b: q.option_b || '',
+    option_c: q.option_c || '',
+    option_d: q.option_d || '',
+    hint: q.hint || ''
+  }));
+}
+
+function canManageOwnedById(req, createdById) {
+  if (!req.teacher) return false;
+  if (req.teacher.role === 'admin') return true;
+  if (createdById === null || createdById === undefined) return true; // Tương thích dữ liệu cũ trước khi lưu created_by
+  return Number(createdById) === Number(req.teacher.id);
+}
+
+function canManageOwnedByUsername(req, createdByUsername) {
+  if (!req.teacher) return false;
+  if (req.teacher.role === 'admin') return true;
+  if (!createdByUsername) return true;
+  return String(createdByUsername).toLowerCase() === String(req.teacher.username || '').toLowerCase();
+}
+
 app.get('/api/classes', async (req, res) => {
   try {
+    const caller = optionalTeacher(req);
     const [rows] = await db.query('SELECT * FROM classes ORDER BY created_at DESC');
-    res.json(rows.map(r => ({
-      ...r,
-      is_open: r.is_open !== 0,
-      student_codes: parseJsonArray(r.student_codes_json),
-      custom_questions: parseJsonArray(r.custom_questions_json)
-    })));
+    res.json(rows.map(r => {
+      const codes = parseJsonArray(r.student_codes_json);
+      const rawQuestions = parseJsonArray(r.custom_questions_json);
+      const canSeeAnswers = Boolean(
+        caller && (caller.role === 'admin' || !r.created_by || Number(r.created_by) === Number(caller.id))
+      );
+      const { student_codes_json, custom_questions_json, ...safeRow } = r;
+      return {
+        ...safeRow,
+        is_open: r.is_open !== 0,
+        student_codes: codes,
+        custom_questions: canSeeAnswers ? rawQuestions : sanitizeCustomQuestionsPublic(rawQuestions),
+        custom_questions_count: rawQuestions.length
+      };
+    }));
   } catch (err) {
     return serverError(res, err, 'GET /api/classes');
+  }
+});
+
+// Chấm điểm câu hỏi riêng của lớp ngay trên máy chủ (tránh lộ đáp án correct_index xuống trình duyệt)
+app.post('/api/classes/grade-answer', async (req, res) => {
+  try {
+    const inviteCode = String(req.body?.invite_code || '').trim().toUpperCase();
+    const questionId = String(req.body?.question_id || '').trim();
+    const chosenIndex = Number(req.body?.chosen_index);
+    if (!inviteCode || !questionId || !Number.isInteger(chosenIndex) || chosenIndex < 0 || chosenIndex > 3) {
+      return res.status(400).json({ error: 'Thông tin chấm điểm không hợp lệ.' });
+    }
+    const [rows] = await db.query('SELECT custom_questions_json, is_open FROM classes WHERE UPPER(invite_code) = ? LIMIT 1', [inviteCode]);
+    if (!rows.length) return res.status(404).json({ error: 'Không tìm thấy phòng lớp.' });
+    if (rows[0].is_open === 0) return res.status(403).json({ error: 'Phòng lớp hiện đang đóng.' });
+    const qs = parseJsonArray(rows[0].custom_questions_json);
+    const q = qs.find(item => String(item.id || '') === questionId);
+    if (!q) return res.status(404).json({ error: 'Không tìm thấy câu hỏi trong bộ đề của lớp.' });
+    const correctIndex = Math.min(3, Math.max(0, Number(q.correct_index) || 0));
+    res.json({
+      ok: true,
+      is_correct: chosenIndex === correctIndex,
+      correct_index: correctIndex,
+      explanation: String(q.explanation || 'Đáp án đúng theo bộ câu hỏi của giáo viên.')
+    });
+  } catch (err) {
+    return serverError(res, err, 'POST /api/classes/grade-answer');
   }
 });
 
@@ -1546,11 +1623,12 @@ app.post('/api/classes', requireTeacher, async (req, res) => {
       topic_choice: (typeof topic_choice === 'string' && topic_choice.trim() ? topic_choice.trim() : 'Tổng hợp – tất cả chủ đề').slice(0, 120),
       question_count: Math.min(100, Math.max(1, Number(question_count) || 10)),
       duration_mins: Math.min(180, Math.max(5, Number(duration_mins) || 35)),
-      invite_code: inviteCode
+      invite_code: inviteCode,
+      created_by: req.teacher.id
     };
     const [result] = await db.query(
-      'INSERT INTO classes (mode, school_name, class_name, school_level, student_count, teacher_alias, role_title, topic_choice, question_count, duration_mins, invite_code) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      [payload.mode, payload.school_name, payload.class_name, payload.school_level, payload.student_count, payload.teacher_alias, payload.role_title, payload.topic_choice, payload.question_count, payload.duration_mins, payload.invite_code]
+      'INSERT INTO classes (mode, school_name, class_name, school_level, student_count, teacher_alias, role_title, topic_choice, question_count, duration_mins, invite_code, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [payload.mode, payload.school_name, payload.class_name, payload.school_level, payload.student_count, payload.teacher_alias, payload.role_title, payload.topic_choice, payload.question_count, payload.duration_mins, payload.invite_code, payload.created_by]
     );
     res.status(201).json({ id: result.insertId, ...payload });
   } catch (err) {
@@ -1623,12 +1701,17 @@ async function writeAuditLog(username, action, detail) {
 }
 
 // ============================================================
-// SỬA / XÓA LỚP HỌC
+// SỬA / XÓA LỚP HỌC (Kiểm tra quyền sở hữu / Admin)
 // ============================================================
 app.put('/api/classes/:id', requireTeacher, async (req, res) => {
   try {
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'ID lớp không hợp lệ.' });
+    const [[existing]] = await db.query('SELECT id, created_by FROM classes WHERE id = ? LIMIT 1', [id]);
+    if (!existing) return res.status(404).json({ error: 'Không tìm thấy lớp học.' });
+    if (!canManageOwnedById(req, existing.created_by)) {
+      return res.status(403).json({ error: 'Bạn chỉ có thể chỉnh sửa lớp học do chính mình tạo (hoặc cần quyền Admin).' });
+    }
     const { school_name, class_name, school_level, student_count, teacher_alias, role_title, topic_choice, question_count, duration_mins } = req.body || {};
     const cleanClass = (typeof class_name === 'string' ? class_name : '').trim().toUpperCase();
     if (!cleanClass || cleanClass.length > 30) return res.status(400).json({ error: 'Tên lớp không hợp lệ.' });
@@ -1659,7 +1742,11 @@ app.delete('/api/classes/:id', requireTeacher, async (req, res) => {
   try {
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'ID lớp không hợp lệ.' });
-    const [existing] = await db.query('SELECT class_name FROM classes WHERE id = ?', [id]);
+    const [existing] = await db.query('SELECT class_name, created_by FROM classes WHERE id = ?', [id]);
+    if (!existing.length) return res.status(404).json({ error: 'Không tìm thấy lớp học.' });
+    if (!canManageOwnedById(req, existing[0].created_by)) {
+      return res.status(403).json({ error: 'Bạn chỉ có thể xóa lớp học do chính mình tạo (hoặc cần quyền Admin).' });
+    }
     await db.query('DELETE FROM classes WHERE id = ?', [id]);
     await writeAuditLog(req.teacher?.username, 'Xóa lớp học', existing[0]?.class_name || `ID ${id}`);
     res.json({ ok: true, id });
@@ -1715,6 +1802,11 @@ app.delete('/api/teacher/exams/:id', requireTeacher, async (req, res) => {
   try {
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'ID đề không hợp lệ.' });
+    const [[existing]] = await db.query('SELECT id, created_by FROM teacher_exams WHERE id = ? LIMIT 1', [id]);
+    if (!existing) return res.status(404).json({ error: 'Không tìm thấy đề kiểm tra.' });
+    if (!canManageOwnedByUsername(req, existing.created_by)) {
+      return res.status(403).json({ error: 'Bạn chỉ có thể xóa đề kiểm tra do mình tạo (hoặc cần quyền Admin).' });
+    }
     await db.query('DELETE FROM teacher_exams WHERE id = ?', [id]);
     await writeAuditLog(req.teacher?.username, 'Xóa đề kiểm tra', `ID ${id}`);
     res.json({ ok: true, id });
@@ -1804,6 +1896,11 @@ app.patch('/api/teacher/assignments/:id/toggle', requireTeacher, async (req, res
   try {
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'ID nhiệm vụ không hợp lệ.' });
+    const [[existing]] = await db.query('SELECT id, created_by FROM teacher_assignments WHERE id = ? LIMIT 1', [id]);
+    if (!existing) return res.status(404).json({ error: 'Không tìm thấy nhiệm vụ.' });
+    if (!canManageOwnedByUsername(req, existing.created_by)) {
+      return res.status(403).json({ error: 'Bạn chỉ có thể thay đổi nhiệm vụ do mình tạo (hoặc cần quyền Admin).' });
+    }
     await db.query('UPDATE teacher_assignments SET is_active = IF(is_active = 1, 0, 1) WHERE id = ?', [id]);
     const [rows] = await db.query('SELECT is_active, code FROM teacher_assignments WHERE id = ?', [id]);
     await writeAuditLog(req.teacher?.username, 'Đổi trạng thái nhiệm vụ', rows[0]?.code || `ID ${id}`);
@@ -1817,6 +1914,11 @@ app.delete('/api/teacher/assignments/:id', requireTeacher, async (req, res) => {
   try {
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'ID nhiệm vụ không hợp lệ.' });
+    const [[existing]] = await db.query('SELECT id, created_by FROM teacher_assignments WHERE id = ? LIMIT 1', [id]);
+    if (!existing) return res.status(404).json({ error: 'Không tìm thấy nhiệm vụ.' });
+    if (!canManageOwnedByUsername(req, existing.created_by)) {
+      return res.status(403).json({ error: 'Bạn chỉ có thể xóa nhiệm vụ do mình tạo (hoặc cần quyền Admin).' });
+    }
     await db.query('DELETE FROM teacher_assignments WHERE id = ?', [id]);
     await writeAuditLog(req.teacher?.username, 'Xóa nhiệm vụ', `ID ${id}`);
     res.json({ ok: true, id });
@@ -1998,7 +2100,7 @@ app.delete('/api/admin/users/:id', requireAdmin, async (req, res) => {
 // ============================================================
 // QUẢN LÝ CHỦ ĐỀ, KHÓA/MỞ CHỦ ĐỀ, TÀI LIỆU & CẤU HÌNH HỆ THỐNG
 // ============================================================
-app.put('/api/topics/:slug', requireTeacher, async (req, res) => {
+app.put('/api/topics/:slug', requireAdmin, async (req, res) => {
   try {
     const slug = String(req.params.slug || '').trim();
     if (!VALID_TOPICS.includes(slug)) return res.status(400).json({ error: 'Chủ đề không hợp lệ.' });
@@ -2175,7 +2277,7 @@ const DEFAULT_SITE_SETTINGS = {
   google_client_id: '',
   teacher_email_whitelist: '',
   gemini_api_key: '',
-  gemini_model: 'gemini-3.5-flash-lite',
+  gemini_model: 'gemini-2.5-flash-lite',
   certificate_templates_json: JSON.stringify(DEFAULT_CERT_TEMPLATES),
   media_library_json: JSON.stringify(DEFAULT_MEDIA_LIBRARY)
 };
@@ -2210,7 +2312,10 @@ app.post('/api/admin/test-gemini', requireAdmin, async (req, res) => {
     }
     if (!model) {
       const [[mRow]] = await db.query("SELECT setting_value FROM site_settings WHERE setting_key = 'gemini_model' LIMIT 1");
-      model = (mRow?.setting_value || process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
+      model = (mRow?.setting_value || process.env.GEMINI_MODEL || 'gemini-2.5-flash-lite').trim();
+    }
+    if (!model || /^gemini-3\./i.test(model)) {
+      model = 'gemini-2.5-flash-lite';
     }
     if (!apiKey) {
       return res.status(400).json({ ok: false, error: 'Chưa nhập GEMINI_API_KEY.' });
@@ -2235,8 +2340,8 @@ app.post('/api/admin/test-gemini', requireAdmin, async (req, res) => {
 
     let usedModel = model;
     let { apiRes, data } = await callGemini(usedModel);
-    if (!apiRes.ok && usedModel !== 'gemini-3.5-flash-lite' && /no longer available|not found|deprecated/i.test(String(data?.error?.message || ''))) {
-      usedModel = 'gemini-3.5-flash-lite';
+    if (!apiRes.ok && usedModel !== 'gemini-2.5-flash' && /no longer available|not found|deprecated/i.test(String(data?.error?.message || ''))) {
+      usedModel = 'gemini-2.5-flash';
       ({ apiRes, data } = await callGemini(usedModel));
       if (apiRes.ok) {
         await db.query("INSERT INTO site_settings (setting_key, setting_value) VALUES ('gemini_model', ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)", [usedModel]).catch(() => {});
@@ -2357,7 +2462,7 @@ app.post('/api/community/posts', async (req, res) => {
   }
 });
 
-app.patch('/api/admin/community/posts/:id', requireTeacher, async (req, res) => {
+app.patch('/api/admin/community/posts/:id', requireAdmin, async (req, res) => {
   try {
     const id = Number(req.params.id);
     const status = String(req.body?.status || '').trim();
@@ -2373,7 +2478,7 @@ app.patch('/api/admin/community/posts/:id', requireTeacher, async (req, res) => 
   }
 });
 
-app.delete('/api/admin/community/posts/:id', requireTeacher, async (req, res) => {
+app.delete('/api/admin/community/posts/:id', requireAdmin, async (req, res) => {
   try {
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'ID bài viết không hợp lệ.' });
@@ -2407,7 +2512,7 @@ app.post('/api/feedback', async (req, res) => {
   }
 });
 
-app.get('/api/admin/feedback', requireTeacher, async (req, res) => {
+app.get('/api/admin/feedback', requireAdmin, async (req, res) => {
   try {
     const type = ['violation', 'feedback', 'bug'].includes(req.query?.type) ? req.query.type : '';
     const status = ['new', 'in_progress', 'resolved'].includes(req.query?.status) ? req.query.status : '';
@@ -2423,7 +2528,7 @@ app.get('/api/admin/feedback', requireTeacher, async (req, res) => {
   }
 });
 
-app.patch('/api/admin/feedback/:id', requireTeacher, async (req, res) => {
+app.patch('/api/admin/feedback/:id', requireAdmin, async (req, res) => {
   try {
     const id = Number(req.params.id);
     const status = String(req.body?.status || '').trim();
@@ -2439,7 +2544,7 @@ app.patch('/api/admin/feedback/:id', requireTeacher, async (req, res) => {
   }
 });
 
-app.delete('/api/admin/feedback/:id', requireTeacher, async (req, res) => {
+app.delete('/api/admin/feedback/:id', requireAdmin, async (req, res) => {
   try {
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'ID phản hồi không hợp lệ.' });
@@ -2474,7 +2579,7 @@ app.get('/api/admin/backup', requireAdmin, async (req, res) => {
     const [questions] = await db.query(
       'SELECT topic_slug, school_level, difficulty, question_text, option_a, option_b, option_c, option_d, correct_index, explanation, hint FROM questions ORDER BY id ASC'
     );
-    const [topics] = await db.query('SELECT slug, title, land_name, description, sort_order FROM topics ORDER BY sort_order ASC');
+    const [topics] = await db.query('SELECT slug, title, land_name, description, order_index FROM topics ORDER BY order_index ASC');
     let topicControls = [];
     try {
       const [tcRows] = await db.query('SELECT topic_slug, is_locked, deadline FROM topic_controls');
@@ -2482,14 +2587,16 @@ app.get('/api/admin/backup', requireAdmin, async (req, res) => {
     } catch (_) {}
     let materials = [];
     try {
-      const [matRows] = await db.query('SELECT title, category, school_level, topic_slug, url, description FROM materials ORDER BY id ASC');
-      materials = matRows;
+      const [matRows] = await db.query(
+        'SELECT title, type, school_level, topic_slug, url, description, visible_to_students FROM teaching_materials ORDER BY id ASC'
+      );
+      materials = matRows.map(m => ({ ...m, visible_to_students: Boolean(m.visible_to_students) }));
     } catch (_) {}
 
     const snapshot = {
       meta: {
         app: 'tinhtaoonline',
-        version: '2.0',
+        version: '2.1',
         exported_at: new Date().toISOString(),
         exported_by: req.teacher?.username || 'admin',
         note: 'Bản sao lưu tự động hệ thống Tỉnh Táo Online (không bao gồm khóa bí mật GEMINI_API_KEY hay mật khẩu).'
@@ -2501,7 +2608,11 @@ app.get('/api/admin/backup', requireAdmin, async (req, res) => {
       materials
     };
 
-    await writeAuditLog(req.teacher?.username || 'admin', 'Sao lưu dữ liệu hệ thống (JSON)', `${questions.length} câu hỏi, ${Object.keys(settings).length} cấu hình`);
+    await writeAuditLog(
+      req.teacher?.username || 'admin',
+      'Sao lưu dữ liệu hệ thống (JSON)',
+      `${questions.length} câu hỏi, ${materials.length} tài liệu, ${Object.keys(settings).length} cấu hình`
+    );
     res.json(snapshot);
   } catch (err) {
     return serverError(res, err, 'GET /api/admin/backup');
@@ -2521,7 +2632,8 @@ app.post('/api/admin/restore', requireAdmin, async (req, res) => {
     if (snapshot.settings && typeof snapshot.settings === 'object') {
       for (const [k, v] of Object.entries(snapshot.settings)) {
         if (!BACKUP_ALLOWED_SETTINGS.includes(k)) continue;
-        const strVal = typeof v === 'string' ? v : JSON.stringify(v);
+        let strVal = typeof v === 'string' ? v : JSON.stringify(v);
+        if (k === 'gemini_model' && /^gemini-3\./i.test(strVal)) strVal = 'gemini-2.5-flash-lite';
         await db.query(
           'INSERT INTO site_settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)',
           [k, strVal]
@@ -2539,6 +2651,20 @@ app.post('/api/admin/restore', requireAdmin, async (req, res) => {
           [String(t.title || '').slice(0, 150), String(t.land_name || '').slice(0, 150), String(t.description || '').slice(0, 500), t.slug]
         );
         restoredTopics++;
+      }
+    }
+
+    let restoredTopicControls = 0;
+    if (Array.isArray(snapshot.topic_controls)) {
+      for (const tc of snapshot.topic_controls) {
+        if (!tc || !VALID_TOPICS.includes(tc.topic_slug)) continue;
+        await db.query(
+          `INSERT INTO topic_controls (topic_slug, is_locked, deadline, updated_by)
+           VALUES (?, ?, ?, ?)
+           ON DUPLICATE KEY UPDATE is_locked = VALUES(is_locked), deadline = VALUES(deadline), updated_by = VALUES(updated_by)`,
+          [tc.topic_slug, tc.is_locked ? 1 : 0, String(tc.deadline || '').slice(0, 40), req.teacher?.username || 'admin']
+        );
+        restoredTopicControls++;
       }
     }
 
@@ -2576,10 +2702,38 @@ app.post('/api/admin/restore', requireAdmin, async (req, res) => {
       }
     }
 
+    let restoredMaterials = 0;
+    if (Array.isArray(snapshot.materials) && snapshot.materials.length) {
+      if (mode === 'replace') {
+        await db.query('DELETE FROM teaching_materials');
+      }
+      const [existingMats] = await db.query('SELECT title, url FROM teaching_materials');
+      const matSet = new Set(existingMats.map(m => `${String(m.title || '').trim().toLowerCase()}||${String(m.url || '').trim().toLowerCase()}`));
+      for (const m of snapshot.materials) {
+        if (!m) continue;
+        const title = String(m.title || '').trim().slice(0, 200);
+        const url = String(m.url || '').trim().slice(0, 1000);
+        if (!title || !url) continue;
+        const sig = `${title.toLowerCase()}||${url.toLowerCase()}`;
+        if (matSet.has(sig)) continue;
+        const mType = String(m.type || m.category || 'giaon').trim().slice(0, 30);
+        const mLvl = String(m.school_level || 'ALL').trim().slice(0, 20);
+        const mTopic = String(m.topic_slug || 'ALL').trim().slice(0, 50);
+        const mDesc = String(m.description || '').trim().slice(0, 1500);
+        const mVis = m.visible_to_students === false || m.visible_to_students === 0 ? 0 : 1;
+        await db.query(
+          'INSERT INTO teaching_materials (title, type, school_level, topic_slug, url, description, visible_to_students, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+          [title, mType, mLvl, mTopic, url, mDesc, mVis, req.teacher?.username || 'admin']
+        );
+        matSet.add(sig);
+        restoredMaterials++;
+      }
+    }
+
     await writeAuditLog(
       req.teacher?.username || 'admin',
       'Khôi phục dữ liệu từ sao lưu JSON',
-      `Chế độ ${mode}: +${restoredSettings} cấu hình, +${restoredQuestions} câu hỏi (bỏ qua ${skippedQuestions} trùng)`
+      `Chế độ ${mode}: +${restoredSettings} cấu hình, +${restoredQuestions} câu hỏi, +${restoredMaterials} tài liệu, +${restoredTopicControls} khóa vùng (bỏ qua ${skippedQuestions} câu trùng)`
     );
 
     res.json({
@@ -2587,7 +2741,9 @@ app.post('/api/admin/restore', requireAdmin, async (req, res) => {
       mode,
       restored_settings: restoredSettings,
       restored_topics: restoredTopics,
+      restored_topic_controls: restoredTopicControls,
       restored_questions: restoredQuestions,
+      restored_materials: restoredMaterials,
       skipped_questions: skippedQuestions
     });
   } catch (err) {
@@ -2665,7 +2821,7 @@ app.get('/api/teacher/students/:id/detail', requireTeacher, async (req, res) => 
   }
 });
 
-app.delete('/api/admin/students/:id', requireTeacher, async (req, res) => {
+app.delete('/api/admin/students/:id', requireAdmin, async (req, res) => {
   try {
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'ID học sinh không hợp lệ.' });
@@ -2680,11 +2836,16 @@ app.delete('/api/admin/students/:id', requireTeacher, async (req, res) => {
   }
 });
 
-// Bật/tắt mở phòng thi & lưu danh sách mã HS ẩn danh cho lớp
+// Bật/tắt mở phòng thi & lưu danh sách mã HS ẩn danh cho lớp (kiểm tra quyền sở hữu / Admin)
 app.patch('/api/classes/:id/toggle', requireTeacher, async (req, res) => {
   try {
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'ID lớp không hợp lệ.' });
+    const [[existing]] = await db.query('SELECT id, created_by FROM classes WHERE id = ? LIMIT 1', [id]);
+    if (!existing) return res.status(404).json({ error: 'Không tìm thấy lớp học.' });
+    if (!canManageOwnedById(req, existing.created_by)) {
+      return res.status(403).json({ error: 'Bạn chỉ có thể đóng/mở phòng lớp do mình tạo (hoặc cần quyền Admin).' });
+    }
     await db.query('UPDATE classes SET is_open = IF(is_open = 1, 0, 1) WHERE id = ?', [id]);
     const [[row]] = await db.query('SELECT class_name, is_open FROM classes WHERE id = ?', [id]);
     await writeAuditLog(req.teacher.username, row?.is_open ? 'Mở phòng lớp học' : 'Đóng phòng lớp học', row?.class_name || `ID ${id}`);
@@ -2698,6 +2859,11 @@ app.put('/api/classes/:id/codes', requireTeacher, async (req, res) => {
   try {
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'ID lớp không hợp lệ.' });
+    const [[existing]] = await db.query('SELECT id, created_by FROM classes WHERE id = ? LIMIT 1', [id]);
+    if (!existing) return res.status(404).json({ error: 'Không tìm thấy lớp học.' });
+    if (!canManageOwnedById(req, existing.created_by)) {
+      return res.status(403).json({ error: 'Bạn chỉ có thể cập nhật mã học sinh cho lớp của mình (hoặc cần quyền Admin).' });
+    }
     const codes = Array.isArray(req.body?.student_codes) ? req.body.student_codes.slice(0, 200) : [];
     await db.query('UPDATE classes SET student_codes_json = ? WHERE id = ?', [JSON.stringify(codes), id]);
     await writeAuditLog(req.teacher.username, 'Cập nhật mã học sinh ẩn danh', `Lớp ID ${id} (${codes.length} mã)`);
@@ -2712,6 +2878,11 @@ app.put('/api/classes/:id/questions', requireTeacher, async (req, res) => {
   try {
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'ID lớp không hợp lệ.' });
+    const [[existing]] = await db.query('SELECT id, created_by FROM classes WHERE id = ? LIMIT 1', [id]);
+    if (!existing) return res.status(404).json({ error: 'Không tìm thấy lớp học.' });
+    if (!canManageOwnedById(req, existing.created_by)) {
+      return res.status(403).json({ error: 'Bạn chỉ có thể cập nhật đề cho lớp của mình (hoặc cần quyền Admin).' });
+    }
     const rawList = Array.isArray(req.body?.questions) ? req.body.questions.slice(0, 120) : [];
     const cleaned = rawList.map((q, idx) => ({
       id: `cls_${id}_${idx + 1}`,
@@ -2873,6 +3044,14 @@ async function ensureExtendedSchema() {
     } catch (qSyncErr) {
       console.warn('⚠️ Bỏ qua đồng bộ cân bằng đáp án:', qSyncErr.message);
     }
+
+    // Tự động sửa tên model Gemini cũ không hợp lệ (gemini-3.5-flash-lite / gemini-3.0-flash -> gemini-2.5-flash-lite)
+    try {
+      const [[gmRow]] = await db.query("SELECT setting_value FROM site_settings WHERE setting_key = 'gemini_model' LIMIT 1");
+      if (gmRow && gmRow.setting_value && /^gemini-3\./i.test(String(gmRow.setting_value).trim())) {
+        await db.query("UPDATE site_settings SET setting_value = 'gemini-2.5-flash-lite' WHERE setting_key = 'gemini_model'");
+      }
+    } catch (_) {}
 
     // Đồng bộ tên mẫu Giấy Khen (bỏ "CHỨNG NHẬN THAM GIA" -> "GIẤY KHEN KHUYẾN KHÍCH")
     try {

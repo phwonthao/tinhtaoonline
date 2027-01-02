@@ -1836,7 +1836,7 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
         option_b: q.option_b || '',
         option_c: q.option_c || '',
         option_d: q.option_d || '',
-        correct_index: Number(q.correct_index) || 0,
+        correct_index: (q.correct_index === undefined || q.correct_index === null) ? null : Number(q.correct_index),
         explanation: q.explanation || 'Đáp án đúng theo bộ câu hỏi giáo viên cung cấp.',
         hint: q.hint || ''
       })).filter(q => q.question_text && q.option_a && q.option_b);
@@ -2114,9 +2114,9 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
 
           <div id="clq-fb" class="hidden rounded-2xl border p-4 space-y-3">
             <div id="clq-fb-title" class="text-sm font-extrabold"></div>
-            <p class="text-sm text-slate-700">${q.explanation}</p>
+            <p id="clq-fb-explain" class="text-sm text-slate-700">${escH(q.explanation || '')}</p>
             <div class="flex justify-end">
-              <button type="button" id="clq-next" class="brand-gradient rounded-xl px-5 py-2.5 text-xs font-extrabold text-white">${idx + 1 < allQs.length ? 'Câu tiếp theo →' : 'Hoàn thành & Nộp bài 🎉'}</button>
+              <button type="button" id="clq-next" class="brand-gradient rounded-xl px-5 py-2.5 text-xs font-extrabold text-white">${idx + 1 < allQs.length ? 'Câu tiếp theo →' : 'Hoàn thành & Nộp bài'}</button>
             </div>
           </div>
         </div>
@@ -2129,11 +2129,37 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
       });
 
       quizEl.querySelectorAll('.clq-opt').forEach(btn => {
-        btn.addEventListener('click', () => {
+        btn.addEventListener('click', async () => {
           if (answered) return;
           answered = true;
           const chosen = Number(btn.dataset.i);
-          const ok = chosen === Number(q.correct_index);
+          let resolvedCorrect = (q.correct_index === null || q.correct_index === undefined) ? null : Number(q.correct_index);
+          let resolvedExplain = q.explanation || '';
+
+          if (resolvedCorrect === null && roomObj.invite_code) {
+            try {
+              const gr = await fetch('/api/classes/grade-answer', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  invite_code: roomObj.invite_code,
+                  question_id: q.id,
+                  chosen_index: chosen
+                })
+              });
+              const gd = await gr.json().catch(() => null);
+              if (gr.ok && gd && gd.ok) {
+                resolvedCorrect = Number(gd.correct_index);
+                if (gd.explanation) resolvedExplain = gd.explanation;
+              }
+            } catch (_) {}
+          }
+          if (resolvedCorrect === null) resolvedCorrect = 0;
+
+          const expEl = document.getElementById('clq-fb-explain');
+          if (expEl && resolvedExplain) expEl.textContent = resolvedExplain;
+
+          const ok = chosen === resolvedCorrect;
 
           if (!topicStats[q.topic_slug]) topicStats[q.topic_slug] = { c: 0, t: 0 };
           topicStats[q.topic_slug].t += 1;
@@ -2142,7 +2168,7 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
             b.disabled = true;
             b.classList.remove('bg-white', 'border-slate-200', 'border-pink-100', 'text-slate-800', 'font-medium');
             const badgeEl = b.querySelector('span:first-child');
-            if (i === Number(q.correct_index)) {
+            if (i === resolvedCorrect) {
               b.classList.add(ok ? 'ans-correct' : 'ans-correct-reveal', 'border-emerald-600', 'bg-emerald-100', 'text-emerald-950', 'font-extrabold');
               if (badgeEl) {
                 badgeEl.textContent = '✓';

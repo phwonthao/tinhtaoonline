@@ -106,7 +106,7 @@ function createChatbotRouter(requireTeacher) {
       const catalogSummary = await fetchCatalogSummary();
 
       let apiKey = (process.env.GEMINI_API_KEY || '').trim();
-      let model = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
+      let model = (process.env.GEMINI_MODEL || 'gemini-2.5-flash-lite').trim();
       if (db) {
         try {
           const [cfgRows] = await db.query(
@@ -117,6 +117,9 @@ function createChatbotRouter(requireTeacher) {
             if (r.setting_key === 'gemini_model' && r.setting_value && r.setting_value.trim()) model = r.setting_value.trim();
           });
         } catch (_) {}
+      }
+      if (!model || /^gemini-3\./i.test(model)) {
+        model = 'gemini-2.5-flash-lite';
       }
 
       if (!apiKey) {
@@ -152,8 +155,8 @@ function createChatbotRouter(requireTeacher) {
 
       try {
         let apiRes = await callModel(model);
-        if (!apiRes.ok && model !== 'gemini-3.5-flash-lite') {
-          apiRes = await callModel('gemini-3.5-flash-lite');
+        if (!apiRes.ok && model !== 'gemini-2.5-flash') {
+          apiRes = await callModel('gemini-2.5-flash');
         }
         if (!apiRes.ok) return res.json({ ok: false, fallback: true, mode: 'offline', urgent111, piiWarning });
         const data = await apiRes.json();
