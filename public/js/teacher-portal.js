@@ -1264,7 +1264,7 @@
 
       <div class="tp-panel p-4 flex flex-wrap items-center justify-between gap-2.5">
         <div class="grid gap-2.5 sm:grid-cols-3 flex-1 min-w-[260px]">
-          <input id="tp-res-search" type="text" value="${esc(resSearch)}" placeholder="🔍 Tìm mã học sinh / biệt danh..." class="rounded-xl border border-slate-200 bg-[#F5F7FF] px-3.5 py-2 text-xs font-medium outline-none focus:border-[#1769E8] focus:bg-white" />
+          <input id="tp-res-search" type="text" value="${esc(resSearch)}" placeholder="Tìm mã học sinh / biệt danh..." class="rounded-xl border border-slate-200 bg-[#F5F7FF] px-3.5 py-2 text-xs font-medium outline-none focus:border-[#1769E8] focus:bg-white" />
           <select id="tp-res-class" class="rounded-xl border border-slate-200 bg-[#F5F7FF] px-3 py-2 text-xs font-bold text-[#123A83] outline-none focus:border-[#1769E8]">
             <option value="ALL" ${selectedClassFilter === 'ALL' ? 'selected' : ''}>Tất cả các lớp</option>
             ${classes.map(c => `<option value="${esc(c.class_name)}" ${selectedClassFilter === c.class_name ? 'selected' : ''}>Lớp ${esc(c.class_name)}</option>`).join('')}
@@ -2552,7 +2552,7 @@
       }
       try { localStorage.setItem('dca_google_client_id', val); } catch (_) {}
       logAudit('Cấu hình Google OAuth', 'Đã lưu GOOGLE_CLIENT_ID cho đăng nhập Google');
-      toast('✅ Đã lưu Google Client ID! Lần đăng nhập Google tiếp theo sẽ dùng Google OAuth thật.');
+      toast('Đã lưu Google Client ID! Lần đăng nhập Google tiếp theo sẽ dùng Google OAuth thật.');
       renderPortal();
     });
     shell.querySelector('#tp-clear-google-cid')?.addEventListener('click', () => {

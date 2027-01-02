@@ -89,14 +89,14 @@
       if (oldBadge) oldBadge.remove();
 
       const badge = document.createElement('div');
-      badge.className = 'sync-ctrl-badge absolute top-3 right-3 rounded-full px-2.5 py-1 text-[10px] font-extrabold shadow';
+      badge.className = 'sync-ctrl-badge absolute top-3 right-3 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-extrabold shadow';
       if (cfg.locked) {
         badge.classList.add('bg-rose-600', 'text-white');
-        badge.textContent = '🔒 GV đang khóa';
+        badge.innerHTML = '<svg class="h-3 w-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span>GV đang khóa</span>';
         card.classList.add('opacity-75', 'grayscale-[30%]');
       } else if (cfg.deadline) {
         badge.classList.add('bg-amber-500', 'text-white');
-        badge.textContent = `📅 Hạn: ${cfg.deadline}`;
+        badge.innerHTML = `<svg class="h-3 w-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span>Hạn: ${escHtml(cfg.deadline)}</span>`;
         card.classList.remove('opacity-75', 'grayscale-[30%]');
       } else {
         card.classList.remove('opacity-75', 'grayscale-[30%]');
@@ -173,7 +173,7 @@
   function guardRegionAccess(slug) {
     const cfg = window.__TOPIC_CONTROLS__[slug];
     if (cfg && cfg.locked) {
-      notify(`🔒 ${TOPIC_LABELS[slug] || slug} hiện đang được giáo viên tạm khóa. Em hãy chọn vùng khác đang mở nhé!`, true);
+      notify(`${TOPIC_LABELS[slug] || slug} hiện đang được giáo viên tạm khóa. Em hãy chọn vùng khác đang mở nhé!`, true);
       return false;
     }
     if (window.__UNLOCK_MODE__ === 'sequential') {
@@ -181,7 +181,7 @@
       if (idx > 0) {
         const prevSlug = TOPIC_ORDER[idx - 1];
         if (!isRegionCompletedLocally(prevSlug)) {
-          notify(`🪜 Giáo viên đang bật chế độ Mở tuần tự: Em cần hoàn thành ${TOPIC_LABELS[prevSlug]} trước khi mở ${TOPIC_LABELS[slug]} nhé!`, true);
+          notify(`Giáo viên đang bật chế độ Mở tuần tự: Em cần hoàn thành ${TOPIC_LABELS[prevSlug]} trước khi mở ${TOPIC_LABELS[slug]} nhé!`, true);
           return false;
         }
       }
@@ -348,7 +348,10 @@
         modal.innerHTML = `
           <div class="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl space-y-4">
             <div class="flex items-center justify-between">
-              <h3 class="text-base font-black text-slate-900">💬 Góp ý / Báo cáo vi phạm (Ẩn danh)</h3>
+              <h3 class="inline-flex items-center gap-2 text-base font-black text-slate-900">
+                <svg class="h-4 w-4 text-blue-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                <span>Góp ý / Báo cáo vi phạm (Ẩn danh)</span>
+              </h3>
               <button type="button" id="af-close" class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold">✕</button>
             </div>
             <p class="text-xs text-slate-500">Không cần nhập tên thật hay số điện thoại. Góp ý của em sẽ gửi thẳng tới Quản trị viên.</p>
@@ -356,9 +359,9 @@
               <div>
                 <label class="font-bold block mb-1">Loại phản hồi</label>
                 <select id="af-type" class="w-full rounded-xl border border-slate-200 px-3 py-2 font-semibold">
-                  <option value="feedback">💬 Góp ý cải thiện trò chơi</option>
-                  <option value="violation">🚨 Báo cáo nội dung không phù hợp</option>
-                  <option value="bug">🐞 Báo lỗi kỹ thuật</option>
+                  <option value="feedback">Góp ý cải thiện trò chơi</option>
+                  <option value="violation">Báo cáo nội dung không phù hợp</option>
+                  <option value="bug">Báo lỗi kỹ thuật</option>
                 </select>
               </div>
               <div>
@@ -522,7 +525,7 @@
       const piiRe = /(\b0\d{9,10}\b|[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-z]{2,})/;
       if (piiRe.test(`${title} ${content}`)) {
         msgEl.className = 'rounded-xl bg-amber-50 border border-amber-200 text-amber-800 px-3 py-2 text-[11px] font-bold';
-        msgEl.textContent = '⚠️ Vui lòng không nhập số điện thoại hoặc email cá nhân trong bài đăng nhé!';
+        msgEl.textContent = 'Vui lòng không nhập số điện thoại hoặc email cá nhân trong bài đăng nhé!';
         msgEl.classList.remove('hidden');
         return;
       }

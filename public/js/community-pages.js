@@ -737,11 +737,13 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
       const item = loadUserCreations().find(x => x.id === activeReaderContext.key);
       if (item) st = { likes: Number(item.likes || 0), shares: Number(item.shares || 0), views: Number(item.views || 0), liked: !!item.liked };
     }
-    statsEl.textContent = `👍 ${st.likes} lượt thích · ↗ ${st.shares} chia sẻ · 👁️ ${st.views} lượt xem`;
+    statsEl.innerHTML = `<span class="inline-flex items-center gap-1"><svg class="h-3.5 w-3.5 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11v9H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3Zm0 0 3.6-7.2A1.8 1.8 0 0 1 13.8 5v4h5a2 2 0 0 1 1.9 2.5l-1.5 6.2A2 2 0 0 1 17.3 20H7"/></svg>${st.likes} lượt thích</span> · <span>${st.shares} chia sẻ</span> · <span class="inline-flex items-center gap-1"><svg class="h-3.5 w-3.5 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="3"/></svg>${st.views} lượt xem</span>`;
     likeBtn.className = st.liked
-      ? 'rounded-xl border border-rose-500 bg-rose-500 px-4 py-2 text-xs font-extrabold text-white shadow-sm transition hover:bg-rose-600'
-      : 'rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-extrabold text-rose-700 transition hover:bg-rose-100';
-    likeBtn.textContent = st.liked ? '❤️ Đã thích' : '👍 Thích';
+      ? 'inline-flex items-center gap-1.5 rounded-xl border border-rose-500 bg-rose-500 px-4 py-2 text-xs font-extrabold text-white shadow-sm transition hover:bg-rose-600'
+      : 'inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-extrabold text-rose-700 transition hover:bg-rose-100';
+    likeBtn.innerHTML = st.liked
+      ? '<svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.5 12.6 12 20l-7.5-7.4a4.8 4.8 0 0 1 6.8-6.8L12 6.5l.7-.7a4.8 4.8 0 0 1 6.8 6.8Z"/></svg><span>Đã thích</span>'
+      : '<svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11v9H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3Zm0 0 3.6-7.2A1.8 1.8 0 0 1 13.8 5v4h5a2 2 0 0 1 1.9 2.5l-1.5 6.2A2 2 0 0 1 17.3 20H7"/></svg><span>Thích</span>';
     likeBtn.onclick = () => {
       if (activeReaderContext.kind === 'post') {
         updatePostStat(activeReaderContext.key, cur => ({
@@ -871,7 +873,7 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
 
         <div class="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 text-xs text-slate-500">
           <div class="flex items-center gap-1.5 font-semibold text-slate-600">
-            <span class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-blue-600 text-[11px] text-white" aria-hidden="true">👍</span>
+            <span class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-blue-600 text-white" aria-hidden="true"><svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11v9H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3Zm0 0 3.6-7.2A1.8 1.8 0 0 1 13.8 5v4h5a2 2 0 0 1 1.9 2.5l-1.5 6.2A2 2 0 0 1 17.3 20H7"/></svg></span>
             <span>${Number(likes || 0)}</span>
           </div>
           <div>${cmts.length} bình luận · ${Number(shares || 0)} chia sẻ · ${Number(views || 0)} lượt xem</div>
@@ -879,13 +881,13 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
 
         <div class="grid grid-cols-3 gap-1 px-2 py-1.5 text-xs sm:text-sm font-bold text-slate-600">
           <button type="button" data-action="like" data-kind="${escSocial(kind)}" data-key="${safeKey}" aria-pressed="${liked ? 'true' : 'false'}" aria-label="${liked ? 'Bỏ thích bài viết' : 'Thích bài viết'}" class="flex items-center justify-center gap-1.5 rounded-xl py-2 transition hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${liked ? 'text-blue-600 font-extrabold' : 'text-slate-600'}">
-            <span aria-hidden="true">👍</span><span>${liked ? 'Đã thích' : 'Thích'}</span>
+            <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="${liked ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11v9H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3Zm0 0 3.6-7.2A1.8 1.8 0 0 1 13.8 5v4h5a2 2 0 0 1 1.9 2.5l-1.5 6.2A2 2 0 0 1 17.3 20H7"/></svg><span>${liked ? 'Đã thích' : 'Thích'}</span>
           </button>
           <button type="button" data-action="comment-toggle" data-key="${safeKey}" aria-expanded="${isCmtOpen ? 'true' : 'false'}" aria-label="Mở khung bình luận" class="flex items-center justify-center gap-1.5 rounded-xl py-2 transition hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${isCmtOpen ? 'text-blue-600' : 'text-slate-600'}">
-            <span aria-hidden="true">💬</span><span>Bình luận</span>
+            <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Bình luận</span>
           </button>
           <button type="button" data-action="share" data-kind="${escSocial(kind)}" data-key="${safeKey}" aria-label="Chia sẻ bài viết" class="flex items-center justify-center gap-1.5 rounded-xl py-2 transition hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 text-slate-600">
-            <span aria-hidden="true">↗</span><span>Chia sẻ</span>
+            <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg><span>Chia sẻ</span>
           </button>
         </div>
 

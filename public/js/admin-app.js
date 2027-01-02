@@ -21,27 +21,16 @@
     { slug: 'copyright', short: 'V5', label: 'Bản quyền số', land: 'Thư Viện Sáng Tạo', icon: '©️' }
   ];
 
-  const LEVEL_MAP = { tieuhoc: 'Tiểu học', thcs: 'THCS', thpt: 'THPT', sinhvien: 'Sinh viên', ALL: 'Dùng chung 3 cấp' };
+  const LEVEL_MAP = { tieuhoc: 'Tiểu học', thcs: 'THCS', thpt: 'THPT', sinhvien: 'Sinh viên', ALL: 'Tài liệu liên cấp' };
   const MAT_TYPES = {
-    giaon: 'Kế hoạch bài dạy / Giáo án',
-    slide: 'Slide bài giảng',
+    giaon: 'Giáo án',
+    slide: 'Bài giảng trình chiếu',
     phieu: 'Phiếu học tập',
-    thaoluan: 'Câu hỏi thảo luận',
-    rubric: 'Tiêu chí đánh giá (Rubric)',
+    thaoluan: 'Tài liệu thảo luận',
+    rubric: 'Rubric đánh giá',
     video: 'Video bài giảng',
-    khac: 'Cẩm nang / Tài liệu khác'
+    khac: 'Tài liệu tham khảo'
   };
-
-  const QUICK_INDEX = [
-    { sec: 'questions', icon: '📝', label: '5 Chủ đề & Tình huống', keys: 'cau hoi tinh huong 5 chu de nhap xuat excel csv bieu hieu van dung khoa mo vung' },
-    { sec: 'handbook', icon: '📘', label: 'Cẩm nang 62 trang & Tài liệu', keys: 'cam nang 62 trang giao an 45 phut tai lieu lien he chan trang 111 footer' },
-    { sec: 'community', icon: '🛡️', label: 'Kiểm duyệt Cộng đồng & Từ khóa', keys: 'kiem duyet mang xa hoi goc sang tao bai dang duyet an bo loc tu khoa cam' },
-    { sec: 'library', icon: '🎨', label: 'Thư viện 3D & Giấy khen 5 mức', keys: 'thu vien anh 5 vung avatar 3d giay khen 5 muc xuat sac gioi kha trung binh kem' },
-    { sec: 'users', icon: '👥', label: 'Tài khoản & Phân quyền', keys: 'tai khoan giao vien admin google phan quyen duyet khoa hoc sinh an danh pii' },
-    { sec: 'classes', icon: '🏫', label: 'Lớp học QR, Đổi MK, Google, AI & Sao lưu JSON', keys: 'lop hoc phong qr ma hoc sinh ho so doi mat khau google_client_id oauth gemini api key chatbot ai sao luu khoi phuc backup restore json' },
-    { sec: 'stats', icon: '📊', label: 'Thống kê, Cảnh báo sớm & Báo cáo PDF/Word', keys: 'thong ke luot choi ty le dung sai 5 muc xep loai bao cao ket qua hoc sinh csv bieu do chart png canh bao som early warning word pdf doc do an' },
-    { sec: 'feedback', icon: '📜', label: 'Phản hồi, Báo cáo & Audit Log', keys: 'phan hoi gop y bao cao vi pham nhat ky audit log thao tac quan tri' }
-  ];
 
   const SECTION_META = {
     questions: {
@@ -402,7 +391,10 @@
     $('#adm-user-handle').textContent = `@${teacher.username} · ${isAdmin() ? 'Admin' : 'Giáo viên'}`;
     const badge = $('#adm-role-badge');
     if (badge) {
-      badge.textContent = isAdmin() ? `👑 @${teacher.username}` : `👩‍🏫 @${teacher.username}`;
+      const ico = isAdmin()
+        ? '<svg class="h-3 w-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>'
+        : '<svg class="h-3 w-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>';
+      badge.innerHTML = `${ico}<span>@${esc(teacher.username)}</span>`;
     }
     const navUsers = $('#nav-btn-users');
     if (navUsers) navUsers.classList.toggle('hidden', !isAdmin());
@@ -569,10 +561,10 @@
 
       <!-- Thanh lọc & Nhập/Xuất -->
       <div class="adm-card p-4 flex flex-wrap items-center gap-2">
-        <input id="q-search" type="search" value="${esc(state.qSearch)}" placeholder="🔍 Tìm nội dung tình huống..." class="adm-input !w-52" />
+        <input id="q-search" type="search" value="${esc(state.qSearch)}" placeholder="Tìm nội dung tình huống..." class="adm-input !w-52" />
         <select id="q-topic" class="adm-input !w-auto">
           <option value="ALL">Tất cả 5 chủ đề</option>
-          ${TOPICS.map(t => `<option value="${t.slug}" ${state.qTopic === t.slug ? 'selected' : ''}>${t.icon} ${esc(t.label)}</option>`).join('')}
+          ${TOPICS.map(t => `<option value="${t.slug}" ${state.qTopic === t.slug ? 'selected' : ''}>${esc(t.label)}</option>`).join('')}
         </select>
         <select id="q-level" class="adm-input !w-auto">
           <option value="ALL">3 cấp học</option>
@@ -587,44 +579,50 @@
           <option value="Vận dụng" ${state.qDiff === 'Vận dụng' ? 'selected' : ''}>Vận dụng</option>
         </select>
         <div class="ml-auto flex flex-wrap gap-2">
-          <button type="button" id="btn-export-q" class="adm-btn-soft">📤 Xuất CSV (${list.length})</button>
+          <button type="button" id="btn-export-q" class="adm-btn-soft">📤 Xuất CSV (<span id="q-export-count">${list.length}</span>)</button>
           <button type="button" id="btn-import-q" class="adm-btn-soft">📥 Nhập Excel/CSV</button>
           <button type="button" id="btn-add-q" class="adm-btn-primary">+ Thêm tình huống</button>
         </div>
       </div>
 
       <!-- Danh sách tình huống -->
-      <div class="space-y-3">
-        ${list.length ? list.map(q => {
-          const opts = [q.option_a, q.option_b, q.option_c, q.option_d].filter(Boolean);
-          return `
-            <div class="adm-card p-4 space-y-2.5">
-              <div class="flex flex-wrap items-start justify-between gap-2">
-                <div class="flex flex-wrap items-center gap-1.5">
-                  <span class="adm-badge bg-slate-100 text-slate-700">#${q.id}</span>
-                  <span class="adm-badge bg-indigo-50 text-indigo-700">${topicMeta(q.topic_slug).icon} ${esc(topicMeta(q.topic_slug).label)}</span>
-                  <span class="adm-badge bg-blue-50 text-blue-700">${esc(LEVEL_MAP[q.school_level] || q.school_level)}</span>
-                  <span class="adm-badge bg-amber-50 text-amber-800">${esc(q.difficulty)}</span>
-                </div>
-                <div class="flex gap-1.5 shrink-0">
-                  <button type="button" data-q-edit="${q.id}" class="adm-btn-soft !py-1 !px-2.5 text-[11px]">✏️ Sửa</button>
-                  <button type="button" data-q-del="${q.id}" class="rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 px-2.5 py-1 text-[11px] font-bold text-rose-700">🗑️ Xóa</button>
-                </div>
-              </div>
-              <p class="text-sm font-extrabold text-slate-900">${esc(q.question_text)}</p>
-              <div class="grid gap-1.5 sm:grid-cols-2 text-xs">
-                ${opts.map((txt, idx) => `
-                  <div class="rounded-xl px-3 py-2 border ${idx === Number(q.correct_index) ? 'border-emerald-300 bg-emerald-50 font-bold text-emerald-900' : 'border-slate-200 bg-slate-50/70 text-slate-700'}">
-                    <strong>${letters[idx]}.</strong> ${esc(txt)} ${idx === Number(q.correct_index) ? '✅' : ''}
-                  </div>`).join('')}
-              </div>
-              <div class="rounded-xl bg-blue-50/60 border border-blue-100 px-3 py-2 text-[11.5px] text-slate-700">
-                <strong>💡 Giải thích:</strong> ${esc(q.explanation)}
-                ${q.hint ? `<div class="mt-0.5 text-slate-500"><strong>Gợi ý:</strong> ${esc(q.hint)}</div>` : ''}
-              </div>
-            </div>`;
-        }).join('') : `<div class="adm-card p-8 text-center text-xs text-slate-400">Không tìm thấy câu hỏi phù hợp.</div>`}
+      <div id="q-list-wrap" class="space-y-3">
+        ${renderQuestionListHtml(list)}
       </div>`;
+  }
+
+  function renderQuestionListHtml(list) {
+    const letters = ['A', 'B', 'C', 'D'];
+    if (!list.length) return '<div class="adm-card p-8 text-center text-xs text-slate-400">Không tìm thấy câu hỏi phù hợp.</div>';
+    return list.map(q => {
+      const opts = [q.option_a, q.option_b, q.option_c, q.option_d].filter(Boolean);
+      return `
+        <div class="adm-card p-4 space-y-2.5">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="adm-badge bg-slate-100 text-slate-700">#${q.id}</span>
+              <span class="adm-badge bg-indigo-50 text-indigo-700">${topicMeta(q.topic_slug).icon} ${esc(topicMeta(q.topic_slug).label)}</span>
+              <span class="adm-badge bg-blue-50 text-blue-700">${esc(LEVEL_MAP[q.school_level] || q.school_level)}</span>
+              <span class="adm-badge bg-amber-50 text-amber-800">${esc(q.difficulty)}</span>
+            </div>
+            <div class="flex gap-1.5 shrink-0">
+              <button type="button" data-q-edit="${q.id}" class="adm-btn-soft !py-1 !px-2.5 text-[11px]">✏️ Sửa</button>
+              <button type="button" data-q-del="${q.id}" class="rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 px-2.5 py-1 text-[11px] font-bold text-rose-700">🗑️ Xóa</button>
+            </div>
+          </div>
+          <p class="text-sm font-extrabold text-slate-900">${esc(q.question_text)}</p>
+          <div class="grid gap-1.5 sm:grid-cols-2 text-xs">
+            ${opts.map((txt, idx) => `
+              <div class="rounded-xl px-3 py-2 border ${idx === Number(q.correct_index) ? 'border-emerald-300 bg-emerald-50 font-bold text-emerald-900' : 'border-slate-200 bg-slate-50/70 text-slate-700'}">
+                <strong>${letters[idx]}.</strong> ${esc(txt)} ${idx === Number(q.correct_index) ? '✅' : ''}
+              </div>`).join('')}
+          </div>
+          <div class="rounded-xl bg-blue-50/60 border border-blue-100 px-3 py-2 text-[11.5px] text-slate-700">
+            <strong>💡 Giải thích:</strong> ${esc(q.explanation)}
+            ${q.hint ? `<div class="mt-0.5 text-slate-500"><strong>Gợi ý:</strong> ${esc(q.hint)}</div>` : ''}
+          </div>
+        </div>`;
+    }).join('');
   }
 
   // =========================================================================
@@ -688,33 +686,33 @@
         </div>
       </div>
 
-      <!-- Kho Tài liệu dạy học phân theo 3 Cấp học & Loại tài liệu -->
+      <!-- Thư viện học liệu số phân theo 3 Cấp học & Loại học liệu -->
       <div class="adm-card p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 class="text-sm font-black text-slate-900">Kho Tài liệu Học tập &amp; Giảng dạy (${state.materials.length})</h3>
-            <p class="text-xs text-slate-500">Phân khu rõ ràng theo <strong>Tiểu học · THCS · THPT · Dùng chung</strong> và từng loại tài liệu (Giáo án, Slide, Phiếu HT, Video, Thảo luận, Rubric).</p>
+            <h3 class="text-sm font-black text-slate-900">Thư viện Học liệu Số (${state.materials.length})</h3>
+            <p class="text-xs text-slate-500">Phân khu rõ ràng theo <strong>Tiểu học · THCS · THPT · Tài liệu liên cấp</strong> và từng loại học liệu (Giáo án, Bài giảng trình chiếu, Phiếu học tập, Tài liệu thảo luận, Rubric đánh giá, Video bài giảng, Tài liệu tham khảo).</p>
           </div>
-          <button type="button" id="btn-new-mat" class="adm-btn-primary">+ Thêm tài liệu theo cấp &amp; loại</button>
+          <button type="button" id="btn-new-mat" class="adm-btn-primary">+ Thêm học liệu mới</button>
         </div>
 
         <div class="grid gap-2 grid-cols-2 sm:grid-cols-5">
           ${[
-            { k: 'ALL_VIEW', lbl: 'Tất cả', cnt: state.materials.length },
-            { k: 'tieuhoc', lbl: 'Tiểu học (1–5)', cnt: state.materials.filter(m => m.school_level === 'tieuhoc').length },
-            { k: 'thcs', lbl: 'THCS (6–9)', cnt: state.materials.filter(m => m.school_level === 'thcs').length },
-            { k: 'thpt', lbl: 'THPT (10–12)', cnt: state.materials.filter(m => m.school_level === 'thpt').length },
-            { k: 'ALL', lbl: 'Dùng chung 3 cấp', cnt: state.materials.filter(m => !['tieuhoc','thcs','thpt'].includes(m.school_level)).length }
+            { k: 'ALL_VIEW', lbl: 'Toàn bộ học liệu', cnt: state.materials.length },
+            { k: 'tieuhoc', lbl: 'Tiểu học (Lớp 1–5)', cnt: state.materials.filter(m => m.school_level === 'tieuhoc').length },
+            { k: 'thcs', lbl: 'THCS (Lớp 6–9)', cnt: state.materials.filter(m => m.school_level === 'thcs').length },
+            { k: 'thpt', lbl: 'THPT (Lớp 10–12)', cnt: state.materials.filter(m => m.school_level === 'thpt').length },
+            { k: 'ALL', lbl: 'Tài liệu liên cấp', cnt: state.materials.filter(m => !['tieuhoc','thcs','thpt'].includes(m.school_level)).length }
           ].map(tb => `
             <button type="button" data-adm-mat-lvl="${tb.k}" class="rounded-xl border px-3 py-2 text-left text-xs font-extrabold transition ${(state.matLvl || 'ALL_VIEW') === tb.k ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-indigo-300'}">
               <div>${tb.lbl}</div>
-              <div class="text-[11px] opacity-80">${tb.cnt} tài liệu</div>
+              <div class="text-[11px] opacity-80">${tb.cnt} học liệu</div>
             </button>`).join('')}
         </div>
 
         <div class="flex flex-wrap items-center gap-1.5">
-          <span class="text-[11px] font-bold text-slate-500">Loại:</span>
-          <button type="button" data-adm-mat-type="ALL" class="rounded-full border px-2.5 py-1 text-[11px] font-bold ${(state.matType || 'ALL') === 'ALL' ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200'}">Tất cả</button>
+          <span class="text-[11px] font-bold text-slate-500">Loại học liệu:</span>
+          <button type="button" data-adm-mat-type="ALL" class="rounded-full border px-2.5 py-1 text-[11px] font-bold ${(state.matType || 'ALL') === 'ALL' ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200'}">Toàn bộ</button>
           ${Object.entries(MAT_TYPES).map(([k, v]) => `
             <button type="button" data-adm-mat-type="${k}" class="rounded-full border px-2.5 py-1 text-[11px] font-bold ${(state.matType || 'ALL') === k ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-700 border-slate-200'}">${esc(v)}</button>
           `).join('')}
@@ -729,15 +727,15 @@
             if (lvF !== 'ALL_VIEW' && m.school_level !== lvF) return false;
             return true;
           });
-          if (!filtered.length) return '<div class="rounded-2xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-400">Chưa có tài liệu nào trong phân khu này. Bấm "+ Thêm tài liệu theo cấp &amp; loại" để bổ sung.</div>';
+          if (!filtered.length) return '<div class="rounded-2xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-400">Chưa có học liệu nào trong phân khu này. Bấm "+ Thêm học liệu mới" để bổ sung.</div>';
           const groups = lvF === 'ALL_VIEW'
             ? [
-                { k: 'tieuhoc', title: 'Khu vực Tiểu học (Lớp 1–5)', pill: 'bg-sky-600 text-white' },
-                { k: 'thcs', title: 'Khu vực THCS (Lớp 6–9)', pill: 'bg-indigo-600 text-white' },
-                { k: 'thpt', title: 'Khu vực THPT (Lớp 10–12)', pill: 'bg-purple-600 text-white' },
-                { k: 'ALL', title: 'Tài liệu Dùng chung 3 Cấp', pill: 'bg-emerald-600 text-white' }
+                { k: 'tieuhoc', title: 'Tiểu học (Lớp 1–5)', pill: 'bg-sky-600 text-white' },
+                { k: 'thcs', title: 'Trung học cơ sở (Lớp 6–9)', pill: 'bg-indigo-600 text-white' },
+                { k: 'thpt', title: 'Trung học phổ thông (Lớp 10–12)', pill: 'bg-purple-600 text-white' },
+                { k: 'ALL', title: 'Học liệu áp dụng cho cả ba cấp học', pill: 'bg-emerald-600 text-white' }
               ]
-            : [{ k: lvF, title: LEVEL_MAP[lvF] || 'Tài liệu', pill: 'bg-indigo-600 text-white' }];
+            : [{ k: lvF, title: LEVEL_MAP[lvF] || 'Học liệu', pill: 'bg-indigo-600 text-white' }];
           return `<div class="space-y-4">${groups.map(g => {
             const list = g.k === 'ALL'
               ? filtered.filter(m => !['tieuhoc', 'thcs', 'thpt'].includes(m.school_level))
@@ -756,13 +754,17 @@
                         <div class="flex flex-wrap gap-1.5">
                           <span class="adm-badge bg-indigo-50 text-indigo-700">${esc(MAT_TYPES[m.type] || m.type)}</span>
                           <span class="adm-badge bg-slate-100 text-slate-700">${esc(LEVEL_MAP[m.school_level] || m.school_level)}</span>
+                          ${m.visible_to_students === false ? '<span class="adm-badge bg-amber-50 text-amber-800">Nội bộ GV</span>' : ''}
                         </div>
                         <div class="text-sm font-extrabold text-slate-900">${esc(m.title)}</div>
                         <p class="text-xs text-slate-500">${esc(m.description || '')}</p>
                       </div>
-                      <div class="flex items-center justify-between border-t border-slate-100 pt-2">
-                        <a href="${esc((() => { const raw = String(m.url || '').trim(); if (!raw || /^(javascript|data|vbscript|file):/i.test(raw)) return '#'; return /^https?:\/\//i.test(raw) ? raw : '/' + raw.replace(/^\/+/, ''); })())}" target="_blank" rel="noopener noreferrer" class="text-xs font-extrabold text-blue-600 hover:underline">Mở tài liệu</a>
-                        <button type="button" data-del-mat="${m.id}" class="rounded-lg bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-700">Xóa</button>
+                      <div class="flex items-center justify-between gap-2 border-t border-slate-100 pt-2">
+                        <a href="${esc((() => { const raw = String(m.url || '').trim(); if (!raw || /^(javascript|data|vbscript|file):/i.test(raw)) return '#'; return /^https?:\/\//i.test(raw) ? raw : '/' + raw.replace(/^\/+/, ''); })())}" target="_blank" rel="noopener noreferrer" class="text-xs font-extrabold text-blue-600 hover:underline">Truy cập tài liệu</a>
+                        <div class="flex items-center gap-1.5">
+                          <button type="button" data-edit-mat="${m.id}" class="adm-btn-soft !py-1 !px-2.5 text-[11px]">Sửa</button>
+                          <button type="button" data-del-mat="${m.id}" class="rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 px-2.5 py-1 text-[11px] font-bold text-rose-700">Xóa</button>
+                        </div>
                       </div>
                     </div>`).join('')}
                 </div>
@@ -807,14 +809,14 @@
         <div class="flex flex-wrap items-center gap-2">
           <select id="com-source" class="adm-input !w-auto">
             <option value="ALL">Tất cả nguồn</option>
-            <option value="social" ${state.comSource === 'social' ? 'selected' : ''}>🌐 Mạng xã hội giả lập</option>
-            <option value="studio" ${state.comSource === 'studio' ? 'selected' : ''}>🎨 Góc Sáng tạo</option>
+            <option value="social" ${state.comSource === 'social' ? 'selected' : ''}>Mạng xã hội giả lập</option>
+            <option value="studio" ${state.comSource === 'studio' ? 'selected' : ''}>Góc Sáng tạo</option>
           </select>
           <select id="com-status" class="adm-input !w-auto">
             <option value="ALL">Tất cả trạng thái</option>
-            <option value="pending" ${state.comStatus === 'pending' ? 'selected' : ''}>⏳ Chờ duyệt</option>
-            <option value="approved" ${state.comStatus === 'approved' ? 'selected' : ''}>✅ Đã duyệt</option>
-            <option value="hidden" ${state.comStatus === 'hidden' ? 'selected' : ''}>🙈 Đã ẩn</option>
+            <option value="pending" ${state.comStatus === 'pending' ? 'selected' : ''}>Chờ duyệt</option>
+            <option value="approved" ${state.comStatus === 'approved' ? 'selected' : ''}>Đã duyệt</option>
+            <option value="hidden" ${state.comStatus === 'hidden' ? 'selected' : ''}>Đã ẩn</option>
           </select>
         </div>
         <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
@@ -1670,7 +1672,7 @@
       <!-- Bảng kết quả từng HS -->
       <div class="adm-card overflow-hidden">
         <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
-          <h3 class="text-sm font-black text-slate-900">🧑‍🎓 Bảng kết quả chi tiết từng học sinh (${rows.length})</h3>
+          <h3 class="text-sm font-black text-slate-900">🧑‍🎓 Bảng kết quả chi tiết từng học sinh (<span id="res-count-lbl">${rows.length}</span>)</h3>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full min-w-[900px] text-left text-xs">
@@ -1688,35 +1690,40 @@
                 <th class="px-3 py-3 text-right no-print">Thao tác</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-100">
-              ${rows.length ? rows.map(s => {
-                const sc = s.scores || {};
-                const rCls = s.rating === 'Xuất sắc' ? 'bg-amber-100 text-amber-800'
-                  : s.rating === 'Giỏi' ? 'bg-emerald-100 text-emerald-800'
-                  : s.rating === 'Khá' ? 'bg-blue-100 text-blue-800'
-                  : s.rating === 'Trung bình' ? 'bg-orange-100 text-orange-800'
-                  : s.rating === 'Kém' ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-600';
-                return `
-                  <tr>
-                    <td class="px-4 py-2.5 font-extrabold text-slate-900">${esc(s.nickname)}</td>
-                    <td class="px-3 py-2.5"><span class="adm-badge bg-indigo-50 text-indigo-700">${esc(LEVEL_MAP[s.school_level] || s.school_level)} · ${esc(s.class_name)}</span></td>
-                    <td class="px-2 py-2.5 text-center font-bold">${sc.password || 0}</td>
-                    <td class="px-2 py-2.5 text-center font-bold">${sc.scam || 0}</td>
-                    <td class="px-2 py-2.5 text-center font-bold">${sc.privacy || 0}</td>
-                    <td class="px-2 py-2.5 text-center font-bold">${sc.netiquette || 0}</td>
-                    <td class="px-2 py-2.5 text-center font-bold">${sc.copyright || 0}</td>
-                    <td class="px-3 py-2.5 text-center"><span class="adm-badge ${rCls}">${esc(s.rating || 'Chưa làm bài')}</span></td>
-                    <td class="px-3 py-2.5 text-right font-black text-blue-600">${s.xp || 0} XP</td>
-                    <td class="px-3 py-2.5 text-right whitespace-nowrap no-print">
-                      <button type="button" data-stu-detail="${s.id}" class="adm-btn-soft !py-1 !px-2 text-[11px]">Chi tiết</button>
-                      <button type="button" data-stu-del="${s.id}" data-stu-name="${esc(s.nickname)}" class="ml-1 rounded-lg bg-rose-50 px-2 py-1 text-[11px] font-bold text-rose-700">Xóa</button>
-                    </td>
-                  </tr>`;
-              }).join('') : '<tr><td colspan="10" class="py-8 text-center text-slate-400">Chưa có dữ liệu học sinh.</td></tr>'}
+            <tbody id="res-tbody" class="divide-y divide-slate-100">
+              ${renderStudentRowsHtml(rows)}
             </tbody>
           </table>
         </div>
       </div>`;
+  }
+
+  function renderStudentRowsHtml(rows) {
+    if (!rows.length) return '<tr><td colspan="10" class="py-8 text-center text-slate-400">Chưa có dữ liệu học sinh phù hợp.</td></tr>';
+    return rows.map(s => {
+      const sc = s.scores || {};
+      const rCls = s.rating === 'Xuất sắc' ? 'bg-amber-100 text-amber-800'
+        : s.rating === 'Giỏi' ? 'bg-emerald-100 text-emerald-800'
+        : s.rating === 'Khá' ? 'bg-blue-100 text-blue-800'
+        : s.rating === 'Trung bình' ? 'bg-orange-100 text-orange-800'
+        : s.rating === 'Kém' ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-600';
+      return `
+        <tr>
+          <td class="px-4 py-2.5 font-extrabold text-slate-900">${esc(s.nickname)}</td>
+          <td class="px-3 py-2.5"><span class="adm-badge bg-indigo-50 text-indigo-700">${esc(LEVEL_MAP[s.school_level] || s.school_level)} · ${esc(s.class_name)}</span></td>
+          <td class="px-2 py-2.5 text-center font-bold">${sc.password || 0}</td>
+          <td class="px-2 py-2.5 text-center font-bold">${sc.scam || 0}</td>
+          <td class="px-2 py-2.5 text-center font-bold">${sc.privacy || 0}</td>
+          <td class="px-2 py-2.5 text-center font-bold">${sc.netiquette || 0}</td>
+          <td class="px-2 py-2.5 text-center font-bold">${sc.copyright || 0}</td>
+          <td class="px-3 py-2.5 text-center"><span class="adm-badge ${rCls}">${esc(s.rating || 'Chưa làm bài')}</span></td>
+          <td class="px-3 py-2.5 text-right font-black text-blue-600">${s.xp || 0} XP</td>
+          <td class="px-3 py-2.5 text-right whitespace-nowrap no-print">
+            <button type="button" data-stu-detail="${s.id}" class="adm-btn-soft !py-1 !px-2 text-[11px]">Chi tiết</button>
+            <button type="button" data-stu-del="${s.id}" data-stu-name="${esc(s.nickname)}" class="ml-1 rounded-lg bg-rose-50 px-2 py-1 text-[11px] font-bold text-rose-700">Xóa</button>
+          </td>
+        </tr>`;
+    }).join('');
   }
 
   // =========================================================================
@@ -1740,9 +1747,9 @@
             <div class="flex gap-1.5">
               <select id="fb-type" class="adm-input !w-auto !py-1 !text-xs">
                 <option value="ALL">Tất cả loại</option>
-                <option value="violation" ${state.fbType === 'violation' ? 'selected' : ''}>🚨 Báo cáo vi phạm</option>
-                <option value="feedback" ${state.fbType === 'feedback' ? 'selected' : ''}>💬 Góp ý</option>
-                <option value="bug" ${state.fbType === 'bug' ? 'selected' : ''}>🐞 Báo lỗi</option>
+                <option value="violation" ${state.fbType === 'violation' ? 'selected' : ''}>Báo cáo vi phạm</option>
+                <option value="feedback" ${state.fbType === 'feedback' ? 'selected' : ''}>Góp ý</option>
+                <option value="bug" ${state.fbType === 'bug' ? 'selected' : ''}>Báo lỗi kỹ thuật</option>
               </select>
               <select id="fb-status" class="adm-input !w-auto !py-1 !text-xs">
                 <option value="ALL">Mọi trạng thái</option>
@@ -1790,23 +1797,28 @@
         <div class="adm-card p-5 lg:col-span-5 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <h3 class="text-sm font-black text-slate-900">📜 Nhật ký Quản trị (Audit Log)</h3>
-            <span class="text-[11px] font-bold text-slate-400">${logs.length} bản ghi</span>
+            <span class="text-[11px] font-bold text-slate-400"><span id="audit-count-lbl">${logs.length}</span> bản ghi</span>
           </div>
-          <input id="audit-search" type="search" value="${esc(state.auditSearch)}" placeholder="🔍 Lọc nhật ký thao tác..." class="adm-input !py-1.5 !text-xs" />
-          <div class="max-h-[490px] overflow-y-auto divide-y divide-slate-100 text-xs">
-            ${logs.length ? logs.map(log => `
-              <div class="py-2.5 flex items-start justify-between gap-2">
-                <div>
-                  <span class="font-extrabold text-indigo-600">@${esc(log.user)}</span>
-                  <span class="mx-1 text-slate-400">·</span>
-                  <span class="font-bold text-slate-900">${esc(log.action)}</span>
-                  ${log.detail ? `<div class="text-[11px] text-slate-500 mt-0.5">${esc(log.detail)}</div>` : ''}
-                </div>
-                <span class="shrink-0 text-[10px] text-slate-400">${esc(log.time)}</span>
-              </div>`).join('') : '<p class="py-8 text-center text-slate-400">Chưa có nhật ký nào.</p>'}
+          <input id="audit-search" type="search" value="${esc(state.auditSearch)}" placeholder="Lọc nhật ký thao tác..." class="adm-input !py-1.5 !text-xs" />
+          <div id="audit-list-wrap" class="max-h-[490px] overflow-y-auto divide-y divide-slate-100 text-xs">
+            ${renderAuditLogsHtml(logs)}
           </div>
         </div>
       </div>`;
+  }
+
+  function renderAuditLogsHtml(logs) {
+    if (!logs.length) return '<p class="py-8 text-center text-slate-400">Chưa có nhật ký nào phù hợp.</p>';
+    return logs.map(log => `
+      <div class="py-2.5 flex items-start justify-between gap-2">
+        <div>
+          <span class="font-extrabold text-indigo-600">@${esc(log.user)}</span>
+          <span class="mx-1 text-slate-400">·</span>
+          <span class="font-bold text-slate-900">${esc(log.action)}</span>
+          ${log.detail ? `<div class="text-[11px] text-slate-500 mt-0.5">${esc(log.detail)}</div>` : ''}
+        </div>
+        <span class="shrink-0 text-[10px] text-slate-400">${esc(log.time)}</span>
+      </div>`).join('');
   }
 
   // ---------- MODALS (REUSABLE) ----------
@@ -1838,7 +1850,7 @@
       <form id="adm-q-form" class="space-y-3 text-xs">
         <div class="grid gap-3 sm:grid-cols-3">
           <div><label class="font-bold block mb-1">Chủ đề</label>
-            <select id="qf-topic" class="adm-input">${TOPICS.map(t => `<option value="${t.slug}" ${q.topic_slug === t.slug ? 'selected' : ''}>${t.icon} ${esc(t.label)}</option>`).join('')}</select>
+            <select id="qf-topic" class="adm-input">${TOPICS.map(t => `<option value="${t.slug}" ${q.topic_slug === t.slug ? 'selected' : ''}>${esc(t.label)}</option>`).join('')}</select>
           </div>
           <div><label class="font-bold block mb-1">Cấp học</label>
             <select id="qf-level" class="adm-input">
@@ -1956,25 +1968,64 @@
     });
   }
 
-  function openNewMaterialModal() {
-    openModal('Thêm Tài liệu Dạy học & Học tập', `
+  function openMaterialModal(existing = null) {
+    const m = existing || {
+      title: '', type: 'giaon', school_level: 'ALL', topic_slug: 'ALL',
+      url: '', description: '', visible_to_students: true
+    };
+    const isEdit = Boolean(existing && existing.id);
+    openModal(isEdit ? `Chỉnh sửa Học liệu #${existing.id}` : 'Thêm Học liệu Số mới', `
       <form id="adm-mat-form" class="space-y-3 text-xs">
-        <div><label class="font-bold block mb-1">Tiêu đề *</label><input id="mf-title" class="adm-input" required /></div>
+        <div><label class="font-bold block mb-1">Tiêu đề học liệu *</label><input id="mf-title" class="adm-input" value="${esc(m.title)}" required /></div>
         <div class="grid gap-2 sm:grid-cols-3">
-          <select id="mf-type" class="adm-input">${Object.entries(MAT_TYPES).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select>
-          <select id="mf-lvl" class="adm-input"><option value="ALL">Tất cả cấp</option><option value="tieuhoc">Tiểu học</option><option value="thcs">THCS</option><option value="thpt">THPT</option></select>
-          <select id="mf-topic" class="adm-input"><option value="ALL">5 chủ đề</option>${TOPICS.map(t => `<option value="${t.slug}">${esc(t.label)}</option>`).join('')}</select>
+          <div>
+            <label class="font-bold block mb-1">Loại học liệu</label>
+            <select id="mf-type" class="adm-input">${Object.entries(MAT_TYPES).map(([k, v]) => `<option value="${k}" ${m.type === k ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>
+          </div>
+          <div>
+            <label class="font-bold block mb-1">Cấp học áp dụng</label>
+            <select id="mf-lvl" class="adm-input">
+              <option value="ALL" ${!['tieuhoc','thcs','thpt'].includes(m.school_level) ? 'selected' : ''}>Tài liệu liên cấp (Cả 3 cấp)</option>
+              <option value="tieuhoc" ${m.school_level === 'tieuhoc' ? 'selected' : ''}>Tiểu học (Lớp 1–5)</option>
+              <option value="thcs" ${m.school_level === 'thcs' ? 'selected' : ''}>THCS (Lớp 6–9)</option>
+              <option value="thpt" ${m.school_level === 'thpt' ? 'selected' : ''}>THPT (Lớp 10–12)</option>
+            </select>
+          </div>
+          <div>
+            <label class="font-bold block mb-1">Chủ đề</label>
+            <select id="mf-topic" class="adm-input">
+              <option value="ALL" ${!m.topic_slug || m.topic_slug === 'ALL' ? 'selected' : ''}>Cả 5 chủ đề</option>
+              ${TOPICS.map(t => `<option value="${t.slug}" ${m.topic_slug === t.slug ? 'selected' : ''}>${esc(t.label)}</option>`).join('')}
+            </select>
+          </div>
         </div>
-        <div><label class="font-bold block mb-1">Đường dẫn (URL / Google Drive / YouTube / PDF) *</label><input id="mf-url" class="adm-input" placeholder="https://..." required /></div>
-        <div><label class="font-bold block mb-1">Mô tả</label><textarea id="mf-desc" rows="2" class="adm-input"></textarea></div>
-        <label class="inline-flex items-center gap-2 font-bold"><input id="mf-vis" type="checkbox" checked /> Hiển thị cho Học sinh ở Trang Người dùng</label>
-        <div class="flex justify-end"><button type="submit" class="adm-btn-primary">Lưu tài liệu</button></div>
+        <div><label class="font-bold block mb-1">Đường dẫn (URL / Google Drive / YouTube / PDF) *</label><input id="mf-url" class="adm-input" value="${esc(m.url)}" placeholder="https://... hoặc docs/..." required /></div>
+        <div><label class="font-bold block mb-1">Mô tả ngắn</label><textarea id="mf-desc" rows="2" class="adm-input">${esc(m.description || '')}</textarea></div>
+        <label class="inline-flex items-center gap-2 font-bold"><input id="mf-vis" type="checkbox" ${m.visible_to_students !== false ? 'checked' : ''} /> Hiển thị cho Học sinh ở Thư viện học liệu số</label>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="document.getElementById('adm-modal-close').click()" class="adm-btn-soft">Hủy</button>
+          <button type="submit" class="adm-btn-primary">${isEdit ? 'Lưu thay đổi' : 'Thêm học liệu'}</button>
+        </div>
       </form>`, 'max-w-xl');
     $('#adm-mat-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const r = await api('/api/materials', { method: 'POST', body: JSON.stringify({ title: $('#mf-title').value.trim(), type: $('#mf-type').value, school_level: $('#mf-lvl').value, topic_slug: $('#mf-topic').value, url: $('#mf-url').value.trim(), description: $('#mf-desc').value.trim(), visible_to_students: $('#mf-vis').checked }) });
-      if (!r.ok) return toast(r.data?.error || 'Lỗi thêm tài liệu.', 'error');
-      closeModal(); toast('Đã thêm tài liệu!'); await loadAllData(); renderSection();
+      const payload = {
+        title: $('#mf-title').value.trim(),
+        type: $('#mf-type').value,
+        school_level: $('#mf-lvl').value,
+        topic_slug: $('#mf-topic').value,
+        url: $('#mf-url').value.trim(),
+        description: $('#mf-desc').value.trim(),
+        visible_to_students: $('#mf-vis').checked
+      };
+      const r = isEdit
+        ? await api(`/api/materials/${existing.id}`, { method: 'PUT', body: JSON.stringify(payload) })
+        : await api('/api/materials', { method: 'POST', body: JSON.stringify(payload) });
+      if (!r.ok) return toast(r.data?.error || (isEdit ? 'Lỗi cập nhật học liệu.' : 'Lỗi thêm học liệu.'), 'error');
+      closeModal();
+      toast(isEdit ? 'Đã cập nhật học liệu thành công!' : 'Đã thêm học liệu mới!');
+      await loadAllData();
+      renderSection();
     });
   }
 
@@ -1989,10 +2040,10 @@
             <select id="uf-role" class="adm-input"><option value="teacher" ${u.role === 'teacher' ? 'selected' : ''}>Giáo viên</option><option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Admin</option></select>
           </div>
           <div><label class="font-bold block mb-1">Loại tài khoản</label>
-            <select id="uf-prov" class="adm-input"><option value="local" ${u.provider === 'local' ? 'selected' : ''}>🔑 Tài khoản thường</option><option value="google" ${u.provider === 'google' ? 'selected' : ''}>🔵 Tài khoản Google</option></select>
+            <select id="uf-prov" class="adm-input"><option value="local" ${u.provider === 'local' ? 'selected' : ''}>Tài khoản thường</option><option value="google" ${u.provider === 'google' ? 'selected' : ''}>Tài khoản Google</option></select>
           </div>
           <div><label class="font-bold block mb-1">Trạng thái</label>
-            <select id="uf-st" class="adm-input"><option value="active" ${u.status === 'active' ? 'selected' : ''}>✅ Hoạt động</option><option value="pending" ${u.status === 'pending' ? 'selected' : ''}>⏳ Chờ duyệt</option><option value="locked" ${u.status === 'locked' ? 'selected' : ''}>🔒 Khóa</option></select>
+            <select id="uf-st" class="adm-input"><option value="active" ${u.status === 'active' ? 'selected' : ''}>Hoạt động</option><option value="pending" ${u.status === 'pending' ? 'selected' : ''}>Chờ duyệt</option><option value="locked" ${u.status === 'locked' ? 'selected' : ''}>Khóa</option></select>
           </div>
           <div><label class="font-bold block mb-1">Đơn vị / Trường</label><input id="uf-school" class="adm-input" value="${esc(u.school_name || '')}" /></div>
         </div>
@@ -2131,16 +2182,27 @@
     $('#btn-add-q')?.addEventListener('click', () => openQuestionModal(null));
     $('#btn-import-q')?.addEventListener('click', openImportQuestionsModal);
     $('#btn-export-q')?.addEventListener('click', exportQuestionsCsv);
-    $('#q-search')?.addEventListener('input', (e) => { state.qSearch = e.target.value; renderSection(); $('#q-search')?.focus(); });
+    function bindQuestionListEvents() {
+      $$('[data-q-edit]').forEach(btn => btn.addEventListener('click', () => { const q = state.questions.find(x => String(x.id) === btn.dataset.qEdit); if (q) openQuestionModal(q); }));
+      $$('[data-q-del]').forEach(btn => btn.addEventListener('click', async () => {
+        if (!(await admConfirm('Xóa tình huống?', `Bạn có chắc muốn xóa vĩnh viễn tình huống #${btn.dataset.qDel}?`))) return;
+        const r = await api(`/api/questions/${btn.dataset.qDel}`, { method: 'DELETE' });
+        if (r.ok) { toast('Đã xóa tình huống!'); await loadAllData(); renderSection(); }
+      }));
+    }
+    $('#q-search')?.addEventListener('input', (e) => {
+      state.qSearch = e.target.value;
+      const list = getFilteredQuestions();
+      const wrap = $('#q-list-wrap');
+      if (wrap) wrap.innerHTML = renderQuestionListHtml(list);
+      const cntEl = $('#q-export-count');
+      if (cntEl) cntEl.textContent = String(list.length);
+      bindQuestionListEvents();
+    });
     $('#q-topic')?.addEventListener('change', (e) => { state.qTopic = e.target.value; renderSection(); });
     $('#q-level')?.addEventListener('change', (e) => { state.qLevel = e.target.value; renderSection(); });
     $('#q-diff')?.addEventListener('change', (e) => { state.qDiff = e.target.value; renderSection(); });
-    $$('[data-q-edit]').forEach(btn => btn.addEventListener('click', () => { const q = state.questions.find(x => String(x.id) === btn.dataset.qEdit); if (q) openQuestionModal(q); }));
-    $$('[data-q-del]').forEach(btn => btn.addEventListener('click', async () => {
-      if (!(await admConfirm('Xóa tình huống?', `Bạn có chắc muốn xóa vĩnh viễn tình huống #${btn.dataset.qDel}?`))) return;
-      const r = await api(`/api/questions/${btn.dataset.qDel}`, { method: 'DELETE' });
-      if (r.ok) { toast('Đã xóa tình huống!'); await loadAllData(); renderSection(); }
-    }));
+    bindQuestionListEvents();
 
     // Handbook & Footer & Materials
     $('#hb-config-form')?.addEventListener('submit', async (e) => {
@@ -2157,13 +2219,17 @@
       if (!r.ok) return toast(r.data?.error || 'Chỉ Admin được lưu thông tin chân trang.', 'error');
       Object.assign(state.settings, body); toast('Đã cập nhật thông tin chân trang đồng bộ sang Trang Học sinh!');
     });
-    $('#btn-new-mat')?.addEventListener('click', openNewMaterialModal);
+    $('#btn-new-mat')?.addEventListener('click', () => openMaterialModal(null));
     $$('[data-adm-mat-lvl]').forEach(btn => btn.addEventListener('click', () => { state.matLvl = btn.dataset.admMatLvl; renderSection(); }));
     $$('[data-adm-mat-type]').forEach(btn => btn.addEventListener('click', () => { state.matType = btn.dataset.admMatType; renderSection(); }));
+    $$('[data-edit-mat]').forEach(btn => btn.addEventListener('click', () => {
+      const mat = state.materials.find(x => String(x.id) === btn.dataset.editMat);
+      if (mat) openMaterialModal(mat);
+    }));
     $$('[data-del-mat]').forEach(btn => btn.addEventListener('click', async () => {
-      if (!(await admConfirm('Xóa tài liệu học tập?', 'Tài liệu này sẽ bị gỡ khỏi Thư viện học liệu số.'))) return;
+      if (!(await admConfirm('Xóa học liệu?', 'Học liệu này sẽ bị gỡ khỏi Thư viện học liệu số.'))) return;
       const r = await api(`/api/materials/${btn.dataset.delMat}`, { method: 'DELETE' });
-      if (r.ok) { toast('Đã xóa tài liệu.'); await loadAllData(); renderSection(); }
+      if (r.ok) { toast('Đã xóa học liệu.'); await loadAllData(); renderSection(); }
     }));
 
     // Community moderation
@@ -2244,14 +2310,14 @@
       if ($('#cp-new').value !== $('#cp-confirm').value) return toast('Mật khẩu xác nhận không khớp.', 'error');
       const r = await api('/api/teacher/change-password', { method: 'PUT', body: JSON.stringify({ current_password: $('#cp-old').value, new_password: $('#cp-new').value }) });
       if (!r.ok) return toast(r.data?.error || 'Lỗi đổi mật khẩu.', 'error');
-      toast('✅ Đã đổi mật khẩu thành công!'); $('#adm-chpass-form').reset();
+      toast('Đã đổi mật khẩu thành công!'); $('#adm-chpass-form').reset();
     });
     $('#google-cfg-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const body = { google_client_id: $('#gc-cid').value.trim(), teacher_email_whitelist: $('#gc-wl').value.trim() };
       const r = await api('/api/settings', { method: 'PUT', body: JSON.stringify(body) });
       if (!r.ok) return toast(r.data?.error || 'Lỗi lưu cấu hình Google.', 'error');
-      Object.assign(state.settings, body); toast('✅ Đã lưu cấu hình GOOGLE_CLIENT_ID!');
+      Object.assign(state.settings, body); toast('Đã lưu cấu hình GOOGLE_CLIENT_ID!');
     });
     $('#gemini-cfg-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -2260,13 +2326,13 @@
       if (keyVal) body.gemini_api_key = keyVal;
       const r = await api('/api/settings', { method: 'PUT', body: JSON.stringify(body) });
       if (!r.ok) return toast(r.data?.error || 'Lỗi lưu cấu hình Gemini AI.', 'error');
-      toast('✅ Đã lưu cấu hình AI Gemini! Táo Bot 3D đã sẵn sàng.');
+      toast('Đã lưu cấu hình AI Gemini! Táo Bot 3D đã sẵn sàng.');
       await loadAllData(); renderSection();
     });
     $('#btn-test-gemini')?.addEventListener('click', async () => {
       const out = $('#gm-test-out');
       out.className = 'rounded-xl bg-blue-50 border border-blue-200 text-blue-800 px-3 py-2 text-[11.5px] font-bold';
-      out.textContent = '⏳ Đang kiểm tra kết nối tới Google Gemini AI...';
+      out.textContent = 'Đang kiểm tra kết nối tới Google Gemini AI...';
       out.classList.remove('hidden');
       const r = await api('/api/admin/test-gemini', {
         method: 'POST',
@@ -2274,10 +2340,10 @@
       });
       if (r.ok && r.data?.ok) {
         out.className = 'rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 px-3 py-2 text-[11.5px] font-bold';
-        out.textContent = `✅ Kết nối thành công (${r.data.model}): "${r.data.reply}"`;
+        out.textContent = `Kết nối thành công (${r.data.model}): "${r.data.reply}"`;
       } else {
         out.className = 'rounded-xl bg-rose-50 border border-rose-200 text-rose-700 px-3 py-2 text-[11.5px] font-bold';
-        out.textContent = `❌ ${r.data?.error || 'Kết nối thất bại. Kiểm tra lại GEMINI_API_KEY.'}`;
+        out.textContent = `${r.data?.error || 'Kết nối thất bại. Kiểm tra lại GEMINI_API_KEY.'}`;
       }
     });
 
@@ -2326,16 +2392,27 @@
       state.qTopic = btn.dataset.ewTopic || 'ALL';
       switchSection('questions');
     }));
+    function bindStudentTableEvents() {
+      $$('[data-stu-detail]').forEach(btn => btn.addEventListener('click', () => openStudentDetail(Number(btn.dataset.stuDetail))));
+      $$('[data-stu-del]').forEach(btn => btn.addEventListener('click', async () => {
+        if (!(await admConfirm('Xóa dữ liệu học sinh?', `Xóa toàn bộ điểm số và lịch sử làm bài của "${btn.dataset.stuName}"?`))) return;
+        const r = await api(`/api/admin/students/${btn.dataset.stuDel}`, { method: 'DELETE' });
+        if (r.ok) { toast('Đã xóa học sinh.'); await loadAllData(); renderSection(); }
+      }));
+    }
     $('#stat-level')?.addEventListener('change', async (e) => { state.statLevel = e.target.value; await refreshAnalyticsOnly(); renderSection(); });
     $('#stat-class')?.addEventListener('change', async (e) => { state.statClass = e.target.value; await refreshAnalyticsOnly(); renderSection(); });
-    $('#res-search')?.addEventListener('input', (e) => { state.resSearch = e.target.value; renderSection(); $('#res-search')?.focus(); });
+    $('#res-search')?.addEventListener('input', (e) => {
+      state.resSearch = e.target.value;
+      const rows = getFilteredStudents();
+      const tbody = $('#res-tbody');
+      if (tbody) tbody.innerHTML = renderStudentRowsHtml(rows);
+      const cntEl = $('#res-count-lbl');
+      if (cntEl) cntEl.textContent = String(rows.length);
+      bindStudentTableEvents();
+    });
     $('#btn-res-csv')?.addEventListener('click', exportResultsCsv);
-    $$('[data-stu-detail]').forEach(btn => btn.addEventListener('click', () => openStudentDetail(Number(btn.dataset.stuDetail))));
-    $$('[data-stu-del]').forEach(btn => btn.addEventListener('click', async () => {
-      if (!(await admConfirm('Xóa dữ liệu học sinh?', `Xóa toàn bộ điểm số và lịch sử làm bài của "${btn.dataset.stuName}"?`))) return;
-      const r = await api(`/api/admin/students/${btn.dataset.stuDel}`, { method: 'DELETE' });
-      if (r.ok) { toast('Đã xóa học sinh.'); await loadAllData(); renderSection(); }
-    }));
+    bindStudentTableEvents();
 
     // Feedback & Audit Log
     $('#fb-type')?.addEventListener('change', (e) => { state.fbType = e.target.value; renderSection(); });
@@ -2352,7 +2429,15 @@
       const r = await api(`/api/admin/feedback/${btn.dataset.fbDel}`, { method: 'DELETE' });
       if (r.ok) { toast('Đã xóa phản hồi.'); await loadAllData(); renderSection(); }
     }));
-    $('#audit-search')?.addEventListener('input', (e) => { state.auditSearch = e.target.value; renderSection(); $('#audit-search')?.focus(); });
+    $('#audit-search')?.addEventListener('input', (e) => {
+      state.auditSearch = e.target.value;
+      const aq = state.auditSearch.trim().toLowerCase();
+      const logs = state.auditLogs.filter(l => !aq || `${l.user} ${l.action} ${l.detail}`.toLowerCase().includes(aq));
+      const wrap = $('#audit-list-wrap');
+      if (wrap) wrap.innerHTML = renderAuditLogsHtml(logs);
+      const cntEl = $('#audit-count-lbl');
+      if (cntEl) cntEl.textContent = String(logs.length);
+    });
   }
 
   // ---------- CHART.JS RENDERING + EXPORT PNG ----------
@@ -2451,132 +2536,7 @@
       if (state.section === 'stats') renderStatsCharts();
     });
 
-    // Lucian UX/UI #429 Command Search chức năng quản trị
-    const qsRoot = $('#adm-u429');
-    const qsInput = $('#adm-quick-search');
-    const qsClear = $('#adm-quick-clear');
-    const qsBox = $('#adm-quick-results');
-    const qsPill = qsBox?.querySelector('.u429-pill');
-    const qsLb = qsBox?.querySelector('.u429-lb');
-    const qsKbd = qsRoot?.querySelector('.u429-kb');
-    if (qsKbd) {
-      const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
-      qsKbd.textContent = mac ? '⌘K' : 'Ctrl K';
-    }
-    const normVi = (s) => String(s || '').toLowerCase().replace(/đ/g, 'd').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    const SEC_ICON_SVG = {
-      questions: '<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
-      handbook: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
-      community: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
-      library: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>',
-      users: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/>',
-      classes: '<path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>',
-      stats: '<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>',
-      feedback: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>'
-    };
-    const SEC_GROUP = {
-      questions: 'Nội dung', handbook: 'Nội dung', community: 'Nội dung', library: 'Nội dung',
-      users: 'Tài khoản', classes: 'Tài khoản', stats: 'Báo cáo', feedback: 'Báo cáo'
-    };
-    let qList = [], qAct = -1;
-    const hlText = (text, qRaw) => {
-      if (!qRaw) return esc(text);
-      const idx = normVi(text).indexOf(normVi(qRaw));
-      if (idx < 0) return esc(text);
-      return esc(text.slice(0, idx)) + '<mark>' + esc(text.slice(idx, idx + qRaw.length)) + '</mark>' + esc(text.slice(idx + qRaw.length));
-    };
-    const setQuickOpen = (v) => {
-      if (!qsRoot || !qsInput) return;
-      qsRoot.classList.toggle('is-open', v);
-      qsInput.setAttribute('aria-expanded', v ? 'true' : 'false');
-    };
-    const paintQuick = (jump) => {
-      if (!qsLb || !qsPill) return;
-      $$('.u429-o', qsLb).forEach((o, i) => o.setAttribute('aria-selected', i === qAct ? 'true' : 'false'));
-      if (jump) { qsPill.style.transition = 'none'; void qsPill.offsetWidth; }
-      qsPill.style.setProperty('--py', (Math.max(0, qAct) * 40) + 'px');
-      qsPill.style.setProperty('--po', qAct >= 0 ? 1 : 0);
-      if (jump) { void qsPill.offsetWidth; qsPill.style.transition = ''; }
-    };
-    const renderQuick = (raw) => {
-      if (!qsLb || !qsRoot) return;
-      const q = String(raw || '').trim();
-      const qn = normVi(q);
-      if (qsClear) qsClear.classList.toggle('hidden', !q);
-      const base = QUICK_INDEX.filter(it => it.sec !== 'users' || isAdmin());
-      qList = qn
-        ? base.filter(it => normVi(`${it.label} ${it.keys}`).includes(qn))
-        : base.slice(0, 6);
-      qsLb.innerHTML = qList.length
-        ? qList.map((h, i) => `
-          <div class="u429-o" role="option" aria-selected="false" style="--i:${i}" data-q-idx="${i}">
-            <span class="u429-ic" aria-hidden="true"><svg viewBox="0 0 24 24">${SEC_ICON_SVG[h.sec] || SEC_ICON_SVG.stats}</svg></span>
-            <span class="u429-t">${hlText(h.label, q)}</span>
-            <span class="u429-m">${SEC_GROUP[h.sec] || 'Quản trị'}</span>
-            <span class="u429-en" aria-hidden="true">↵</span>
-          </div>`).join('')
-        : '<div class="u429-no">Không tìm thấy chức năng phù hợp</div>';
-      const wasOpen = qsRoot.classList.contains('is-open');
-      setQuickOpen(true);
-      if (!wasOpen) Array.from(qsLb.children).forEach(o => { o.style.animation = 'none'; void o.offsetWidth; o.style.animation = ''; });
-      qAct = qList.length ? 0 : -1;
-      paintQuick(true);
-    };
-    const chooseQuick = (i) => {
-      const h = qList[i];
-      if (!h) return;
-      if (qsInput) qsInput.value = '';
-      if (qsClear) qsClear.classList.add('hidden');
-      setQuickOpen(false);
-      switchSection(h.sec);
-    };
-    qsInput?.addEventListener('input', (e) => renderQuick(e.target.value));
-    qsInput?.addEventListener('focus', () => renderQuick(qsInput.value));
-    qsInput?.addEventListener('keydown', (e) => {
-      const open = qsRoot?.classList.contains('is-open');
-      if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && qList.length) {
-        e.preventDefault();
-        if (!open) { renderQuick(qsInput.value); return; }
-        qAct = (qAct + (e.key === 'ArrowDown' ? 1 : -1) + qList.length) % qList.length;
-        paintQuick(false);
-      } else if (e.key === 'Enter' && open && qAct >= 0) {
-        e.preventDefault();
-        chooseQuick(qAct);
-      } else if (e.key === 'Escape' && open) {
-        e.preventDefault();
-        setQuickOpen(false);
-        qsInput.blur();
-      }
-    });
-    qsClear?.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      if (qsInput) { qsInput.value = ''; qsInput.focus(); }
-      renderQuick('');
-    });
-    qsBox?.addEventListener('mousedown', (e) => e.preventDefault());
-    qsLb?.addEventListener('pointermove', (e) => {
-      const o = e.target.closest('.u429-o');
-      if (!o) return;
-      const idx = Number(o.dataset.qIdx);
-      if (!Number.isNaN(idx) && idx !== qAct) { qAct = idx; paintQuick(false); }
-    });
-    qsLb?.addEventListener('click', (e) => {
-      const o = e.target.closest('.u429-o');
-      if (o) chooseQuick(Number(o.dataset.qIdx));
-    });
-    document.addEventListener('keydown', (e) => {
-      if ((e.metaKey || e.ctrlKey) && (e.key === 'k' || e.key === 'K')) {
-        if (qsInput && !$('#adm-app-shell')?.classList.contains('hidden')) {
-          e.preventDefault();
-          qsInput.focus();
-          qsInput.select();
-          renderQuick(qsInput.value || '');
-        }
-      }
-    });
     document.addEventListener('click', (e) => {
-      if (qsRoot && !qsRoot.contains(e.target)) setQuickOpen(false);
       const nd = $('#adm-notif-dropdown');
       const nb = $('#adm-notif-btn');
       if (nd && !nd.contains(e.target) && !nb?.contains(e.target)) nd.classList.add('hidden');

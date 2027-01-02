@@ -68,7 +68,17 @@
     qrcode: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.2" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.2" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.2" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.8"/><path d="M14 14h2.5v2.5H14zm4 0h2.5v2.5H18zm-4 4h2.5v2.5H14zm4 0h2.5v2.5H18z" fill="#1d4ed8"/>',
     folder: '<path d="M3.5 7.5A2 2 0 0 1 5.5 5.5h4.2l2 2h6.8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-10Z" fill="#fef3c7" stroke="#d97706" stroke-width="1.8" stroke-linejoin="round"/>',
     users: '<circle cx="9" cy="8" r="3.2" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.8"/><path d="M3.5 19c.7-3 2.8-4.5 5.5-4.5s4.8 1.5 5.5 4.5M15.5 5.5a2.8 2.8 0 0 1 0 5.4M16.5 14.8c2 .4 3.5 1.7 4 4.2" fill="none" stroke="#1d4ed8" stroke-width="1.8" stroke-linecap="round"/>',
-    chart: '<path d="M4.5 19.5h15M7.5 16v-5m4.5 5V7.5m4.5 8.5v-3" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-linecap="round"/>'
+    chart: '<path d="M4.5 19.5h15M7.5 16v-5m4.5 5V7.5m4.5 8.5v-3" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-linecap="round"/>',
+    listOrdered: '<path d="M10 6h10M10 12h10M10 18h10M4 6h1v4M4 10h2M4 14h2l-2 3h2" fill="none" stroke="#2563eb" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
+    pieChart: '<path d="M21.2 15.9A10 10 0 1 1 8 2.8M22 12A10 10 0 0 0 12 2v10Z" fill="#e0e7ff" stroke="#4f46e5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+    bug: '<rect x="8" y="6" width="8" height="14" rx="4" fill="#ffe4e6" stroke="#e11d48" stroke-width="1.8"/><path d="M19 13h-3M8 13H5M19 8l-3 1.5M5 8l3 1.5M19 18l-3-1.5M5 18l3-1.5M9.5 3.5 11 6m3.5-2.5L13 6" fill="none" stroke="#e11d48" stroke-width="1.7" stroke-linecap="round"/>',
+    lifeBuoy: '<circle cx="12" cy="12" r="9" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8"/><circle cx="12" cy="12" r="3.8" fill="#ffffff" stroke="#2563eb" stroke-width="1.8"/><path d="m5.8 5.8 3.5 3.5m5.4 5.4 3.5 3.5m0-12.4-3.5 3.5m-5.4 5.4-3.5 3.5" stroke="#2563eb" stroke-width="1.8"/>',
+    trendDown: '<path d="m21 17-7.5-7.5-4 4L3 7" fill="none" stroke="#e11d48" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.5 17H21v-5.5" fill="none" stroke="#e11d48" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>',
+    heart: '<path d="M19.5 12.6 12 20l-7.5-7.4a4.8 4.8 0 0 1 6.8-6.8L12 6.5l.7-.7a4.8 4.8 0 0 1 6.8 6.8Z" fill="#ffe4e6" stroke="#e11d48" stroke-width="1.8" stroke-linejoin="round"/>',
+    thumbsUp: '<path d="M7 11v9H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3Zm0 0 3.6-7.2A1.8 1.8 0 0 1 13.8 5v4h5a2 2 0 0 1 1.9 2.5l-1.5 6.2A2 2 0 0 1 17.3 20H7" fill="#dbeafe" stroke="#2563eb" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+    radio: '<circle cx="12" cy="12" r="2.2" fill="#2563eb"/><path d="M8.5 8.5a5 5 0 0 0 0 7m7 0a5 5 0 0 0 0-7M5.5 5.5a9.2 9.2 0 0 0 0 13m13 0a9.2 9.2 0 0 0 0-13" fill="none" stroke="#2563eb" stroke-width="1.8" stroke-linecap="round"/>',
+    cloud: '<path d="M17.5 19H7a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18 8.6 3.8 3.8 0 0 1 17.5 19Z" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.8" stroke-linejoin="round"/>',
+    userCheck: '<circle cx="9.5" cy="7.5" r="3.5" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.8"/><path d="M3.5 19.5c.8-3.4 3.2-5 6-5s5.2 1.6 6 5" fill="none" stroke="#1d4ed8" stroke-width="1.8" stroke-linecap="round"/><path d="m16.5 11.5 1.8 1.8 3.2-3.5" fill="none" stroke="#059669" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
   };
 
   // Map Unicode emojis -> either '3d:<key>' (from user's 12 education icons) or 'svg:<key>'
@@ -135,7 +145,10 @@
     '🎒': '3d:grad-cap', '🛰️': '3d:telescope', '🛰': '3d:telescope',
     '🌲': 'svg:lock', '🏙️': 'svg:warn', '🏙': 'svg:warn', '🏰': 'svg:shield', '⛰️': 'svg:copyright', '⛰': 'svg:copyright',
     '📽️': '3d:elearning-monitor', '📽': '3d:elearning-monitor', '🆘': 'svg:warn', '💡': '3d:idea-books',
-    '🦊': '3d:grad-cap', '🎣': 'svg:warn', '🛡️': 'svg:shield', '👥': 'svg:users', '✏️': 'svg:edit', '✏': 'svg:edit'
+    '🦊': '3d:grad-cap', '🎣': 'svg:warn', '🛡️': 'svg:shield', '👥': 'svg:users', '✏️': 'svg:edit', '✏': 'svg:edit',
+    '🪜': 'svg:listOrdered', '🍩': 'svg:pieChart', '🐞': 'svg:bug', '🙋': 'svg:userCheck', '🛟': 'svg:lifeBuoy',
+    '📉': 'svg:trendDown', '💖': 'svg:heart', '❤️': 'svg:heart', '❤': 'svg:heart', '👍': 'svg:thumbsUp',
+    '📡': 'svg:radio', '🙂': 'svg:user', '☁️': 'svg:cloud', '☁': 'svg:cloud', '🤝': 'svg:users', '🙏': 'svg:heart'
   };
 
   function createIconEl(spec) {

@@ -146,8 +146,8 @@
           <img src="/assets/logo-tinh-tao-online.png" alt="Tỉnh Táo Online" class="adm-sb-logo h-10 w-auto object-contain" />
           <button type="button" id="adm-close-sidebar" class="lg:hidden rounded-lg bg-white/10 px-2.5 py-1 text-xs font-bold text-white">✕</button>
         </div>
-        <div class="adm-sb-badges flex items-center gap-2">
-          <span id="adm-role-badge" class="inline-flex items-center gap-1 rounded-full bg-amber-400/20 border border-amber-300/40 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-200">👑 @admin</span>
+        <div class="adm-sb-badges flex items-center gap-2" data-no-edu-icon="1">
+          <span id="adm-role-badge" class="inline-flex items-center gap-1 rounded-full bg-amber-400/20 border border-amber-300/40 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-200"><svg class="h-3 w-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span>@admin</span></span>
           <span id="adm-db-pill" class="inline-flex items-center gap-1 rounded-full bg-emerald-400/20 border border-emerald-300/35 px-2 py-0.5 text-[10px] font-bold text-emerald-200">● MySQL</span>
         </div>
       </div>
@@ -224,20 +224,24 @@
           </div>
 
           <!-- Chuông thông báo -->
-          <div class="relative">
-            <button type="button" id="adm-notif-btn" title="Thông báo hệ thống" class="adm-btn-soft !px-2.5 !py-1.5 text-sm relative">
-              🔔
+          <div class="relative" data-no-edu-icon="1">
+            <button type="button" id="adm-notif-btn" title="Thông báo hệ thống" aria-label="Thông báo hệ thống" class="adm-btn-soft !px-2.5 !py-1.5 text-sm relative inline-flex items-center justify-center">
+              <svg class="h-4 w-4 text-amber-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
               <span id="adm-notif-badge" class="hidden absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-black text-white">0</span>
             </button>
             <div id="adm-notif-dropdown" class="adm-notif-popover hidden absolute right-0 mt-2 w-[360px] sm:w-[400px] max-w-[calc(100vw-24px)] rounded-2xl border border-slate-200 bg-white shadow-2xl overflow-hidden z-50"></div>
           </div>
 
           <!-- Nút làm mới -->
-          <button type="button" id="adm-refresh-btn" title="Đồng bộ dữ liệu MySQL" class="adm-btn-soft !px-2.5 !py-1.5">🔄</button>
+          <button type="button" id="adm-refresh-btn" title="Đồng bộ dữ liệu MySQL" aria-label="Đồng bộ dữ liệu MySQL" class="adm-btn-soft !px-2.5 !py-1.5 inline-flex items-center justify-center" data-no-edu-icon="1">
+            <svg class="h-4 w-4 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+          </button>
 
           <!-- Thông tin @admin -->
-          <div class="hidden sm:flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1">
-            <span class="flex h-7 w-7 items-center justify-center rounded-full adm-gradient text-xs font-black text-white">👤</span>
+          <div class="hidden sm:flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1" data-no-edu-icon="1">
+            <span class="flex h-7 w-7 items-center justify-center rounded-full adm-gradient text-white" aria-hidden="true">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </span>
             <div class="leading-tight">
               <div id="adm-user-name" class="text-xs font-extrabold text-slate-900">Nguyễn Thị Phương Thảo</div>
               <div id="adm-user-handle" class="text-[10px] font-bold text-indigo-600">@admin</div>
