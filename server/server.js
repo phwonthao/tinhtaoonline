@@ -1718,6 +1718,66 @@ app.get('/api/classes', async (req, res) => {
   }
 });
 
+// Tra cứu thông tin tham gia 1 phòng lớp QR cụ thể (trả danh sách mã HS + trạng thái Đã được sử dụng đồng bộ từ CSDL)
+app.get('/api/classes/join/:invite_code', gradeAnswerLimiter, async (req, res) => {
+  try {
+    const inviteCode = String(req.params.invite_code || '').trim().toUpperCase();
+    if (!inviteCode || inviteCode.length > 40) {
+      return res.status(400).json({ ok: false, error: 'Mã phòng không hợp lệ.' });
+    }
+    const [rows] = await db.query(
+      'SELECT id, class_name, school_name, school_level, teacher_alias, topic_choice, question_count, duration_mins, invite_code, is_open, student_codes_json FROM classes WHERE UPPER(invite_code) = ? LIMIT 1',
+      [inviteCode]
+    );
+    if (!rows.length) return res.status(404).json({ ok: false, error: 'Không tìm thấy phòng lớp.' });
+    const r = rows[0];
+    if (r.is_open === 0) return res.status(403).json({ ok: false, error: 'Phòng lớp hiện đang tạm đóng.' });
+
+    const officialCodes = parseJsonArray(r.student_codes_json)
+      .map(c => String(c || '').trim().toUpperCase())
+      .filter(Boolean);
+
+    const usedCodesSet = new Set();
+    if (officialCodes.length > 0) {
+      const [stuRows] = await db.query(
+        `SELECT DISTINCT s.nickname
+         FROM students s
+         WHERE UPPER(s.class_name) = UPPER(?)
+           AND (s.xp > 0 OR EXISTS (SELECT 1 FROM progress p WHERE p.student_id = s.id))`,
+        [r.class_name]
+      );
+      const nicksUpper = (stuRows || []).map(x => String(x.nickname || '').trim().toUpperCase()).filter(Boolean);
+      officialCodes.forEach(code => {
+        const isUsed = nicksUpper.some(n =>
+          n === code ||
+          n.startsWith(code + ' ') ||
+          n.startsWith(code + '-') ||
+          n.startsWith(code + '_')
+        );
+        if (isUsed) usedCodesSet.add(code);
+      });
+    }
+
+    res.json({
+      ok: true,
+      id: r.id,
+      invite_code: r.invite_code,
+      class_name: r.class_name,
+      school_name: r.school_name,
+      school_level: r.school_level,
+      teacher_alias: r.teacher_alias,
+      topic_choice: r.topic_choice,
+      question_count: r.question_count,
+      duration_mins: r.duration_mins,
+      is_open: true,
+      student_codes: officialCodes,
+      used_student_codes: Array.from(usedCodesSet)
+    });
+  } catch (err) {
+    return serverError(res, err, 'GET /api/classes/join/:invite_code');
+  }
+});
+
 // Xác thực Mã học sinh ẩn danh của phòng lớp QR ngay trên máy chủ (không lộ danh sách mã công khai)
 app.post('/api/classes/verify-student-code', gradeAnswerLimiter, async (req, res) => {
   try {

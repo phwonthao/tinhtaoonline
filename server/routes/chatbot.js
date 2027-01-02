@@ -123,49 +123,89 @@ function createChatbotRouter(requireTeacher) {
       }
 
       if (!apiKey) {
-        return res.json({ ok: false, fallback: true, mode: 'offline', urgent111, piiWarning, catalogSummary });
+        return res.json({ ok: false, fallback: true, mode: 'offline', reason: 'no_api_key', urgent111, piiWarning, catalogSummary });
       }
-      const contents = [];
+
+      // Chuẩn hóa lịch sử hội thoại đúng quy tắc Gemini API:
+      // 1) Bắt đầu bằng 'user' (loại bỏ câu chào 'model' ở đầu)
+      // 2) Không lặp trùng tin nhắn hiện tại ở cuối history
+      // 3) Các lượt 'user' và 'model' phải xen kẽ nghiêm ngặt
+      const rawTurns = [];
       for (const h of history) {
         if (!h || !h.text) continue;
-        contents.push({
-          role: h.sender === 'bot' ? 'model' : 'user',
-          parts: [{ text: String(h.text).slice(0, 600) }]
-        });
+        const txt = String(h.text).trim().slice(0, 600);
+        if (!txt) continue;
+        rawTurns.push({ role: h.sender === 'bot' ? 'model' : 'user', text: txt });
       }
-      contents.push({ role: 'user', parts: [{ text: message }] });
+      if (rawTurns.length && rawTurns[rawTurns.length - 1].role === 'user' && rawTurns[rawTurns.length - 1].text === message) {
+        rawTurns.pop();
+      }
+      rawTurns.push({ role: 'user', text: message });
+
+      while (rawTurns.length > 1 && rawTurns[0].role !== 'user') {
+        rawTurns.shift();
+      }
+
+      const contents = [];
+      for (const turn of rawTurns) {
+        const last = contents[contents.length - 1];
+        if (last && last.role === turn.role) {
+          last.parts[0].text += `\n${turn.text}`;
+        } else {
+          contents.push({ role: turn.role, parts: [{ text: turn.text }] });
+        }
+      }
 
       const callModel = async (mName) => {
         const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(mName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 8000);
-        const apiRes = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          signal: controller.signal,
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: buildSystemPrompt(role, level, catalogSummary) }] },
-            contents,
-            generationConfig: { temperature: 0.4, maxOutputTokens: 512 }
-          })
-        });
-        clearTimeout(timer);
-        return apiRes;
+        const timer = setTimeout(() => controller.abort(), 14000);
+        try {
+          const apiRes = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: controller.signal,
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: buildSystemPrompt(role, level, catalogSummary) }] },
+              contents,
+              generationConfig: { temperature: 0.45, maxOutputTokens: 640 }
+            })
+          });
+          clearTimeout(timer);
+          return apiRes;
+        } catch (fetchErr) {
+          clearTimeout(timer);
+          throw fetchErr;
+        }
       };
 
-      try {
-        let apiRes = await callModel(model);
-        if (!apiRes.ok && model !== 'gemini-2.5-flash') {
-          apiRes = await callModel('gemini-2.5-flash');
+      const candidateModels = [...new Set([model, 'gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.0-flash'].filter(Boolean))];
+      let lastErrReason = 'api_error';
+
+      for (const mName of candidateModels) {
+        try {
+          const apiRes = await callModel(mName);
+          if (!apiRes.ok) {
+            const errBody = await apiRes.json().catch(() => ({}));
+            const errMsg = errBody?.error?.message || `HTTP ${apiRes.status}`;
+            console.warn(`[Chatbot Gemini] Model ${mName} failed (${apiRes.status}):`, errMsg);
+            lastErrReason = `http_${apiRes.status}`;
+            // Nếu key không hợp lệ (400 API key / 403), dừng thử các model khác
+            if (apiRes.status === 403 || /api key/i.test(errMsg)) break;
+            continue;
+          }
+          const data = await apiRes.json();
+          const reply = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim();
+          if (reply) {
+            return res.json({ ok: true, mode: 'ai', model: mName, reply, urgent111, piiWarning });
+          }
+        } catch (callErr) {
+          console.warn(`[Chatbot Gemini] Model ${mName} error:`, callErr?.name === 'AbortError' ? 'timeout' : (callErr?.message || callErr));
+          lastErrReason = callErr?.name === 'AbortError' ? 'timeout' : 'network_error';
         }
-        if (!apiRes.ok) return res.json({ ok: false, fallback: true, mode: 'offline', urgent111, piiWarning });
-        const data = await apiRes.json();
-        const reply = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim();
-        if (!reply) return res.json({ ok: false, fallback: true, mode: 'offline', urgent111, piiWarning });
-        return res.json({ ok: true, mode: 'ai', reply, urgent111, piiWarning });
-      } catch (_) {
-        return res.json({ ok: false, fallback: true, mode: 'offline', urgent111, piiWarning });
       }
+
+      return res.json({ ok: false, fallback: true, mode: 'offline', reason: lastErrReason, urgent111, piiWarning });
     } catch (_) {
       return res.json({ ok: false, fallback: true, mode: 'offline' });
     }

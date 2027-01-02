@@ -82,7 +82,7 @@
 
   // Live catalog lookup from app state (topics, 60 Home questions, 5 map regions, handbook)
   function lookupLiveCatalog(queryText) {
-    const t = queryText.toLowerCase();
+    const tn = normVi(queryText);
     const topics = (window.state && Array.isArray(window.state.topics) && window.state.topics.length)
       ? window.state.topics
       : [
@@ -95,13 +95,13 @@
     const allQs = (window.state && Array.isArray(window.state.questions)) ? window.state.questions : [];
     const totalHome = allQs.length || 60;
 
-    if (/(danh mục|catalog|có mấy vùng|bao nhiêu câu|khóa học|chủ đề|nội dung web|học liệu)/i.test(t)) {
+    if (/(danh muc|catalog|co may vung|bao nhieu cau|khoa hoc|5 chu de|cac chu de|noi dung web|kho hoc lieu)/.test(tn)) {
       const listStr = topics.map((tp, i) => `• **Vùng ${i + 1}: ${tp.land_name || tp.title}** — 4 thử thách tương tác (3 cấp học)`).join('\n');
       return {
-        reply: `**Tra cứu kho học liệu Tỉnh Táo Online:**\n• **Trang chủ:** ${totalHome} tình huống chuẩn chia đều 3 cấp học (Tiểu học 20 · THCS 20 · THPT 20).\n• **Bản đồ 5 Vùng đất:**\n${listStr}\n• **Tài liệu bổ trợ:** Cẩm nang 62 trang, Minigame, Mạng xã hội mô phỏng và Góc Sáng tạo.`,
+        reply: `**Tra cứu kho học liệu Tỉnh Táo Online:**\n• **Trang chủ:** ${totalHome} tình huống chuẩn chia đều 3 cấp học (Tiểu học 20 · THCS 20 · THPT 20).\n• **Bản đồ 5 Vùng đất:**\n${listStr}\n• **Tài liệu bổ trợ:** Cẩm nang 62 trang, 3 Minigame, Phòng Thí Nghiệm Số, Thư viện học liệu và Mạng xã hội.`,
         actions: [
-          { type: 'tab', label: '🗺️ Mở Bản đồ 5 Vùng', tab: 'world' },
-          { type: 'tab', label: '🏠 Về Trang chủ (60 câu)', tab: 'home' }
+          { type: 'tab', label: 'Mở Bản đồ 5 Vùng', tab: 'world' },
+          { type: 'tab', label: 'Về Trang chủ (60 câu)', tab: 'home' }
         ]
       };
     }
@@ -109,138 +109,295 @@
   }
 
   function analyzeScamHeuristics(text) {
+    const tn = normVi(text);
     const flags = [];
-    if (/(http:\/\/|https:\/\/|bit\.ly|tinyurl|t\.me|\.xyz|\.top|link lạ|đường link)/i.test(text)) {
-      flags.push('Chứa đường link lạ hoặc link rút gọn khó kiểm chứng');
+    if (/(http:\/\/|https:\/\/|bit\.ly|tinyurl|t\.me|\.xyz|\.top)/i.test(text) || /(bam vao link|nhan vao link|truy cap link|link nhan qua|link binh chon)/.test(tn)) {
+      flags.push('Chứa đường link lạ, link rút gọn hoặc lời dụ bấm link');
     }
-    if (/(trúng thưởng|miễn phí|quà tặng|kim cương|nạp thẻ|thẻ cào|tặng iphone|nhận thưởng)/i.test(text)) {
+    if (/(chuc mung.*trung thuong|trung thuong.*nhan|nhan qua mien phi|tang kim cuong|tang iphone|nap the cao|nhan thuong ngay)/.test(tn)) {
       flags.push('Dùng mồi nhử quà tặng / phần thưởng miễn phí bất ngờ');
     }
-    if (/(otp|mã xác nhận|mật khẩu|tên đăng nhập|số tài khoản|chuyển tiền|cccd)/i.test(text)) {
-      flags.push('Yêu cầu cung cấp mật khẩu, mã OTP hoặc thông tin nhạy cảm');
+    if (/(gui.*otp|doc.*otp|nhap.*otp|cung cap.*otp|gui.*mat khau|nhap.*mat khau|cung cap.*mat khau|chuyen tien ngay|gui cccd|chup cccd|so tai khoan)/.test(tn)) {
+      flags.push('Yêu cầu cung cấp mật khẩu, mã OTP, CCCD hoặc chuyển tiền');
     }
-    if (/(khóa tài khoản|gấp|ngay lập tức|trong 5 phút|nếu không sẽ|admin|quản trị viên)/i.test(text)) {
+    if (/(khoa tai khoan.*trong|trong 5 phut|trong 24h|neu khong se bi khoa|lenh bat|truy to|co quan cong an.*chuyen tien)/.test(tn)) {
       flags.push('Tạo áp lực gấp gáp hoặc mạo danh quản trị viên/cơ quan chức năng');
     }
     return flags;
   }
 
+  function normVi(s) {
+    return String(s || '')
+      .toLowerCase()
+      .replace(/đ/g, 'd')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  const STOP_WORDS_VI = new Set([
+    'la', 'gi', 'cua', 'cho', 'va', 'hay', 'hoac', 'nhu', 'the', 'nao', 'sao', 'vi',
+    'co', 'khong', 'duoc', 'bi', 'khi', 'neu', 'thi', 'voi', 'trong', 'tren', 've',
+    'de', 'lam', 'cach', 'huong', 'dan', 'giup', 'minh', 'em', 'toi', 'ban', 'ta',
+    'cac', 'nhung', 'mot', 'nhieu', 'nay', 'do', 'kia', 'day', 'rat', 'qua', 'nhe',
+    'nha', 'a', 'oi', 'da', 'dang', 'se', 'phai', 'can', 'nen', 'tu', 'den', 'tai',
+    'bao', 'nhieu', 'may', 'ai', 'o', 'dau', 'ra', 'vao', 'len', 'xuong', 'het'
+  ]);
+
+  function searchQuestionBankRag(rawText) {
+    const qs = (window.state && Array.isArray(window.state.questions)) ? window.state.questions : [];
+    if (!qs.length) return null;
+    const qNorm = normVi(rawText);
+    const tokens = qNorm.split(' ').filter(w => w.length >= 2 && !STOP_WORDS_VI.has(w));
+    if (tokens.length < 2) return null;
+
+    let best = null;
+    let bestScore = 0;
+    for (const item of qs) {
+      const hay = normVi(`${item.question_text || ''} ${item.explanation || ''} ${item.option_a || ''} ${item.option_b || ''} ${item.option_c || ''} ${item.option_d || ''}`);
+      if (!hay) continue;
+      let score = 0;
+      let hits = 0;
+      for (const tok of tokens) {
+        if (hay.includes(tok)) {
+          hits += 1;
+          score += tok.length >= 4 ? 2 : 1;
+        }
+      }
+      // Bonus if question text itself matches directly
+      const qTextNorm = normVi(item.question_text || '');
+      for (const tok of tokens) {
+        if (qTextNorm.includes(tok)) score += 1.5;
+      }
+      const coverage = hits / tokens.length;
+      if (hits >= 2 && coverage >= 0.45 && score > bestScore) {
+        bestScore = score;
+        best = item;
+      }
+    }
+    if (!best || bestScore < 4.5) return null;
+    const opts = [best.option_a, best.option_b, best.option_c, best.option_d];
+    const correctAns = opts[Number(best.correct_index)] || '';
+    const explanation = String(best.explanation || '').trim();
+    const replyParts = [
+      `**Giải đáp theo bộ kiến thức Tỉnh Táo Online:**`,
+      correctAns ? `• **Cách xử lý đúng:** ${correctAns}` : '',
+      explanation ? `• **Lý giải:** ${explanation}` : ''
+    ].filter(Boolean);
+    return {
+      reply: replyParts.join('\n'),
+      slug: best.topic_slug || 'password'
+    };
+  }
+
   function getOfflineReply(rawText, ctx) {
     const t = rawText.toLowerCase();
-    const urgent111 = URGENT_RE.test(rawText);
+    const tn = normVi(rawText);
+    const urgent111 = URGENT_RE.test(rawText) || /(tong tien|de doa|bat nat|xam hai|lo anh|anh nhay cam|quay roi|gap nguoi la|cau cuu|tu hai|bi lua|mat tien)/.test(tn);
     const piiWarning = PII_RE.test(rawText);
     const actions = [];
 
     if (urgent111) {
-      actions.push({ type: 'tel', label: '📞 Gọi Tổng đài 111 (Miễn phí 24/7)', href: 'tel:111', urgent: true });
-      actions.push({ type: 'consult', label: '📩 Gửi yêu cầu thầy cô hỗ trợ' });
+      actions.push({ type: 'tel', label: 'Gọi Tổng đài 111 (Miễn phí 24/7)', href: 'tel:111', urgent: true });
+      actions.push({ type: 'consult', label: 'Gửi báo cáo / góp ý ẩn danh' });
       const msg = ctx.role === 'teacher'
         ? '**Quy trình hỗ trợ khẩn cấp khi học sinh gặp sự cố mạng:**\n1. **Trấn an học sinh:** Khẳng định lỗi không phải do em.\n2. **Lưu chứng cứ:** Chụp màn hình tin nhắn, tài khoản, thời gian.\n3. **Chặn & báo cáo** tài khoản vi phạm.\n4. **Phối hợp phụ huynh, Ban giám hiệu** và gọi **Tổng đài 111** (miễn phí 24/7).'
         : 'Táo Bot ở đây cùng bạn! Nếu bạn đang lo lắng hay bị đe dọa trên mạng, **lỗi không phải do bạn**. Hãy làm ngay 5 bước an toàn:\n1. **Dừng** trả lời đối phương.\n2. **Không lan truyền** nội dung xấu.\n3. **Lưu** ảnh chụp màn hình làm bằng chứng.\n4. **Báo cáo & chặn** tài khoản xấu.\n5. **Chia sẻ ngay** với cha mẹ, thầy cô hoặc gọi **Tổng đài 111** bên dưới nhé!';
       return { reply: msg, urgent111: true, piiWarning, actions };
     }
 
+    // Chào hỏi / Cảm ơn / Giới thiệu bản thân
+    if (/^(xin chao|chao|hello|hi|hey|alo|chao tao bot|chao ban|good morning|good afternoon|good evening)(\s|$)/.test(tn) && tn.length <= 36) {
+      return {
+        reply: ctx.role === 'teacher'
+          ? 'Xin chào thầy/cô! Mình là **Táo Bot 3D** — trợ lý giáo dục Công dân số. Thầy/cô cần gợi ý **giáo án/hoạt động 15 phút**, **tạo phòng QR**, hay **tra cứu kho 60 câu hỏi & 5 vùng đất** cứ hỏi mình nhé!'
+          : 'Chào bạn! Mình là **Táo Bot 3D** — trợ lý an toàn không gian mạng của Tỉnh Táo Online. Bạn đang cần hỏi về **mật khẩu, lừa đảo/OTP, quyền riêng tư, ứng xử văn minh, bản quyền/AI** hay muốn dán một **tin nhắn nghi ngờ** để mình soi giúp nào?',
+        urgent111: false, piiWarning, actions: []
+      };
+    }
+
+    if (/(cam on|thank|thanks|ok cam on|tuyet voi|gioi qua|hay qua)/.test(tn) && tn.length <= 42) {
+      return {
+        reply: 'Không có gì đâu! Rất vui được đồng hành cùng bạn trên hành trình **Tỉnh Táo Online**. Nếu còn thắc mắc nào về an toàn mạng hay cách dùng web, cứ nhắn cho Táo Bot nhé!',
+        urgent111: false, piiWarning, actions: []
+      };
+    }
+
+    if (/(ban la ai|tao bot la ai|may la ai|gioi thieu|ban lam duoc gi|chuc nang cua ban)/.test(tn)) {
+      return {
+        reply: 'Mình là **Táo Bot 3D** — trợ lý ảo của nền tảng **Tỉnh Táo Online**.\nMình có thể giúp bạn:\n• **Soi tin nhắn / đường link** nghi ngờ lừa đảo, giả mạo OTP.\n• **Giải đáp kiến thức 5 chủ đề Công dân số:** Mật khẩu & 2FA, Phòng chống lừa đảo, Dữ liệu cá nhân, Ứng xử văn minh, Bản quyền số & AI.\n• **Hướng dẫn sử dụng web:** Phòng lớp QR, Bản đồ 5 Vùng, 3 Minigame, Phòng Thí Nghiệm Số và Giấy khen 5 mức.',
+        urgent111: false, piiWarning, actions: [{ type: 'tab', label: 'Mở Bản đồ 5 Vùng', tab: 'world' }]
+      };
+    }
+
     const cat = lookupLiveCatalog(rawText);
     if (cat) return { reply: cat.reply, urgent111: false, piiWarning, actions: cat.actions };
 
-    if (/(tư vấn|liên hệ|gặp giáo viên|để lại số|nhân viên hỗ trợ)/i.test(t)) {
-      actions.push({ type: 'consult', label: '📩 Mở biểu mẫu đăng ký tư vấn' });
+    if (/(tu van|lien he|gap giao vien|de lai so|bao cao|gop y|phan hoi)/.test(tn)) {
+      actions.push({ type: 'consult', label: 'Mở biểu mẫu Góp ý / Báo cáo ẩn danh' });
       return {
-        reply: 'Bạn có thể nhấn nút bên dưới hoặc chuyển sang mục **📩 Đăng ký tư vấn** để để lại tên, số điện thoại và nội dung cần hỗ trợ — thầy cô/quản trị viên sẽ liên hệ lại sớm nhất!',
+        reply: 'Bạn có thể nhấn nút bên dưới hoặc chuyển sang tab **Góp ý / Báo cáo ẩn danh** để gửi nội dung trực tiếp tới Quản trị viên mà không cần nhập họ tên thật hay số điện thoại nhé!',
         urgent111: false, piiWarning, actions
       };
     }
 
     if (ctx.role === 'teacher') {
-      if (/(câu hỏi|thảo luận|15 phút|giáo án|dạy học|hoạt động)/i.test(t)) {
+      if (/(cau hoi|thao luan|15 phut|giao an|day hoc|hoat dong|khbd)/.test(tn)) {
         return {
           reply: '**Gợi ý hoạt động thảo luận nhanh 15 phút trên lớp:**\n• **Khởi động (3p):** Chiếu 1 tin nhắn giả mạo trúng thưởng / đòi OTP để học sinh chỉ ra dấu hiệu bất thường.\n• **Thực hành nhóm (7p):** Chia nhóm chinh phục 2 thử thách trong **Bản đồ 5 Vùng** hoặc **Phòng thi QR**.\n• **Chốt quy tắc (5p):** Ôn lại **5 Nút An Toàn** và số **Tổng đài 111**.',
           urgent111: false, piiWarning, actions: []
         };
       }
-      if (/(phòng qr|tạo phòng|mã qr|lớp học)/i.test(t)) {
+      if (/(phong qr|tao phong|ma qr|lop hoc|ma hoc sinh)/.test(tn)) {
         return {
-          reply: '**Hướng dẫn tạo phòng QR cho lớp học:**\n1. Chọn mục **Quản lý lớp** hoặc **Tổ chức HĐ** ở thanh bên.\n2. Chọn cấp học, chủ đề và nhấn **Tạo phòng mới** để sinh mã QR.\n3. Học sinh quét QR vào làm bài ẩn danh (chỉ nhập biệt danh và lớp).',
+          reply: '**Hướng dẫn tạo phòng QR cho lớp học:**\n1. Mở **Cổng Giáo viên** → mục **Tạo lớp & Mã QR**.\n2. Nhập tên lớp, cấp học, số lượng học sinh (hệ thống tự sinh danh sách mã học sinh như `3D-01` → `3D-05`) và có thể nhập đề từ **CSV/Excel/Word**.\n3. Chiếu mã QR lên bảng — học sinh quét QR sẽ tự chọn mã học sinh trong danh sách (mã làm rồi tự ghi chú **Đã được sử dụng**).',
           urgent111: false, piiWarning, actions: []
         };
       }
-      if (/(kết quả|giấy khen|báo cáo|xuất|điểm|yêu cầu tư vấn)/i.test(t)) {
+      if (/(ket qua|giay khen|bao cao|xuat|diem|yeu cau tu van)/.test(tn)) {
         return {
-          reply: '**Quản lý kết quả & yêu cầu tư vấn:**\n• Thầy/cô xem tiến độ làm bài tại mục **Kết quả HS**.\n• Danh sách **Yêu cầu tư vấn từ Chatbot Táo Bot 3D** nằm ngay trong Trang Quản Trị Giáo Viên — hỗ trợ tìm kiếm, lọc trạng thái (**Mới / Đã liên hệ / Đã xử lý**), gọi điện trực tiếp và xuất file CSV cho Excel.',
+          reply: '**Quản lý kết quả & xuất báo cáo:**\n• Xem tiến độ làm bài chi tiết từng học sinh tại **Cổng Giáo viên → Kết quả HS**.\n• Tại trang **Quản trị (/admin) → Thống kê hệ thống**, thầy/cô có thể xem biểu đồ 5 chủ đề, **Cảnh báo sớm kỹ năng yếu** và xuất **Báo cáo Tổng hợp (PDF/Word)** hoặc **CSV**.',
           urgent111: false, piiWarning, actions: []
         };
       }
     }
 
+    // Kiểm tra tin nhắn / lừa đảo / OTP / Deepfake / bình chọn / việc nhẹ lương cao
     const scamFlags = analyzeScamHeuristics(rawText);
-    if (scamFlags.length > 0 || /(lừa đảo|phishing|deepfake|giả mạo|tin giả|kiểm tra tin nhắn)/i.test(t)) {
-      actions.push({ type: 'land', label: '🕵️ Luyện tập Vùng 2: Chợ Tin Giả', slug: 'scam' });
+    if (scamFlags.length > 0 || /(lua dao|phishing|deepfake|gia mao|tin gia|kiem tra tin nhan|ma otp|otp|trung thuong|binh chon|viec nhe luong cao|cong an goi|ngan hang goi|link la|duong link|link doc|ma qr doc)/.test(tn)) {
+      actions.push({ type: 'tab', label: 'Mở Phòng Thí Nghiệm Số', tab: 'lab' });
+      actions.push({ type: 'land', label: 'Luyện Vùng 2: Chợ Tin Giả', slug: 'scam' });
       if (scamFlags.length > 0) {
-        const risk = scamFlags.length >= 2 ? '🔴 Mức độ rủi ro: CAO' : '🟠 Mức độ rủi ro: CẦN CẢNH GIÁC';
+        const risk = scamFlags.length >= 2 ? 'Mức độ rủi ro: CAO' : 'Mức độ rủi ro: CẦN CẢNH GIÁC';
         return {
-          reply: `**Kết quả kiểm tra nhanh:** ${risk}\nDấu hiệu phát hiện:\n• ${scamFlags.join('\n• ')}\n**Khuyến nghị:** Không bấm link, không gửi mật khẩu/OTP và hỏi ý kiến cha mẹ hoặc thầy cô ngay nhé!`,
+          reply: `**Kết quả kiểm tra nhanh (${risk}):**\nDấu hiệu phát hiện:\n• ${scamFlags.join('\n• ')}\n**Khuyến nghị:** Tuyệt đối **không bấm link**, **không đọc mã OTP/mật khẩu**, không chuyển tiền và hãy kiểm tra lại ở **Phòng Thí Nghiệm Số** hoặc hỏi cha mẹ/thầy cô nhé!`,
+          urgent111: false, piiWarning, actions
+        };
+      }
+      if (/deepfake|giong noi ai|video call gia|goi video gia/.test(tn)) {
+        return {
+          reply: '**Cách nhận diện & phòng tránh lừa đảo Deepfake:**\n• **Dấu hiệu:** Video giật/mờ quanh miệng & mắt, âm thanh không khớp khẩu hình, giọng gấp gáp đòi chuyển tiền ngay và thường cắt cuộc gọi sớm.\n• **Cách xử lý:** Tắt máy ngay, gọi lại bằng **số điện thoại quen thuộc** của người thân hoặc hỏi 1 câu bí mật chỉ hai người biết. Tuyệt đối không chuyển tiền khi chưa xác minh trực tiếp!',
           urgent111: false, piiWarning, actions
         };
       }
       return {
-        reply: '**Cách nhận diện lừa đảo & tin giả:**\n• Kiểm tra kỹ tên miền trước khi bấm link.\n• Cảnh giác với quà miễn phí, trúng thưởng hoặc yêu cầu chuyển tiền/gửi OTP gấp.\n• Nghi cuộc gọi **Deepfake**: tắt máy và gọi lại số quen thuộc của người thân.',
+        reply: '**Cách nhận diện lừa đảo trực tuyến & tin giả:**\n• **Không cung cấp mã OTP, mật khẩu, CCCD** cho bất kỳ ai — kể cả người tự xưng công an, ngân hàng hay admin game.\n• **Soi kỹ tên miền** trước khi bấm link (cảnh giác link rút gọn, tên miền sai chính tả như `facbook`, `.xyz`, `.top`).\n• **Cảnh giác bẫy tâm lý:** Hứa trúng thưởng, nhờ bình chọn cuộc thi, việc nhẹ lương cao hoặc dọa khóa tài khoản gấp.\n• Bạn có thể dán trực tiếp tin nhắn vào đây hoặc vào **Phòng Thí Nghiệm Số** để máy soi phân tích chi tiết!',
         urgent111: false, piiWarning, actions
       };
     }
 
-    if (/(mật khẩu|password|2fa|xác thực|bảo vệ thiết bị|đăng xuất)/i.test(t)) {
-      actions.push({ type: 'land', label: '🔐 Chơi Vùng 1: Pháo Đài Mật Khẩu', slug: 'password' });
+    // Mật khẩu / 2FA / Bị hack tài khoản / Wi-Fi công cộng
+    if (/(mat khau|password|2fa|xac thuc 2 lop|xac thuc hai lop|bao ve thiet bi|dang xuat|bi hack|mat nick|mat tai khoan|chiem tai khoan|wifi cong cong|wi fi)/.test(tn)) {
+      actions.push({ type: 'tab', label: 'Đo độ mạnh mật khẩu', tab: 'lab' });
+      actions.push({ type: 'land', label: 'Chơi Vùng 1: Pháo Đài Mật Khẩu', slug: 'password' });
+      if (/(bi hack|mat nick|mat tai khoan|chiem tai khoan)/.test(tn)) {
+        return {
+          reply: '**Xử lý ngay khi nghi bị hack / mất tài khoản:**\n1. **Đổi mật khẩu ngay** (nếu còn truy cập được) sang mật khẩu mới mạnh >= 12 ký tự.\n2. **Đăng xuất tất cả thiết bị lạ** trong phần Cài đặt bảo mật và bật **xác thực 2 lớp (2FA)**.\n3. **Dùng tính năng "Quên mật khẩu / Khôi phục tài khoản"** chính thức của nền tảng (qua email/SĐT khôi phục).\n4. **Báo ngay cho bạn bè & gia đình** không chuyển tiền nếu tài khoản đó nhắn tin vay tiền, và tuyệt đối không thuê "dịch vụ lấy lại nick" trên mạng vì dễ bị lừa tiếp!',
+          urgent111: false, piiWarning, actions
+        };
+      }
+      if (/wifi cong cong|wi fi/.test(tn)) {
+        return {
+          reply: '**An toàn khi dùng Wi-Fi công cộng miễn phí:**\n• Không đăng nhập tài khoản ngân hàng, email chính hay nhập mật khẩu quan trọng trên Wi-Fi mở không mật khẩu.\n• Tắt tự động kết nối Wi-Fi lạ và ưu tiên dùng 4G/5G khi cần giao dịch hoặc đăng nhập tài khoản quan trọng.\n• Luôn kiểm tra biểu tượng ổ khóa **HTTPS** trên trình duyệt.',
+          urgent111: false, piiWarning, actions
+        };
+      }
       const tip = ctx.level === 'primary'
-        ? 'Đặt mật khẩu gồm chữ hoa, chữ thường, số và ký tự đặc biệt (VD: *MeoCon@2025!*), chỉ chia sẻ với bố mẹ và nhớ **đăng xuất** trên máy tính dùng chung.'
-        : 'Dùng mật khẩu dài tối thiểu **12 ký tự** (chữ hoa, thường, số, ký tự đặc biệt), không dùng lại mật khẩu cũ và luôn bật **xác thực 2 lớp (2FA)**.';
-      return { reply: `**Bí kíp Pháo Đài Mật Khẩu:**\n${tip}`, urgent111: false, piiWarning, actions };
+        ? 'Đặt mật khẩu gồm **chữ hoa, chữ thường, chữ số và ký tự đặc biệt** (VD: `MeoCon@2026!`), không dùng tên hay ngày sinh, chỉ chia sẻ với bố mẹ và nhớ **đăng xuất** trên máy tính dùng chung.'
+        : 'Dùng mật khẩu dài tối thiểu **12 ký tự** (kết hợp chữ hoa, chữ thường, số, ký tự đặc biệt), mỗi tài khoản quan trọng dùng **1 mật khẩu riêng**, và luôn bật **xác thực 2 lớp (2FA)** bằng ứng dụng xác thực.';
+      return { reply: `**Bí kíp Pháo Đài Mật Khẩu:**\n${tip}\nBạn có thể vào **Phòng Thí Nghiệm Số** để kiểm tra thử độ mạnh mật khẩu mẫu nhé!`, urgent111: false, piiWarning, actions };
     }
 
-    if (/(riêng tư|dữ liệu cá nhân|thông tin cá nhân|dấu chân số|quyền ứng dụng|định vị)/i.test(t)) {
-      actions.push({ type: 'land', label: '🛡️ Chơi Vùng 3: Kho Lưu Trữ Cá Nhân', slug: 'privacy' });
+    // Dữ liệu cá nhân / quyền riêng tư / dấu chân số / người lạ rủ gặp
+    if (/(rieng tu|du lieu ca nhan|thong tin ca nhan|dau chan so|quyen ung dung|dinh vi|chia se anh|dang anh|nguoi la|ket ban la|du do|grooming|ru di choi)/.test(tn)) {
+      actions.push({ type: 'land', label: 'Chơi Vùng 3: Kho Lưu Trữ Cá Nhân', slug: 'privacy' });
+      if (/(nguoi la|ket ban la|du do|grooming|ru di choi)/.test(tn)) {
+        return {
+          reply: '**Quy tắc an toàn khi nói chuyện với người lạ trên mạng:**\n• Không tiết lộ trường lớp, địa chỉ nhà, số điện thoại, lịch sinh hoạt hay gửi ảnh cá nhân cho người lạ.\n• Tuyệt đối **không tự ý hẹn gặp trực tiếp** người chỉ quen qua mạng; nếu cần trao đổi phải có bố mẹ hoặc người lớn tin cậy đi cùng.\n• Nếu đối phương ép giữ bí mật, tặng quà bất thường hoặc đòi gửi ảnh nhạy cảm → **Chặn ngay, chụp màn hình và báo bố mẹ/thầy cô**!',
+          urgent111: false, piiWarning, actions
+        };
+      }
       return {
-        reply: '**Bảo vệ Kho Lưu Trữ Cá Nhân:**\n• Giữ kín họ tên, ngày sinh, SĐT, địa chỉ nhà, ảnh thẻ học sinh.\n• Kiểm tra kỹ quyền Camera, Micro, Vị trí khi cài ứng dụng.\n• Mọi nội dung đăng công khai đều tạo **dấu chân số** lâu dài.',
+        reply: '**Bảo vệ Kho Lưu Trữ Cá Nhân & Dấu chân số:**\n• Giữ kín họ tên đầy đủ, ngày sinh, SĐT, địa chỉ nhà, số CCCD, ảnh thẻ học sinh/đồng phục có phù hiệu trường.\n• Kiểm tra kỹ quyền **Camera, Micro, Vị trí, Danh bạ** trước khi cho phép ứng dụng.\n• Mọi bài đăng, bình luận công khai đều để lại **dấu chân số** lâu dài — hãy suy nghĩ kỹ trước khi đăng!',
         urgent111: false, piiWarning, actions
       };
     }
 
-    if (/(ứng xử|văn minh|bình luận|chế ảnh|nói xấu|giao tiếp|mạng xã hội|kiểm chứng)/i.test(t)) {
-      actions.push({ type: 'land', label: '💬 Chơi Vùng 4: Quảng Trường Giao Tiếp', slug: 'netiquette' });
+    // Ứng xử văn minh / mạng xã hội / bình luận / kiểm chứng thông tin
+    if (/(ung xu|van minh|binh luan|che anh|noi xau|giao tiep|mang xa hoi|kiem chung|think|tin don)/.test(tn)) {
+      actions.push({ type: 'land', label: 'Chơi Vùng 4: Quảng Trường Giao Tiếp', slug: 'netiquette' });
       return {
-        reply: '**Ứng xử văn minh tại Quảng Trường Giao Tiếp:**\n• Áp dụng quy tắc **THINK** trước khi bình luận (*Đúng? Có ích? Tử tế?*).\n• Không hùa theo công kích, không chia sẻ tin đồn chưa kiểm chứng.',
+        reply: '**Ứng xử văn minh trên không gian mạng (Quy tắc THINK):**\nTrước khi đăng hoặc bình luận, hãy tự hỏi:\n• **T (True):** Thông tin có đúng sự thật và đã kiểm chứng từ nguồn uy tín chưa?\n• **H (Helpful):** Có giúp ích cho mọi người không?\n• **I (Inspiring) & N (Necessary):** Có tích cực và cần thiết không?\n• **K (Kind):** Có tử tế, tôn trọng người khác không?\nKhông hùa theo công kích, chế ảnh bêu rếu hay chia sẻ tin đồn chưa kiểm chứng nhé!',
         urgent111: false, piiWarning, actions
       };
     }
 
-    if (/(bản quyền|creative commons|trích dẫn|đạo văn|sáng tạo|trí tuệ nhân tạo|\bai\b)/i.test(t)) {
-      actions.push({ type: 'land', label: '🎨 Chơi Vùng 5: Thư Viện Sáng Tạo', slug: 'copyright' });
+    // Bản quyền số / AI / Creative Commons / đạo văn
+    if (/(ban quyen|creative commons|trich dan|dao van|sang tao|tri tue nhan tao|chatgpt|gemini|\bai\b|nguon anh)/.test(tn)) {
+      actions.push({ type: 'land', label: 'Chơi Vùng 5: Thư Viện Sáng Tạo', slug: 'copyright' });
       return {
-        reply: '**Tôn trọng bản quyền tại Thư Viện Sáng Tạo:**\n• Luôn **ghi nguồn và tác giả** khi dùng ảnh/nhạc/bài viết.\n• Ưu tiên tài nguyên **Creative Commons (CC)** đúng giấy phép và dùng AI minh bạch.',
+        reply: '**Tôn trọng Bản quyền số & Sử dụng AI minh bạch:**\n• Luôn **ghi rõ tên tác giả và đường dẫn nguồn** khi dùng hình ảnh, âm thanh, bài viết của người khác.\n• Ưu tiên tài nguyên có giấy phép **Creative Commons (CC)** phù hợp và không dùng phần mềm lậu (crack) vì tiềm ẩn mã độc.\n• Khi dùng **AI hỗ trợ học tập**: chỉ dùng để gợi ý/tra cứu, luôn **kiểm chứng lại thông tin** và tuyệt đối không sao chép nguyên văn nộp như bài tự làm.',
         urgent111: false, piiWarning, actions
       };
     }
 
-    if (/(5 nút|quy tắc|xử lý sự cố)/i.test(t)) {
-      actions.push({ type: 'tel', label: '📞 Gọi Tổng đài 111', href: 'tel:111' });
+    // Chơi game an toàn / nạp thẻ / nghiện game
+    if (/(choi game|nap game|nap the|kim cuong|cay ho|muon acc|nghien game|thoi gian choi)/.test(tn)) {
+      actions.push({ type: 'tab', label: 'Thử Minigame An toàn số', tab: 'world' });
       return {
-        reply: '**5 Nút Xử Lý Khi Gặp Vấn Đề Trên Mạng:**\n1. **Dừng** trò chuyện ngay.\n2. **Không lan truyền** nội dung xấu.\n3. **Lưu** ảnh chụp màn hình.\n4. **Báo cáo** và chặn tài khoản xấu.\n5. **Chia sẻ** với cha mẹ, thầy cô hoặc gọi **111**.',
+        reply: '**Nguyên tắc chơi game an toàn & lành mạnh:**\n• Không cho mượn tài khoản ("acc"), không nhờ người lạ "cày hộ" và không tin lời rao tặng kim cương/skin miễn phí.\n• Chỉ tải game từ kho chính thức (App Store, Google Play, Steam...), không cài bản mod/hack chứa mã độc.\n• Sắp xếp thời gian chơi hợp lý, nghỉ mắt sau mỗi 30–45 phút và không để game ảnh hưởng học tập/giấc ngủ.',
         urgent111: false, piiWarning, actions
       };
     }
 
-    if (/(cẩm nang|62 trang|vùng chơi|bản đồ|hướng dẫn)/i.test(t)) {
-      actions.push({ type: 'tab', label: '📖 Mở Cẩm nang 62 trang', tab: 'handbook' });
-      actions.push({ type: 'tab', label: '🗺️ Mở Bản đồ 5 Vùng', tab: 'world' });
+    // Hướng dẫn chức năng trên web: giấy khen, phòng QR, minigame, phòng thí nghiệm, thư viện
+    if (/(giay khen|chung nhan|xep loai|5 muc|tai giay khen|in giay khen)/.test(tn)) {
+      actions.push({ type: 'tab', label: 'Về Trang chủ làm bài', tab: 'home' });
       return {
-        reply: '**Khám phá Tỉnh Táo Online:**\n• **Trang chủ:** 60 tình huống chia theo 3 cấp học.\n• **Bản đồ 5 Vùng:** 20 thử thách tương tác kèm Boss Bóng Đen.\n• **Cẩm nang 62 trang:** Tài liệu tra cứu đầy đủ cho học sinh & gia đình.',
+        reply: '**Cách nhận Giấy khen Công dân số (5 mức xếp loại):**\n1. Hoàn thành bộ **20 câu hỏi theo cấp học** ở Trang chủ hoặc hoàn thành bài thi trong **Phòng lớp QR**.\n2. Hệ thống tự chấm điểm và cấp ngay Giấy khen theo 5 mức: **Xuất sắc (≥90%) · Giỏi (≥80%) · Khá (≥65%) · Trung bình (≥50%) · Khuyến khích (<50%)**.\n3. Bạn có thể bấm **Tải Giấy Khen (PNG)** hoặc **In Giấy Khen** trực tiếp ngay sau khi nộp bài!',
         urgent111: false, piiWarning, actions
       };
     }
 
-    actions.push({ type: 'consult', label: '📩 Đăng ký tư vấn trực tiếp' });
-    actions.push({ type: 'tab', label: '🗺️ Khám phá 5 Vùng đất', tab: 'world' });
+    if (/(vao lop|quet qr|ma phong|tham gia lop|minigame|chat voi nguoi la|trieu phu|co ty phu|phong thi nghiem|thu vien|tai lieu)/.test(tn)) {
+      actions.push({ type: 'tab', label: 'Mở Bản đồ & Minigame', tab: 'world' });
+      actions.push({ type: 'tab', label: 'Mở Thư viện học liệu', tab: 'materials' });
+      return {
+        reply: '**Hướng dẫn nhanh các khu vực trên Tỉnh Táo Online:**\n• **Tham gia Phòng lớp QR:** Quét mã QR từ thầy/cô hoặc vào mục **Lớp học** → nhập Mã phòng → chọn đúng **Mã học sinh** của mình trong danh sách.\n• **Bản đồ 5 Vùng & 3 Minigame:** Chinh phục 5 vùng đất + 3 trò chơi (*Chat Với Người Lạ*, *Ai Là Triệu Phú*, *Cờ Tỷ Phú Công Dân Số*).\n• **Phòng Thí Nghiệm Số:** Thực hành đo độ mạnh mật khẩu & soi tin nhắn/link lừa đảo.\n• **Thư viện học liệu số & Cẩm nang 62 trang:** Tra cứu giáo án, bài giảng, phiếu học tập theo 3 cấp học.',
+        urgent111: false, piiWarning, actions
+      };
+    }
+
+    if (/(5 nut|quy tac|xu ly su co)/.test(tn)) {
+      actions.push({ type: 'tel', label: 'Gọi Tổng đài 111', href: 'tel:111' });
+      return {
+        reply: '**5 Nút Xử Lý Khi Gặp Vấn Đề Trên Mạng:**\n1. **Dừng** trò chuyện ngay.\n2. **Không lan truyền** nội dung xấu.\n3. **Lưu** ảnh chụp màn hình làm bằng chứng.\n4. **Báo cáo** và chặn tài khoản xấu.\n5. **Chia sẻ** với cha mẹ, thầy cô hoặc gọi **Tổng đài 111** (miễn phí 24/7).',
+        urgent111: false, piiWarning, actions
+      };
+    }
+
+    if (/(cam nang|62 trang|vung choi|ban do|huong dan)/.test(tn)) {
+      actions.push({ type: 'tab', label: 'Mở Cẩm nang 62 trang', tab: 'handbook' });
+      actions.push({ type: 'tab', label: 'Mở Bản đồ 5 Vùng', tab: 'world' });
+      return {
+        reply: '**Khám phá Tỉnh Táo Online:**\n• **Trang chủ:** 60 tình huống chia đều 3 cấp học kèm ảnh minh họa thực tế.\n• **Bản đồ 5 Vùng & Khu Minigame:** 20 thử thách tương tác + 3 trò chơi giáo dục.\n• **Cẩm nang 62 trang:** Tài liệu tra cứu đầy đủ cho học sinh & gia đình.',
+        urgent111: false, piiWarning, actions
+      };
+    }
+
+    // Tra cứu thông minh trong ngân hàng 60 câu hỏi thật của hệ thống (Local RAG)
+    const rag = searchQuestionBankRag(rawText);
+    if (rag) {
+      actions.push({ type: 'land', label: 'Luyện thêm chủ đề này', slug: rag.slug });
+      return { reply: rag.reply, urgent111: false, piiWarning, actions };
+    }
+
+    actions.push({ type: 'tab', label: 'Mở Phòng Thí Nghiệm Số', tab: 'lab' });
+    actions.push({ type: 'tab', label: 'Khám phá 5 Vùng đất', tab: 'world' });
     return {
-      reply: 'Mình là **Táo Bot 3D**! Bạn có thể hỏi về **kho học liệu 5 vùng**, **mật khẩu/2FA**, **quyền riêng tư**, **bản quyền**, dán **tin nhắn nghi lừa đảo** để kiểm tra, hoặc chuyển sang tab **📩 Đăng ký tư vấn** để thầy cô hỗ trợ trực tiếp nhé!',
+      reply: `Mình chưa nắm rõ ý câu hỏi "${rawText.slice(0, 80)}" của bạn lắm. Bạn thử hỏi cụ thể hơn theo 1 trong các chủ đề sau để Táo Bot giải đáp chính xác nhé:\n• **An toàn mật khẩu & 2FA** (VD: *"Bị hack nick phải làm sao?"*, *"Cách đặt mật khẩu mạnh"*)\n• **Lừa đảo & Deepfake** (VD: *"Nhận diện tin nhắn giả mạo ngân hàng"*, hoặc **dán thẳng tin nhắn nghi ngờ** vào đây)\n• **Quyền riêng tư, Ứng xử văn minh, Bản quyền số & AI, Chơi game an toàn**\n• **Hướng dẫn web** (VD: *"Cách vào phòng QR"*, *"Cách tải Giấy khen"*)`,
       urgent111: false, piiWarning, actions
     };
   }
@@ -671,11 +828,14 @@
     }
   }
 
-  async function callHybridBackend(message, ctx) {
+  async function callHybridBackend(message, ctx, prevHistory) {
     if (window.location.protocol !== 'http:' && window.location.protocol !== 'https:') return null;
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 6500);
+    const timer = setTimeout(() => controller.abort(), 20000);
     try {
+      const safeHistory = Array.isArray(prevHistory)
+        ? prevHistory.slice(-6).map(h => ({ sender: h.sender, text: h.text }))
+        : [];
       const res = await fetch('/api/chatbot', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -684,7 +844,7 @@
           message,
           role: ctx.role,
           level: ctx.level,
-          history: chatHistory.slice(-6).map(h => ({ sender: h.sender, text: h.text }))
+          history: safeHistory
         })
       });
       clearTimeout(timer);
@@ -708,7 +868,7 @@
     const warnEl = document.getElementById('tb-rate-warn');
     if (rl.limited) {
       if (warnEl) {
-        warnEl.textContent = `⏳ Chống spam: Bạn đã gửi tối đa ${RATE_MAX_MSGS} tin/phút. Vui lòng đợi ${rl.waitSec} giây rồi gửi tiếp nhé!`;
+        warnEl.textContent = `Chống spam: Bạn đã gửi tối đa ${RATE_MAX_MSGS} tin/phút. Vui lòng đợi ${rl.waitSec} giây rồi gửi tiếp nhé!`;
         warnEl.classList.remove('hidden');
       }
       return;
@@ -719,6 +879,8 @@
     const input = document.getElementById('tb-input');
     if (input) input.value = '';
 
+    // Chụp lịch sử TRƯỚC khi thêm câu hỏi mới để tránh gửi trùng 2 lượt user liên tiếp sang Gemini
+    const prevHistory = chatHistory.slice(-6).map(h => ({ sender: h.sender, text: h.text }));
     appendMessage('user', text);
 
     const box = document.getElementById('tb-messages');
@@ -728,7 +890,7 @@
     if (box) { box.appendChild(typing); box.scrollTop = box.scrollHeight; }
 
     const ctx = getContext();
-    const aiRes = await callHybridBackend(text, ctx);
+    const aiRes = await callHybridBackend(text, ctx, prevHistory);
     if (typing.parentNode) typing.parentNode.removeChild(typing);
 
     if (aiRes && aiRes.rateLimited) {

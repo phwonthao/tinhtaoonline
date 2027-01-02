@@ -2160,7 +2160,7 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
 
     const lvlLabel = EXTRA_LEVELS[roomObj.school_level] || roomObj.school_level;
     const allQs = buildClassroomQuestions(roomObj);
-    const officialCodes = Array.isArray(roomObj.student_codes)
+    let officialCodes = Array.isArray(roomObj.student_codes)
       ? roomObj.student_codes.map(c => String(c || '').trim().toUpperCase()).filter(Boolean)
       : [];
     const existingRoomEntries = getRoomResultsMap()[roomObj.invite_code] || [];
@@ -2168,7 +2168,7 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
 
     const loggedNick = (state.student?.nickname && state.student.nickname !== 'AnhHungSo') ? state.student.nickname : '';
     const loggedCode = String(state.student?.student_code || '').trim().toUpperCase();
-    let selectedOfficialCode = officialCodes.includes(loggedCode)
+    let selectedOfficialCode = officialCodes.includes(loggedCode) && !submittedCodeSet.has(loggedCode)
       ? loggedCode
       : (officialCodes.find(c => !submittedCodeSet.has(c)) || officialCodes[0] || '');
     let studentNick = selectedOfficialCode
@@ -2189,9 +2189,38 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
       return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
     }
 
-    function renderLobbyGate() {
+    async function syncRoomCodesFromServer() {
+      if (location.protocol === 'file:' || !roomObj.invite_code) return false;
+      try {
+        const resp = await fetch(`/api/classes/join/${encodeURIComponent(roomObj.invite_code)}`);
+        if (!resp.ok) return false;
+        const data = await resp.json();
+        if (Array.isArray(data.student_codes) && data.student_codes.length > 0) {
+          officialCodes = data.student_codes.map(c => String(c || '').trim().toUpperCase()).filter(Boolean);
+          roomObj.student_codes = officialCodes;
+        }
+        if (Array.isArray(data.used_student_codes)) {
+          data.used_student_codes.forEach(c => {
+            const up = String(c || '').trim().toUpperCase();
+            if (up) submittedCodeSet.add(up);
+          });
+        }
+        selectedOfficialCode = (officialCodes.includes(loggedCode) && !submittedCodeSet.has(loggedCode))
+          ? loggedCode
+          : (officialCodes.find(c => !submittedCodeSet.has(c)) || officialCodes[0] || '');
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function renderLobbyGate(isSyncingCodes = false) {
       const hasOfficialCodes = officialCodes.length > 0;
-      const requiresServerCode = !hasOfficialCodes && Boolean(roomObj.requires_student_code || Number(roomObj.student_codes_count || 0) > 0);
+      const unusedCodes = officialCodes.filter(c => !submittedCodeSet.has(c));
+      const allCodesUsed = hasOfficialCodes && unusedCodes.length === 0;
+      if (hasOfficialCodes && (!selectedOfficialCode || (submittedCodeSet.has(selectedOfficialCode) && !allCodesUsed))) {
+        selectedOfficialCode = unusedCodes[0] || officialCodes[0] || '';
+      }
       quizEl.innerHTML = `
         <div class="glass-card mx-auto max-w-2xl rounded-3xl p-6 sm:p-8 space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-pink-100 pb-3">
@@ -2209,28 +2238,27 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
           </div>
 
           <form id="clq-start-form" class="mx-auto max-w-md space-y-3.5 rounded-2xl border border-indigo-100 bg-indigo-50/40 p-4">
-            ${hasOfficialCodes ? `
-              <div>
-                <label for="clq-code-select" class="block text-xs font-extrabold text-slate-800 mb-1">Chọn đúng Mã học sinh thầy/cô đã phát (${officialCodes.length} mã của lớp):</label>
-                <select id="clq-code-select" class="w-full rounded-xl border border-indigo-200 bg-white px-3.5 py-2.5 text-sm font-extrabold text-indigo-950 outline-none focus:border-indigo-500" required>
-                  ${officialCodes.map(c => `<option value="${escH(c)}" ${c === selectedOfficialCode ? 'selected' : ''}>${escH(c)}${submittedCodeSet.has(c) ? ' (Đã có lượt nộp)' : ''}</option>`).join('')}
-                </select>
-                <p class="mt-1 text-[11px] text-slate-500">Chỉ các mã hợp lệ từ danh sách lớp (${escH(officialCodes[0])} → ${escH(officialCodes[officialCodes.length - 1])}) mới được tham gia phòng này.</p>
+            ${isSyncingCodes ? `
+              <div class="rounded-xl border border-indigo-200 bg-white px-4 py-3 text-center text-xs font-bold text-indigo-700">
+                Đang tải danh sách mã học sinh của lớp từ máy chủ...
               </div>
+            ` : hasOfficialCodes ? `
               <div>
-                <label for="clq-nick-input" class="block text-xs font-extrabold text-slate-700 mb-1">Biệt danh hiển thị thêm (tùy chọn — bấm xí ngầu để đặt ngẫu nhiên):</label>
-                <div class="flex gap-2">
-                  <input id="clq-nick-input" type="text" maxlength="12" value="${escH(loggedNick.slice(0, 12))}" placeholder="VD: MeoCon, RongXanh (có thể để trống)" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold outline-none focus:border-indigo-500" />
-                  <button type="button" id="clq-nick-random" title="Đặt biệt danh ngẫu nhiên" aria-label="Đặt biệt danh ngẫu nhiên" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 active:scale-95 transition">
-                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="3"/><circle cx="8.5" cy="8.5" r="1.1" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.1" fill="currentColor"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.1" fill="currentColor"/></svg>
-                  </button>
+                <div class="flex items-center justify-between gap-2 mb-1">
+                  <label for="clq-code-select" class="block text-xs font-extrabold text-slate-800">Chọn Mã học sinh của em (${unusedCodes.length}/${officialCodes.length} mã còn trống):</label>
+                  <button type="button" id="clq-refresh-codes" class="text-[11px] font-bold text-blue-600 hover:underline shrink-0">Làm mới</button>
                 </div>
-              </div>
-            ` : requiresServerCode ? `
-              <div>
-                <label for="clq-code-input" class="block text-xs font-extrabold text-slate-800 mb-1">Nhập đúng Mã học sinh thầy/cô đã phát (${Number(roomObj.student_codes_count || 0)} mã của lớp):</label>
-                <input id="clq-code-input" type="text" maxlength="20" value="${escH(loggedCode)}" placeholder="VD: HS-01 hoặc 8A1-01" class="w-full rounded-xl border border-indigo-200 bg-white px-3.5 py-2.5 text-sm font-extrabold uppercase text-indigo-950 outline-none focus:border-indigo-500" required />
-                <p class="mt-1 text-[11px] text-slate-500">Danh sách mã lớp được bảo mật trên máy chủ — chỉ mã hợp lệ thầy/cô phát mới vào được phòng này.</p>
+                <select id="clq-code-select" class="w-full rounded-xl border border-indigo-200 bg-white px-3.5 py-2.5 text-sm font-extrabold text-indigo-950 outline-none focus:border-indigo-500" required>
+                  ${officialCodes.map(c => {
+                    const isUsed = submittedCodeSet.has(c);
+                    return `<option value="${escH(c)}" ${c === selectedOfficialCode ? 'selected' : ''} ${isUsed && !allCodesUsed ? 'disabled' : ''}>${escH(c)}${isUsed ? ' — Đã được sử dụng' : ''}</option>`;
+                  }).join('')}
+                </select>
+                <p class="mt-1 text-[11px] text-slate-500">
+                  ${allCodesUsed
+                    ? 'Tất cả mã của lớp đều đã có lượt làm bài (các mã ghi chú "Đã được sử dụng"). Em vẫn có thể chọn lại mã của mình để ôn tập.'
+                    : `Danh sách từ ${escH(officialCodes[0])} → ${escH(officialCodes[officialCodes.length - 1])}. Mã nào đã hoàn thành bài làm sẽ tự động ghi chú "Đã được sử dụng".`}
+                </p>
               </div>
               <div>
                 <label for="clq-nick-input" class="block text-xs font-extrabold text-slate-700 mb-1">Biệt danh hiển thị thêm (tùy chọn — bấm xí ngầu để đặt ngẫu nhiên):</label>
@@ -2253,16 +2281,22 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
               </div>
             `}
             <p class="text-[11px] text-slate-500">Hệ thống bảo mật ẩn danh — không nhập họ tên thật, SĐT hay địa chỉ cá nhân.</p>
-            <button type="submit" id="clq-start-submit" class="w-full rounded-2xl bg-[#1e3a8a] hover:bg-blue-800 py-3 text-sm font-extrabold text-white shadow-lg transition">Bắt đầu trả lời ${allQs.length} câu hỏi</button>
+            <button type="submit" id="clq-start-submit" ${isSyncingCodes ? 'disabled' : ''} class="w-full rounded-2xl bg-[#1e3a8a] hover:bg-blue-800 disabled:opacity-60 py-3 text-sm font-extrabold text-white shadow-lg transition">Bắt đầu trả lời ${allQs.length} câu hỏi</button>
           </form>
         </div>
       `;
 
+      document.getElementById('clq-refresh-codes')?.addEventListener('click', async () => {
+        renderLobbyGate(true);
+        await syncRoomCodesFromServer();
+        renderLobbyGate(false);
+      });
+
       document.getElementById('clq-nick-random')?.addEventListener('click', () => {
         const inp = document.getElementById('clq-nick-input');
         if (!inp) return;
-        const curCode = document.getElementById('clq-code-select')?.value || document.getElementById('clq-code-input')?.value || selectedOfficialCode || '';
-        const maxChars = (hasOfficialCodes || requiresServerCode)
+        const curCode = document.getElementById('clq-code-select')?.value || selectedOfficialCode || '';
+        const maxChars = hasOfficialCodes
           ? Math.max(6, 19 - String(curCode).length)
           : 14;
         inp.value = generateQrRandomAlias(maxChars);
@@ -2274,10 +2308,9 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
         else openRoomManager(roomObj);
       });
 
-      document.getElementById('clq-start-form').addEventListener('submit', async e => {
+      document.getElementById('clq-start-form').addEventListener('submit', e => {
         e.preventDefault();
         const codeSel = document.getElementById('clq-code-select');
-        const codeInp = document.getElementById('clq-code-input');
         const nickVal = (document.getElementById('clq-nick-input')?.value || '').trim();
         if (hasOfficialCodes && codeSel) {
           selectedOfficialCode = String(codeSel.value || '').trim().toUpperCase();
@@ -2285,34 +2318,11 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
             showToast('Mã học sinh không thuộc danh sách lớp này!', true);
             return;
           }
+          if (!allCodesUsed && submittedCodeSet.has(selectedOfficialCode)) {
+            showToast('Mã học sinh này đã được sử dụng! Em hãy chọn đúng mã còn trống của mình nhé.', true);
+            return;
+          }
           studentNick = nickVal ? `${selectedOfficialCode} ${nickVal}`.slice(0, 20).trim() : selectedOfficialCode;
-        } else if (requiresServerCode && codeInp) {
-          const typedCode = String(codeInp.value || '').trim().toUpperCase();
-          if (!typedCode) {
-            showToast('Vui lòng nhập Mã học sinh thầy/cô đã phát!', true);
-            return;
-          }
-          const subBtn = document.getElementById('clq-start-submit');
-          if (subBtn) subBtn.disabled = true;
-          try {
-            const vr = await fetch('/api/classes/verify-student-code', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ invite_code: roomObj.invite_code, student_code: typedCode })
-            });
-            const vd = await vr.json().catch(() => ({}));
-            if (!vr.ok || !vd.valid) {
-              showToast(vd.error || 'Mã học sinh không thuộc danh sách lớp này!', true);
-              if (subBtn) subBtn.disabled = false;
-              return;
-            }
-            selectedOfficialCode = String(vd.student_code || typedCode).toUpperCase();
-            studentNick = nickVal ? `${selectedOfficialCode} ${nickVal}`.slice(0, 20).trim() : selectedOfficialCode;
-          } catch (_) {
-            showToast('Không thể kiểm tra mã học sinh trên máy chủ. Vui lòng thử lại.', true);
-            if (subBtn) subBtn.disabled = false;
-            return;
-          }
         } else {
           studentNick = nickVal || 'HS-01';
         }
@@ -2516,6 +2526,8 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
       const now = new Date();
       const dateStr = now.toLocaleDateString('vi-VN');
 
+      if (selectedOfficialCode) submittedCodeSet.add(selectedOfficialCode);
+
       saveRoomResult(roomObj.invite_code, {
         nickname: studentNick,
         student_code: selectedOfficialCode || '',
@@ -2630,7 +2642,29 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
       });
     }
 
-    renderLobbyGate();
+    if (officialCodes.length === 0 && location.protocol !== 'file:' && roomObj.invite_code) {
+      renderLobbyGate(true);
+      syncRoomCodesFromServer().then(() => {
+        if (document.getElementById('clq-start-form')) {
+          renderLobbyGate(false);
+        }
+      });
+    } else {
+      renderLobbyGate(false);
+      if (location.protocol !== 'file:' && roomObj.invite_code) {
+        const beforeSig = `${officialCodes.join(',')}|${Array.from(submittedCodeSet).sort().join(',')}`;
+        syncRoomCodesFromServer().then((ok) => {
+          if (!ok || !document.getElementById('clq-start-form')) return;
+          const afterSig = `${officialCodes.join(',')}|${Array.from(submittedCodeSet).sort().join(',')}`;
+          if (afterSig !== beforeSig) {
+            const prevNick = document.getElementById('clq-nick-input')?.value || '';
+            renderLobbyGate(false);
+            const nextNickInp = document.getElementById('clq-nick-input');
+            if (nextNickInp && prevNick) nextNickInp.value = prevNick;
+          }
+        });
+      }
+    }
   }
   window.startClassroomLiveQuiz = startClassroomLiveQuiz;
 
