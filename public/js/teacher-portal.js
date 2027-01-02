@@ -98,6 +98,8 @@
     return { ok: resp.ok, status: resp.status, data };
   }
 
+  let teacherLiveResults = [];
+
   async function syncFromBackend(force) {
     const token = getTeacherToken();
     if (!token) { syncStatus = 'offline'; return; }
@@ -124,6 +126,7 @@
         anyOk = true;
       }
       if (resR.status === 'fulfilled' && resR.value.ok && Array.isArray(resR.value.data)) {
+        teacherLiveResults = resR.value.data;
         if (window.state) window.state.teacherResults = resR.value.data;
         anyOk = true;
       }
@@ -198,7 +201,9 @@
     return Array.isArray(list) ? list : [];
   }
   function getRealResults() {
-    const srv = Array.isArray(window.state?.teacherResults) ? window.state.teacherResults : [];
+    const srv = teacherLiveResults.length
+      ? teacherLiveResults
+      : (Array.isArray(window.state?.teacherResults) ? window.state.teacherResults : []);
     const off = readJson('dca_offline_results_v1', []);
     // Hợp nhất thêm kết quả từ các phòng QR (dca_room_results_v1) để không bao giờ bị trống
     const roomRows = [];

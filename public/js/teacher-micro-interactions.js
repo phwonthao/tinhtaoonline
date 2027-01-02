@@ -32,6 +32,11 @@
 
   window.tpShowToast = function (message, type) {
     if (!message) return;
+    if (typeof window.showToast === 'function') {
+      const arg = (type === 'error' || type === true) ? 'error' : ((type === 'warning' || type === 'warn') ? 'warning' : false);
+      window.showToast(String(message), arg);
+      return;
+    }
     const isError = type === 'error' || type === true;
     const isWarn = type === 'warning' || type === 'warn';
     const variant = isError ? 'error' : isWarn ? 'warning' : 'success';

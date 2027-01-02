@@ -134,10 +134,20 @@
         </div>
 
         <div class="flex items-center gap-2 shrink-0 flex-wrap">
-          <!-- Ô Tìm chức năng -->
-          <div class="relative">
-            <input id="adm-quick-search" type="search" placeholder="🔍 Tìm chức năng..." autocomplete="off" class="adm-input !w-44 sm:!w-56 !py-1.5 !text-xs" />
-            <div id="adm-quick-results" class="hidden absolute right-0 mt-1.5 w-72 rounded-2xl border border-slate-200 bg-white shadow-2xl p-1.5 z-50 space-y-0.5"></div>
+          <!-- Ô Tìm chức năng (Lucian UX/UI #429 Command Search) -->
+          <div id="adm-u429" class="ux u429-adm w-48 sm:w-64" data-no-edu-icon="1">
+            <div class="u429-w">
+              <label class="u429-f">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+                <input id="adm-quick-search" class="u429-in" type="text" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-label="Tìm chức năng quản trị" placeholder="Tìm chức năng..." autocomplete="off" spellcheck="false" />
+                <button type="button" id="adm-quick-clear" class="u429-clr hidden" aria-label="Xóa từ khóa">✕</button>
+                <kbd class="u429-kb hidden sm:grid" aria-hidden="true">Ctrl K</kbd>
+              </label>
+              <div id="adm-quick-results" class="u429-dd">
+                <i class="u429-pill" aria-hidden="true"></i>
+                <div class="u429-lb" role="listbox"></div>
+              </div>
+            </div>
           </div>
 
           <!-- Nút Sáng / Tối (Lucian UX/UI #447) -->
@@ -158,7 +168,7 @@
               🔔
               <span id="adm-notif-badge" class="hidden absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-black text-white">0</span>
             </button>
-            <div id="adm-notif-dropdown" class="hidden absolute right-0 mt-1.5 w-80 max-h-96 overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl p-3 z-50 space-y-2"></div>
+            <div id="adm-notif-dropdown" class="adm-notif-popover hidden absolute right-0 mt-2 w-[360px] sm:w-[400px] max-w-[calc(100vw-24px)] rounded-2xl border border-slate-200 bg-white shadow-2xl overflow-hidden z-50"></div>
           </div>
 
           <!-- Nút làm mới -->

@@ -38,6 +38,7 @@
     message: MESSAGES[0].text,
     activeMethod: 'draw', // 'draw' | 'write' | 'audio' | 'photo'
     drawingDataUrl: '',
+    drawingReflection: '',
     storyTitle: '',
     storyHtml: '',
     audioDataUrl: '',
@@ -321,6 +322,10 @@
           </button>
           ${state.drawingDataUrl ? `<button type="button" id="cs-btn-dl-draw" class="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-5 py-3 text-xs font-extrabold text-indigo-800 hover:bg-indigo-100 transition">💾 Lưu ảnh PNG</button>
           <button type="button" id="cs-btn-del-draw" class="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-extrabold text-rose-700 hover:bg-rose-100 transition">🗑️ Xóa tranh</button>` : ''}
+        </div>
+        <div class="mt-3 rounded-2xl border border-indigo-100 bg-indigo-50/45 p-3.5 space-y-1.5">
+          <label for="cs-draw-reflection" class="block text-xs font-extrabold text-indigo-950">Cảm nghĩ của em khi vẽ bức tranh này</label>
+          <textarea id="cs-draw-reflection" rows="3" maxlength="800" placeholder="Chia sẻ ý nghĩa bức tranh hoặc điều em muốn nhắn gửi tới các bạn khi vẽ tác phẩm này (không ghi SĐT/tên thật)..." class="w-full rounded-xl border border-indigo-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 outline-none focus:border-indigo-600">${esc(state.drawingReflection)}</textarea>
         </div>
       </div>
     </div>`;
@@ -610,6 +615,11 @@
         ${renderWorkSummaryHtml()}
       </div>
 
+      <div class="rounded-2xl border border-indigo-100 bg-indigo-50/45 p-4 space-y-1.5">
+        <label for="cs-step3-reflection" class="block text-xs font-extrabold text-indigo-950">Cảm nghĩ / Lời nhắn khi sáng tạo tác phẩm</label>
+        <textarea id="cs-step3-reflection" rows="3" maxlength="800" placeholder="Viết vài dòng cảm nghĩ của em về bức tranh hoặc câu chuyện vừa sáng tạo..." class="w-full rounded-xl border border-indigo-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 outline-none focus:border-indigo-600">${esc(state.drawingReflection)}</textarea>
+      </div>
+
       <div class="grid gap-3 sm:grid-cols-2 rounded-2xl border border-slate-200 bg-slate-50 p-4">
         <div>
           <label class="mb-1 block text-xs font-bold text-slate-700">Biệt danh người gửi (không dùng tên thật)</label>
@@ -626,9 +636,12 @@
         <span>Em xác nhận tác phẩm không chứa số điện thoại, địa chỉ, tên thật hoặc thông tin riêng tư của ai và đồng ý gửi tham gia chương trình.</span>
       </label>
 
-      <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
-        <button type="button" id="cs-back-edit" class="rounded-full border border-slate-300 bg-white px-5 py-2.5 text-xs font-extrabold text-slate-700 hover:bg-slate-50">← Quay lại chỉnh sửa</button>
-        <button type="button" id="cs-submit-btn" class="rounded-full bg-rose-600 px-8 py-3 text-sm font-extrabold text-white shadow-lg shadow-rose-200 hover:bg-rose-700 active:scale-[0.98] transition">🚀 Gửi tác phẩm</button>
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="cs-back-edit" class="rounded-full border border-slate-300 bg-white px-5 py-2.5 text-xs font-extrabold text-slate-700 hover:bg-slate-50">← Quay lại chỉnh sửa</button>
+          <button type="button" id="cs-nav-preview" class="rounded-full border border-slate-200 bg-white px-5 py-2.5 text-xs font-extrabold text-slate-700 hover:bg-indigo-50 hover:text-indigo-800 transition">Xem trước</button>
+        </div>
+        <button type="button" id="cs-submit-btn" class="rounded-full bg-rose-600 px-8 py-3 text-sm font-extrabold text-white shadow-lg shadow-rose-200 hover:bg-rose-700 active:scale-[0.98] transition">Gửi tác phẩm</button>
       </div>
     </div>`;
   }
@@ -662,18 +675,14 @@
       <!-- Active Step -->
       ${mainStep}
 
-      <!-- Bottom Navigation Bar (always visible) -->
-      ${!state.submittedSuccess ? `
+      <!-- Bottom Navigation Bar (chỉ hiện ở bước 1 & 2 để tránh trùng nút Gửi ở bước 3) -->
+      ${!state.submittedSuccess && state.step < 3 ? `
         <div class="sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-2 rounded-3xl border border-slate-200 bg-white/95 px-4 py-3 shadow-xl backdrop-blur-md">
           <div class="flex items-center gap-2">
             <button type="button" id="cs-nav-back" ${state.step === 1 ? 'disabled' : ''} class="rounded-full border border-slate-200 bg-white px-5 py-2.5 text-xs font-extrabold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition">← Trở lại</button>
-            <button type="button" id="cs-nav-preview" class="rounded-full border border-slate-200 bg-white px-5 py-2.5 text-xs font-extrabold text-slate-700 hover:bg-indigo-50 hover:text-indigo-800 transition">👁 Xem trước</button>
+            <button type="button" id="cs-nav-preview" class="rounded-full border border-slate-200 bg-white px-5 py-2.5 text-xs font-extrabold text-slate-700 hover:bg-indigo-50 hover:text-indigo-800 transition">Xem trước</button>
           </div>
-          ${state.step < 3 ? `
-            <button type="button" id="cs-nav-next" class="rounded-full bg-rose-600 px-8 py-2.5 text-sm font-extrabold text-white shadow-md shadow-rose-200 hover:bg-rose-700 active:scale-[0.98] transition">Tiếp →</button>
-          ` : `
-            <button type="button" id="cs-nav-submit-bottom" class="rounded-full bg-rose-600 px-8 py-2.5 text-sm font-extrabold text-white shadow-md shadow-rose-200 hover:bg-rose-700 active:scale-[0.98] transition">🚀 Gửi tác phẩm</button>
-          `}
+          <button type="button" id="cs-nav-next" class="rounded-full bg-rose-600 px-8 py-2.5 text-sm font-extrabold text-white shadow-md shadow-rose-200 hover:bg-rose-700 active:scale-[0.98] transition">Tiếp →</button>
         </div>
       ` : ''}
     `;
@@ -1166,7 +1175,9 @@
     state.senderAlias = alias;
     state.senderClass = cls;
 
-    const pii = hasPersonalData(alias) || hasPersonalData(state.storyTitle) || hasPersonalData(stripHtml(state.storyHtml));
+    const reflection = (document.getElementById('cs-step3-reflection')?.value ?? document.getElementById('cs-draw-reflection')?.value ?? state.drawingReflection ?? '').trim();
+    state.drawingReflection = reflection;
+    const pii = hasPersonalData(alias) || hasPersonalData(state.storyTitle) || hasPersonalData(stripHtml(state.storyHtml)) || hasPersonalData(reflection);
     if (pii) {
       toast(`Nội dung đang chứa ${pii}. Vui lòng xóa thông tin cá nhân trước khi gửi để bảo vệ em nhé!`, 'error');
       return;
@@ -1181,8 +1192,11 @@
     const now = new Date();
     const dateStr = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
     const plainBody = stripHtml(state.storyHtml);
-    const bodyText = plainBody
-      ? `“${state.message}”\n\n${plainBody}`
+    const bodyParts = [];
+    if (reflection) bodyParts.push(`Cảm nghĩ khi sáng tạo: ${reflection}`);
+    if (plainBody) bodyParts.push(plainBody);
+    const bodyText = bodyParts.length
+      ? `“${state.message}”\n\n${bodyParts.join('\n\n')}`
       : `Tác phẩm sáng tạo từ thông điệp: “${state.message}”`;
     const newPost = {
       id: `cre_${Date.now()}`,
@@ -1307,6 +1321,10 @@
       renderStudio();
       toast('Đã xóa bản vẽ.');
     });
+    const drawRefl = root.querySelector('#cs-draw-reflection');
+    if (drawRefl) drawRefl.addEventListener('input', () => { state.drawingReflection = drawRefl.value; saveDraft(); });
+    const step3Refl = root.querySelector('#cs-step3-reflection');
+    if (step3Refl) step3Refl.addEventListener('input', () => { state.drawingReflection = step3Refl.value; saveDraft(); });
 
     // Write events
     const titleInp = root.querySelector('#cs-story-title');

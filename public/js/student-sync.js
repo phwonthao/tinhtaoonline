@@ -548,6 +548,7 @@
     root.dataset.u429Bound = '1';
 
     const input = root.querySelector('.u429-in');
+    const clearBtn = document.getElementById('social-search-clear');
     const kbd = root.querySelector('.u429-kb');
     const pill = root.querySelector('.u429-pill');
     const lb = root.querySelector('.u429-lb');
@@ -567,38 +568,47 @@
       topic: '<circle cx="12" cy="12" r="9"/><path d="M12 8v4l2.5 2.5"/>'
     };
 
-    const STATIC_SUGGESTIONS = [
-      ['topic', 'Phòng chống lừa đảo trực tuyến & OTP', 'Chuyên mục'],
-      ['topic', 'Mật khẩu mạnh & Xác thực 2 lớp (2FA)', 'Chuyên mục'],
-      ['topic', 'Bảo vệ dữ liệu cá nhân & Quyền riêng tư', 'Chuyên mục'],
-      ['topic', 'Ứng xử văn minh & Chống bắt nạt mạng', 'Chuyên mục'],
-      ['topic', 'Bản quyền số Creative Commons & AI', 'Chuyên mục'],
-      ['doc', 'Cẩm nang Công dân số 62 trang', 'Tài liệu'],
-      ['video', 'Video tuyên truyền an toàn không gian mạng', 'Video']
+    const TOPIC_SHORTCUTS = [
+      { kind: 'topic', title: 'Phòng chống Lừa đảo & OTP', meta: 'Chuyên mục', topicVal: 'scam', keys: 'lua dao otp link gia mao phishing' },
+      { kind: 'topic', title: 'Bảo mật Tài khoản & Mật khẩu', meta: 'Chuyên mục', topicVal: 'password', keys: 'mat khau 2fa bao mat tai khoan' },
+      { kind: 'topic', title: 'Bảo vệ Dữ liệu & Quyền riêng tư', meta: 'Chuyên mục', topicVal: 'privacy', keys: 'du lieu ca nhan rieng tu pii' },
+      { kind: 'topic', title: 'Ứng xử Văn minh & Chống bắt nạt', meta: 'Chuyên mục', topicVal: 'netiquette', keys: 'ung xu van minh bat nat mang tam ly' },
+      { kind: 'topic', title: 'Bản quyền Số & Dùng AI minh bạch', meta: 'Chuyên mục', topicVal: 'copyright', keys: 'ban quyen ai creative commons nguon' }
     ];
 
     let livePool = [];
     let list = [];
     let act = -1;
 
+    function normVi(str) {
+      return String(str || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+    }
+
+    function syncClearBtn() {
+      if (!clearBtn) return;
+      const hasVal = input.value.trim().length > 0;
+      clearBtn.classList.toggle('hidden', !hasVal);
+      if (kbd) kbd.classList.toggle('hidden', hasVal);
+    }
+
     function collectLiveItems() {
       const seen = new Set();
       const out = [];
-      const add = (kind, title, meta) => {
-        const cleanTitle = String(title || '').trim();
+      const add = (item) => {
+        const cleanTitle = String(item.title || '').trim();
         if (!cleanTitle || seen.has(cleanTitle.toLowerCase())) return;
         seen.add(cleanTitle.toLowerCase());
-        out.push([kind, cleanTitle, meta]);
+        out.push({ ...item, title: cleanTitle });
       };
-      document.querySelectorAll('#comm-approved-wrap article h4').forEach(h => add('post', h.textContent, 'Cộng đồng'));
+      document.querySelectorAll('#comm-approved-wrap article h4').forEach(h => add({ kind: 'post', title: h.textContent, meta: 'Cộng đồng' }));
       document.querySelectorAll('#articles-grid article h3, #articles-grid article h4').forEach(h => {
         const card = h.closest('article');
         const badgeText = (card?.querySelector('span')?.textContent || '').toUpperCase();
         const kind = badgeText.includes('VIDEO') ? 'video' : 'doc';
         const meta = badgeText.includes('VIDEO') ? 'Video' : (badgeText.includes('TÀI LIỆU') ? 'Tài liệu' : 'Bài viết');
-        add(kind, h.textContent, meta);
+        add({ kind, title: h.textContent, meta });
       });
-      STATIC_SUGGESTIONS.forEach(([k, t, m]) => add(k, t, m));
+      TOPIC_SHORTCUTS.forEach(add);
       livePool = out;
     }
 
@@ -627,20 +637,26 @@
     }
 
     function renderList() {
+      syncClearBtn();
       collectLiveItems();
-      const t = input.value.trim().toLowerCase();
+      const rawT = input.value.trim();
+      const t = rawT.toLowerCase();
+      const tNorm = normVi(rawT);
       if (!t) {
-        list = livePool.slice(0, 5);
+        list = livePool.slice(0, 6);
       } else {
         list = livePool
-          .filter(d => d[1].toLowerCase().includes(t) || d[2].toLowerCase().includes(t))
-          .sort((a, b) => (a[1].toLowerCase().indexOf(t) === 0 ? 0 : 1) - (b[1].toLowerCase().indexOf(t) === 0 ? 0 : 1))
-          .slice(0, 5);
+          .filter(d => {
+            const hay = `${d.title} ${d.meta} ${d.keys || ''}`;
+            return hay.toLowerCase().includes(t) || normVi(hay).includes(tNorm);
+          })
+          .sort((a, b) => (a.title.toLowerCase().indexOf(t) === 0 ? 0 : 1) - (b.title.toLowerCase().indexOf(t) === 0 ? 0 : 1))
+          .slice(0, 6);
       }
       lb.innerHTML = list.length ? list.map((d, i) => {
-        const ic = `<span class="u429-ic" aria-hidden="true"><svg viewBox="0 0 24 24">${ICONS[d[0]] || ICONS.doc}</svg></span>`;
-        return `<div class="u429-o" role="option" id="${uid + i}" aria-selected="false" style="--i:${i}">${ic}<span class="u429-t">${t ? hl(d[1], t) : escHtml(d[1])}</span><span class="u429-m">${escHtml(d[2])}</span><span class="u429-en" aria-hidden="true">↵</span></div>`;
-      }).join('') : '<div class="u429-no">Không tìm thấy nội dung phù hợp</div>';
+        const ic = `<span class="u429-ic" aria-hidden="true"><svg viewBox="0 0 24 24">${ICONS[d.kind] || ICONS.doc}</svg></span>`;
+        return `<div class="u429-o" role="option" id="${uid + i}" aria-selected="false" style="--i:${i}">${ic}<span class="u429-t">${t ? hl(d.title, t) : escHtml(d.title)}</span><span class="u429-m">${escHtml(d.meta)}</span><span class="u429-en" aria-hidden="true">↵</span></div>`;
+      }).join('') : '<div class="u429-no">Không tìm thấy nội dung phù hợp — thử gõ từ khóa ngắn hơn</div>';
 
       const was = root.classList.contains('is-open');
       setOpen(true);
@@ -657,14 +673,38 @@
     function choose(i) {
       const d = list[i];
       if (!d) return;
-      input.value = d[1];
+      const filterSel = document.getElementById('art-topic-filter');
       setOpen(false);
+      if (d.topicVal && filterSel) {
+        filterSel.value = d.topicVal;
+        input.value = '';
+        syncClearBtn();
+        filterSel.dispatchEvent(new Event('change', { bubbles: true }));
+      } else {
+        if (filterSel && filterSel.value !== 'ALL') {
+          filterSel.value = 'ALL';
+          filterSel.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        input.value = d.title;
+        syncClearBtn();
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        setOpen(false);
+      }
+    }
+
+    clearBtn?.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      input.value = '';
+      syncClearBtn();
       input.dispatchEvent(new Event('input', { bubbles: true }));
       setOpen(false);
-    }
+      input.focus();
+    });
 
     input.addEventListener('input', () => renderList());
     input.addEventListener('focus', () => renderList());
+    syncClearBtn();
     input.addEventListener('keydown', (e) => {
       const open = root.classList.contains('is-open');
       if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && list.length) {

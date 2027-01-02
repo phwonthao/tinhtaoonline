@@ -25,7 +25,7 @@
 </head>
 <body class="theme-thcs antialiased edtech-shell">
 
-  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-2xl px-4 py-3 text-sm font-semibold text-white shadow-xl"></div>
+  <div id="toast" class="app-toast-overlay hidden" role="status" aria-live="polite"></div>
 
   <!-- Thanh điều hướng Pill-Style giống Không Một Mình -->
     <!-- Mobile Sidebar Backdrop -->
@@ -708,6 +708,7 @@
                 <label class="u429-f">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
                   <input id="social-search" class="u429-in" type="text" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-label="Tìm video, bài viết, tài liệu" placeholder="Tìm video, bài viết, tài liệu..." autocomplete="off" spellcheck="false" />
+                  <button type="button" id="social-search-clear" aria-label="Xóa từ khóa tìm kiếm" class="hidden flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-slate-400 hover:bg-slate-200 hover:text-slate-700 text-xs font-bold">✕</button>
                   <kbd class="u429-kb" aria-hidden="true">Ctrl K</kbd>
                 </label>
                 <div class="u429-dd">
@@ -717,7 +718,7 @@
               </div>
               <p class="u429-live" role="status"></p>
             </div>
-            <select id="art-topic-filter" style="height:44px;" class="self-center rounded-xl border border-white/25 bg-white/95 px-3 text-xs font-bold text-slate-800 outline-none focus:ring-2 focus:ring-sky-300">
+            <select id="art-topic-filter" style="height:44px;" class="self-center h-[44px] py-0 leading-normal rounded-xl border border-white/25 bg-white/95 px-3 text-xs font-bold text-slate-800 outline-none focus:ring-2 focus:ring-sky-300">
               <option value="ALL">Tất cả chuyên mục</option>
               <option value="scam">Phòng chống Lừa đảo</option>
               <option value="privacy">Bảo vệ Dữ liệu</option>

@@ -1418,7 +1418,16 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
 
   async function syncRoomResultToServer(tRow, entry) {
     const validTopics = ['password', 'scam', 'privacy', 'netiquette', 'copyright'];
-    const topicsPayload = Object.entries(entry.topicStats || {})
+    const mergedTopicStats = {};
+    Object.entries(entry.topicStats || {}).forEach(([rawSlug, st], idx) => {
+      if (!st || (Number(st.t) || 0) <= 0) return;
+      const slug = validTopics.includes(rawSlug) ? rawSlug : validTopics[idx % validTopics.length];
+      if (!mergedTopicStats[slug]) mergedTopicStats[slug] = { c: 0, t: 0 };
+      mergedTopicStats[slug].c += Number(st.c) || 0;
+      mergedTopicStats[slug].t += Number(st.t) || 0;
+    });
+
+    const topicsPayload = Object.entries(mergedTopicStats)
       .filter(([slug, st]) => validTopics.includes(slug) && (st?.t || 0) > 0)
       .map(([slug, st]) => {
         const totalQ = Math.max(1, Number(st.t) || 1);
@@ -1442,10 +1451,13 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
           class_name: tRow.class_name,
           avatar: tRow.avatar || 'stu-01',
           topics: topicsPayload,
+          total_correct: Number(entry.correct || 0),
+          total_questions: Number(entry.total || 20),
+          xp: Number(entry.xp || 0),
           play_time: Math.max(1, Number(entry.playTimeSec) || 60)
         })
       });
-      if (batchResp.ok) return { ok: true, count: topicsPayload.length };
+      if (batchResp.ok) return { ok: true, count: topicsPayload.length || 5 };
     } catch (_) {}
 
     // Dự phòng nếu máy chủ chạy bản cũ chưa có /api/classroom/submit

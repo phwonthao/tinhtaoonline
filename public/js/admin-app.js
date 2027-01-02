@@ -117,26 +117,71 @@
   }
 
   let toastTimer = null;
+  function closeToast() {
+    const el = $('#adm-toast');
+    if (el) el.classList.add('hidden');
+    clearTimeout(toastTimer);
+  }
   function toast(msg, type = 'ok') {
     const el = $('#adm-toast');
     if (!el) return;
-    const isErr = type === 'error';
+    const isErr = type === 'error' || type === true;
+    const duration = isErr ? 4600 : 3400;
     el.className = `adm-toast-banner ${isErr ? 'is-err' : 'is-ok'}`;
     el.innerHTML = `
-      <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${isErr ? 'bg-rose-100 text-rose-600' : 'bg-emerald-100 text-emerald-600'}">
-        ${isErr
-          ? '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>'
-          : '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>'}
-      </span>
-      <div class="min-w-0 flex-1">
-        <div class="text-xs font-extrabold ${isErr ? 'text-rose-700' : 'text-emerald-700'}">${isErr ? 'Thông báo lỗi' : 'Thao tác thành công'}</div>
-        <div class="text-[13px] font-semibold text-slate-800 leading-snug mt-0.5">${esc(msg)}</div>
+      <div class="adm-toast-card" role="dialog" aria-modal="false">
+        <button type="button" id="adm-toast-close" class="adm-toast-close" aria-label="Đóng thông báo">✕</button>
+        <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl ${isErr ? 'bg-rose-100 text-rose-600' : 'bg-emerald-100 text-emerald-600'} shadow-inner">
+          ${isErr
+            ? '<svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>'
+            : '<svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>'}
+        </div>
+        <h4 class="mt-3 text-base font-black ${isErr ? 'text-rose-700' : 'text-slate-900'}">${isErr ? 'Có lỗi xảy ra' : 'Thông báo hệ thống'}</h4>
+        <p class="mt-1.5 text-sm font-semibold text-slate-600 leading-relaxed break-words">${esc(msg)}</p>
+        <div class="mt-4 flex justify-center">
+          <button type="button" id="adm-toast-ok" class="rounded-xl px-5 py-2 text-xs font-extrabold text-white shadow-sm transition hover:opacity-95 ${isErr ? 'bg-rose-600' : 'bg-indigo-600'}">Đã hiểu</button>
+        </div>
+        <div class="adm-toast-progress" style="animation-duration:${duration}ms"></div>
       </div>
-      <button type="button" id="adm-toast-close" aria-label="Đóng thông báo" class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 text-xs font-bold">✕</button>
     `;
-    el.querySelector('#adm-toast-close')?.addEventListener('click', () => el.classList.add('hidden'));
+    el.querySelector('#adm-toast-close')?.addEventListener('click', closeToast);
+    el.querySelector('#adm-toast-ok')?.addEventListener('click', closeToast);
+    el.onclick = (e) => { if (e.target === el) closeToast(); };
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.add('hidden'), 3800);
+    toastTimer = setTimeout(closeToast, duration);
+  }
+
+  function admConfirm(title, message, confirmLabel = 'Xác nhận xóa') {
+    return new Promise((resolve) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'fixed inset-0 z-[360] flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-xs';
+      wrap.innerHTML = `
+        <div class="relative w-full max-w-md rounded-3xl bg-white border border-slate-200 shadow-2xl p-6 text-center overflow-hidden" style="animation:admToastPop 0.24s cubic-bezier(0.22,1.12,0.36,1)">
+          <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-rose-500 via-amber-500 to-rose-500"></div>
+          <button type="button" data-cf-cancel aria-label="Đóng" class="adm-toast-close">✕</button>
+          <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-100 text-rose-600 shadow-inner">
+            <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </div>
+          <h3 class="mt-3.5 text-lg font-black text-slate-900">${esc(title)}</h3>
+          <p class="mt-1.5 text-sm font-medium text-slate-600 leading-relaxed">${esc(message)}</p>
+          <div class="mt-5 flex items-center justify-center gap-2.5">
+            <button type="button" data-cf-cancel class="adm-btn-soft !px-5 !py-2.5 text-xs font-extrabold">Hủy bỏ</button>
+            <button type="button" data-cf-ok class="rounded-xl bg-rose-600 hover:bg-rose-700 px-5 py-2.5 text-xs font-extrabold text-white shadow-md transition">${esc(confirmLabel)}</button>
+          </div>
+        </div>
+      `;
+      const finish = (val) => {
+        document.removeEventListener('keydown', onKey);
+        wrap.remove();
+        resolve(val);
+      };
+      const onKey = (e) => { if (e.key === 'Escape') finish(false); };
+      document.addEventListener('keydown', onKey);
+      wrap.addEventListener('click', (e) => { if (e.target === wrap) finish(false); });
+      wrap.querySelectorAll('[data-cf-cancel]').forEach(b => b.addEventListener('click', () => finish(false)));
+      wrap.querySelector('[data-cf-ok]')?.addEventListener('click', () => finish(true));
+      document.body.appendChild(wrap);
+    });
   }
 
   async function api(path, opts = {}) {
@@ -209,23 +254,82 @@
       }
     }
     if (!dd) return;
+
+    const tagForSec = (sec) => {
+      if (sec === 'community') return { label: 'Cộng đồng', dot: 'bg-amber-500', pill: 'bg-amber-100 text-amber-800' };
+      if (sec === 'feedback') return { label: 'Phản hồi', dot: 'bg-rose-500', pill: 'bg-rose-100 text-rose-700' };
+      if (sec === 'users') return { label: 'Tài khoản', dot: 'bg-blue-500', pill: 'bg-blue-100 text-blue-700' };
+      return { label: 'Hệ thống', dot: 'bg-indigo-500', pill: 'bg-indigo-100 text-indigo-700' };
+    };
+
+    const items = Array.isArray(n.items) ? n.items : [];
     dd.innerHTML = `
-      <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-        <span class="text-xs font-black text-slate-900">🔔 Thông báo quản trị</span>
-        <span class="adm-badge bg-indigo-50 text-indigo-700">${n.total_unread} chờ xử lý</span>
+      <div class="adm-notif-head flex items-center justify-between gap-2 px-4 py-3.5" data-no-edu-icon="1">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/15">
+            <svg class="h-4 w-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          </span>
+          <div class="min-w-0">
+            <div class="text-sm font-black tracking-tight text-white">Trung tâm Thông báo</div>
+            <div class="text-[11px] font-semibold text-blue-100/90">${n.total_unread > 0 ? `${n.total_unread} mục cần xử lý` : 'Tất cả đã được xử lý'}</div>
+          </div>
+        </div>
+        <button type="button" id="adm-notif-close" aria-label="Đóng thông báo" class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/15 hover:bg-white/25 text-xs font-black text-white transition">✕</button>
       </div>
-      <div class="grid grid-cols-3 gap-1.5 text-center text-[10px] font-bold">
-        <button type="button" data-n-jump="community" class="rounded-xl bg-amber-50 text-amber-800 p-1.5">Bài chờ: ${n.pending_posts || 0}</button>
-        <button type="button" data-n-jump="feedback" class="rounded-xl bg-rose-50 text-rose-700 p-1.5">Phản hồi: ${n.new_feedback || 0}</button>
-        <button type="button" data-n-jump="users" class="rounded-xl bg-blue-50 text-blue-700 p-1.5">GV chờ: ${n.pending_teachers || 0}</button>
+
+      <div class="p-3.5 space-y-3">
+        <div class="grid grid-cols-3 gap-2 text-center" data-no-edu-icon="1">
+          <button type="button" data-n-jump="community" class="adm-notif-kpi">
+            <div class="text-lg font-black text-amber-600 leading-none">${n.pending_posts || 0}</div>
+            <div class="mt-1 text-[10.5px] font-bold text-slate-600">Bài chờ duyệt</div>
+          </button>
+          <button type="button" data-n-jump="feedback" class="adm-notif-kpi">
+            <div class="text-lg font-black text-rose-600 leading-none">${n.new_feedback || 0}</div>
+            <div class="mt-1 text-[10.5px] font-bold text-slate-600">Phản hồi mới</div>
+          </button>
+          <button type="button" data-n-jump="users" class="adm-notif-kpi">
+            <div class="text-lg font-black text-blue-600 leading-none">${n.pending_teachers || 0}</div>
+            <div class="mt-1 text-[10.5px] font-bold text-slate-600">GV chờ duyệt</div>
+          </button>
+        </div>
+
+        <div class="max-h-[270px] overflow-y-auto space-y-1.5 pr-0.5">
+          ${items.length ? items.map(it => {
+            const tg = tagForSec(it.sec);
+            return `
+              <button type="button" data-n-jump="${esc(it.sec)}" class="adm-notif-item">
+                <span class="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${tg.dot} ring-4 ring-slate-100"></span>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="inline-flex rounded-md px-1.5 py-0.5 text-[10px] font-extrabold ${tg.pill}">${tg.label}</span>
+                  </div>
+                  <div class="mt-1 text-[12.5px] font-extrabold text-slate-900 leading-snug line-clamp-2">${esc(it.title)}</div>
+                  <div class="mt-0.5 text-[11px] font-medium text-slate-500 truncate">${esc(it.sub)}</div>
+                </div>
+                <span class="self-center text-slate-400 text-xs font-bold">→</span>
+              </button>`;
+          }).join('') : `
+            <div class="rounded-2xl border border-dashed border-slate-200 py-7 px-4 text-center">
+              <div class="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </div>
+              <div class="mt-2 text-xs font-extrabold text-slate-800">Không có thông báo tồn đọng</div>
+              <div class="mt-0.5 text-[11px] text-slate-500">Hệ thống đang hoạt động ổn định.</div>
+            </div>`}
+        </div>
       </div>
-      <div class="divide-y divide-slate-100 text-xs">
-        ${(n.items || []).length ? n.items.map(it => `
-          <button type="button" data-n-jump="${esc(it.sec)}" class="w-full py-2 text-left hover:opacity-80">
-            <div class="font-bold text-slate-900 line-clamp-1">${esc(it.title)}</div>
-            <div class="text-[11px] text-slate-500 truncate">${esc(it.sub)}</div>
-          </button>`).join('') : '<div class="py-4 text-center text-xs text-slate-400">Không có thông báo mới 🎉</div>'}
+
+      <div class="flex items-center justify-between gap-2 border-t border-slate-100 bg-slate-50 px-3.5 py-2.5 text-[11.5px]" data-no-edu-icon="1">
+        <button type="button" data-n-jump="feedback" class="font-extrabold text-indigo-700 hover:underline">Mở Phản hồi &amp; Nhật ký →</button>
+        <button type="button" id="adm-notif-refresh" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-600 hover:bg-slate-100">Làm mới</button>
       </div>`;
+
+    dd.querySelector('#adm-notif-close')?.addEventListener('click', () => dd.classList.add('hidden'));
+    dd.querySelector('#adm-notif-refresh')?.addEventListener('click', async () => {
+      await loadAllData();
+      renderSection();
+      toast('Đã cập nhật danh sách thông báo mới nhất.');
+    });
     $$('[data-n-jump]', dd).forEach(btn => {
       btn.addEventListener('click', () => {
         dd.classList.add('hidden');
@@ -1655,7 +1759,7 @@
     $('#q-diff')?.addEventListener('change', (e) => { state.qDiff = e.target.value; renderSection(); });
     $$('[data-q-edit]').forEach(btn => btn.addEventListener('click', () => { const q = state.questions.find(x => String(x.id) === btn.dataset.qEdit); if (q) openQuestionModal(q); }));
     $$('[data-q-del]').forEach(btn => btn.addEventListener('click', async () => {
-      if (!confirm(`Xóa tình huống #${btn.dataset.qDel}?`)) return;
+      if (!(await admConfirm('Xóa tình huống?', `Bạn có chắc muốn xóa vĩnh viễn tình huống #${btn.dataset.qDel}?`))) return;
       const r = await api(`/api/questions/${btn.dataset.qDel}`, { method: 'DELETE' });
       if (r.ok) { toast('Đã xóa tình huống!'); await loadAllData(); renderSection(); }
     }));
@@ -1679,7 +1783,7 @@
     $$('[data-adm-mat-lvl]').forEach(btn => btn.addEventListener('click', () => { state.matLvl = btn.dataset.admMatLvl; renderSection(); }));
     $$('[data-adm-mat-type]').forEach(btn => btn.addEventListener('click', () => { state.matType = btn.dataset.admMatType; renderSection(); }));
     $$('[data-del-mat]').forEach(btn => btn.addEventListener('click', async () => {
-      if (!confirm('Xóa tài liệu này?')) return;
+      if (!(await admConfirm('Xóa tài liệu học tập?', 'Tài liệu này sẽ bị gỡ khỏi Thư viện học liệu số.'))) return;
       const r = await api(`/api/materials/${btn.dataset.delMat}`, { method: 'DELETE' });
       if (r.ok) { toast('Đã xóa tài liệu.'); await loadAllData(); renderSection(); }
     }));
@@ -1699,7 +1803,7 @@
       if (r.ok) { toast(btn.dataset.postSt === 'approved' ? 'Đã duyệt hiển thị bài đăng!' : 'Đã ẩn bài đăng.'); await loadAllData(); renderSection(); }
     }));
     $$('[data-post-del]').forEach(btn => btn.addEventListener('click', async () => {
-      if (!confirm('Xóa vĩnh viễn bài đăng này?')) return;
+      if (!(await admConfirm('Xóa vĩnh viễn bài đăng?', 'Bài đăng cộng đồng này sẽ không thể khôi phục sau khi xóa.'))) return;
       const r = await api(`/api/admin/community/posts/${btn.dataset.postDel}`, { method: 'DELETE' });
       if (r.ok) { toast('Đã xóa bài đăng.'); await loadAllData(); renderSection(); }
     }));
@@ -1739,7 +1843,7 @@
       await loadAllData(); renderSection();
     }));
     $$('[data-u-del]').forEach(btn => btn.addEventListener('click', async () => {
-      if (!confirm(`Xóa tài khoản @${btn.dataset.uName}?`)) return;
+      if (!(await admConfirm('Xóa tài khoản giáo viên?', `Bạn có chắc muốn xóa tài khoản @${btn.dataset.uName} khỏi hệ thống?`))) return;
       const r = await api(`/api/admin/users/${btn.dataset.uDel}`, { method: 'DELETE' });
       if (r.ok) { toast('Đã xóa tài khoản.'); await loadAllData(); renderSection(); }
     }));
@@ -1753,7 +1857,7 @@
       if (r.ok) { toast(r.data.is_open ? 'Đã mở phòng lớp.' : 'Đã đóng phòng lớp.'); await loadAllData(); renderSection(); }
     }));
     $$('[data-cls-del]').forEach(btn => btn.addEventListener('click', async () => {
-      if (!confirm('Xóa lớp học này?')) return;
+      if (!(await admConfirm('Xóa lớp học & phòng QR?', 'Phòng học QR và danh sách mã học sinh của lớp này sẽ bị xóa.'))) return;
       const r = await api(`/api/classes/${btn.dataset.clsDel}`, { method: 'DELETE' });
       if (r.ok) { toast('Đã xóa lớp học.'); await loadAllData(); renderSection(); }
     }));
@@ -1807,7 +1911,7 @@
     $('#btn-res-csv')?.addEventListener('click', exportResultsCsv);
     $$('[data-stu-detail]').forEach(btn => btn.addEventListener('click', () => openStudentDetail(Number(btn.dataset.stuDetail))));
     $$('[data-stu-del]').forEach(btn => btn.addEventListener('click', async () => {
-      if (!confirm(`Xóa dữ liệu học sinh "${btn.dataset.stuName}"?`)) return;
+      if (!(await admConfirm('Xóa dữ liệu học sinh?', `Xóa toàn bộ điểm số và lịch sử làm bài của "${btn.dataset.stuName}"?`))) return;
       const r = await api(`/api/admin/students/${btn.dataset.stuDel}`, { method: 'DELETE' });
       if (r.ok) { toast('Đã xóa học sinh.'); await loadAllData(); renderSection(); }
     }));
@@ -1823,7 +1927,7 @@
       if (r.ok) { toast('Đã cập nhật xử lý phản hồi!'); await loadAllData(); renderSection(); }
     }));
     $$('[data-fb-del]').forEach(btn => btn.addEventListener('click', async () => {
-      if (!confirm('Xóa phản hồi này?')) return;
+      if (!(await admConfirm('Xóa phản hồi / báo cáo?', 'Bạn có chắc muốn xóa mục phản hồi này khỏi danh sách?'))) return;
       const r = await api(`/api/admin/feedback/${btn.dataset.fbDel}`, { method: 'DELETE' });
       if (r.ok) { toast('Đã xóa phản hồi.'); await loadAllData(); renderSection(); }
     }));
@@ -1926,24 +2030,132 @@
       if (state.section === 'stats') renderStatsCharts();
     });
 
-    // Quick Search chức năng
+    // Lucian UX/UI #429 Command Search chức năng quản trị
+    const qsRoot = $('#adm-u429');
     const qsInput = $('#adm-quick-search');
+    const qsClear = $('#adm-quick-clear');
     const qsBox = $('#adm-quick-results');
+    const qsPill = qsBox?.querySelector('.u429-pill');
+    const qsLb = qsBox?.querySelector('.u429-lb');
+    const qsKbd = qsRoot?.querySelector('.u429-kb');
+    if (qsKbd) {
+      const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
+      qsKbd.textContent = mac ? '⌘K' : 'Ctrl K';
+    }
+    const normVi = (s) => String(s || '').toLowerCase().replace(/đ/g, 'd').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const SEC_ICON_SVG = {
+      questions: '<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
+      handbook: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+      community: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+      library: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>',
+      users: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/>',
+      classes: '<path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>',
+      stats: '<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>',
+      feedback: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>'
+    };
+    const SEC_GROUP = {
+      questions: 'Nội dung', handbook: 'Nội dung', community: 'Nội dung', library: 'Nội dung',
+      users: 'Tài khoản', classes: 'Tài khoản', stats: 'Báo cáo', feedback: 'Báo cáo'
+    };
+    let qList = [], qAct = -1;
+    const hlText = (text, qRaw) => {
+      if (!qRaw) return esc(text);
+      const idx = normVi(text).indexOf(normVi(qRaw));
+      if (idx < 0) return esc(text);
+      return esc(text.slice(0, idx)) + '<mark>' + esc(text.slice(idx, idx + qRaw.length)) + '</mark>' + esc(text.slice(idx + qRaw.length));
+    };
+    const setQuickOpen = (v) => {
+      if (!qsRoot || !qsInput) return;
+      qsRoot.classList.toggle('is-open', v);
+      qsInput.setAttribute('aria-expanded', v ? 'true' : 'false');
+    };
+    const paintQuick = (jump) => {
+      if (!qsLb || !qsPill) return;
+      $$('.u429-o', qsLb).forEach((o, i) => o.setAttribute('aria-selected', i === qAct ? 'true' : 'false'));
+      if (jump) { qsPill.style.transition = 'none'; void qsPill.offsetWidth; }
+      qsPill.style.setProperty('--py', (Math.max(0, qAct) * 40) + 'px');
+      qsPill.style.setProperty('--po', qAct >= 0 ? 1 : 0);
+      if (jump) { void qsPill.offsetWidth; qsPill.style.transition = ''; }
+    };
     const renderQuick = (raw) => {
-      const q = String(raw || '').trim().toLowerCase();
-      if (!q) { qsBox.classList.add('hidden'); return; }
-      const hits = QUICK_INDEX.filter(it => (it.sec !== 'users' || isAdmin()) && (`${it.label} ${it.keys}`).toLowerCase().includes(q));
-      qsBox.innerHTML = hits.length
-        ? hits.map(h => `<button type="button" data-q-go="${h.sec}" class="w-full flex items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-bold hover:bg-indigo-50 text-slate-800"><span>${h.icon}</span><span>${esc(h.label)}</span></button>`).join('')
-        : '<div class="px-3 py-2 text-xs text-slate-400">Không tìm thấy chức năng phù hợp</div>';
-      qsBox.classList.remove('hidden');
-      $$('[data-q-go]', qsBox).forEach(b => b.addEventListener('click', () => {
-        qsInput.value = ''; qsBox.classList.add('hidden'); switchSection(b.dataset.qGo);
-      }));
+      if (!qsLb || !qsRoot) return;
+      const q = String(raw || '').trim();
+      const qn = normVi(q);
+      if (qsClear) qsClear.classList.toggle('hidden', !q);
+      const base = QUICK_INDEX.filter(it => it.sec !== 'users' || isAdmin());
+      qList = qn
+        ? base.filter(it => normVi(`${it.label} ${it.keys}`).includes(qn))
+        : base.slice(0, 6);
+      qsLb.innerHTML = qList.length
+        ? qList.map((h, i) => `
+          <div class="u429-o" role="option" aria-selected="false" style="--i:${i}" data-q-idx="${i}">
+            <span class="u429-ic" aria-hidden="true"><svg viewBox="0 0 24 24">${SEC_ICON_SVG[h.sec] || SEC_ICON_SVG.stats}</svg></span>
+            <span class="u429-t">${hlText(h.label, q)}</span>
+            <span class="u429-m">${SEC_GROUP[h.sec] || 'Quản trị'}</span>
+            <span class="u429-en" aria-hidden="true">↵</span>
+          </div>`).join('')
+        : '<div class="u429-no">Không tìm thấy chức năng phù hợp</div>';
+      const wasOpen = qsRoot.classList.contains('is-open');
+      setQuickOpen(true);
+      if (!wasOpen) Array.from(qsLb.children).forEach(o => { o.style.animation = 'none'; void o.offsetWidth; o.style.animation = ''; });
+      qAct = qList.length ? 0 : -1;
+      paintQuick(true);
+    };
+    const chooseQuick = (i) => {
+      const h = qList[i];
+      if (!h) return;
+      if (qsInput) qsInput.value = '';
+      if (qsClear) qsClear.classList.add('hidden');
+      setQuickOpen(false);
+      switchSection(h.sec);
     };
     qsInput?.addEventListener('input', (e) => renderQuick(e.target.value));
+    qsInput?.addEventListener('focus', () => renderQuick(qsInput.value));
+    qsInput?.addEventListener('keydown', (e) => {
+      const open = qsRoot?.classList.contains('is-open');
+      if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && qList.length) {
+        e.preventDefault();
+        if (!open) { renderQuick(qsInput.value); return; }
+        qAct = (qAct + (e.key === 'ArrowDown' ? 1 : -1) + qList.length) % qList.length;
+        paintQuick(false);
+      } else if (e.key === 'Enter' && open && qAct >= 0) {
+        e.preventDefault();
+        chooseQuick(qAct);
+      } else if (e.key === 'Escape' && open) {
+        e.preventDefault();
+        setQuickOpen(false);
+        qsInput.blur();
+      }
+    });
+    qsClear?.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (qsInput) { qsInput.value = ''; qsInput.focus(); }
+      renderQuick('');
+    });
+    qsBox?.addEventListener('mousedown', (e) => e.preventDefault());
+    qsLb?.addEventListener('pointermove', (e) => {
+      const o = e.target.closest('.u429-o');
+      if (!o) return;
+      const idx = Number(o.dataset.qIdx);
+      if (!Number.isNaN(idx) && idx !== qAct) { qAct = idx; paintQuick(false); }
+    });
+    qsLb?.addEventListener('click', (e) => {
+      const o = e.target.closest('.u429-o');
+      if (o) chooseQuick(Number(o.dataset.qIdx));
+    });
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && (e.key === 'k' || e.key === 'K')) {
+        if (!$('#adm-app-shell')?.classList.contains('hidden')) {
+          e.preventDefault();
+          qsInput?.focus();
+          qsInput?.select();
+          renderQuick(qsInput?.value || '');
+        }
+      }
+    });
     document.addEventListener('click', (e) => {
-      if (qsBox && !qsBox.contains(e.target) && e.target !== qsInput) qsBox.classList.add('hidden');
+      if (qsRoot && !qsRoot.contains(e.target)) setQuickOpen(false);
       const nd = $('#adm-notif-dropdown');
       const nb = $('#adm-notif-btn');
       if (nd && !nd.contains(e.target) && !nb?.contains(e.target)) nd.classList.add('hidden');

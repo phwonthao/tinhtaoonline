@@ -1015,7 +1015,7 @@ app.post('/api/progress', requireStudent, async (req, res) => {
 app.post('/api/classroom/submit', studentLoginLimiter, async (req, res) => {
   try {
     await ensureProgressArcadeColumns();
-    const { nickname, school_level, class_name, avatar, topics, play_time } = req.body || {};
+    const { nickname, school_level, class_name, avatar, topics, play_time, total_correct, total_questions, xp } = req.body || {};
 
     const nickCheck = validateNickname(nickname);
     if (nickCheck.error) return res.status(400).json({ error: nickCheck.error });
@@ -1044,10 +1044,26 @@ app.post('/api/classroom/submit', studentLoginLimiter, async (req, res) => {
     const student = stuRows[0];
     if (!student) return res.status(500).json({ error: 'Không tạo được hồ sơ học sinh.' });
 
-    const topicList = Array.isArray(topics) ? topics : [];
+    let topicList = Array.isArray(topics) ? topics.filter(item => item && VALID_TOPICS.includes(item.topic_slug)) : [];
     const playSec = Math.max(1, Math.floor(Number(play_time) || 60));
-    let savedTopics = 0;
 
+    // Dự phòng cho bộ câu hỏi tự tạo (CSV/Excel/Word) không gắn topic_slug chuẩn: phân bổ đều về 5 chủ đề
+    if (!topicList.length && (Number(total_questions) > 0 || Number(xp) > 0)) {
+      const totQ = Math.max(1, Math.floor(Number(total_questions) || 20));
+      const corQ = Math.min(totQ, Math.max(0, Math.floor(Number(total_correct) || 0)));
+      const ratio = corQ / totQ;
+      const perTopicQ = Math.max(1, Math.round(totQ / VALID_TOPICS.length));
+      const perTopicCorrect = Math.min(perTopicQ, Math.round(perTopicQ * ratio));
+      const perTopicScore = Math.max(corQ > 0 ? 1 : 0, Math.round(ratio * 65));
+      topicList = VALID_TOPICS.map(slug => ({
+        topic_slug: slug,
+        score: perTopicScore,
+        correct_count: perTopicCorrect,
+        total_questions: perTopicQ
+      }));
+    }
+
+    let savedTopics = 0;
     for (const item of topicList) {
       const slug = item && item.topic_slug;
       if (!VALID_TOPICS.includes(slug)) continue;
@@ -1251,7 +1267,7 @@ app.get('/api/leaderboard/stream', (req, res) => {
   });
 });
 
-// Bảng xếp hạng công khai (chỉ trả trường ẩn danh, không trả dữ liệu quản trị)
+// Bảng xếp hạng công khai (kèm điểm 5 chủ đề & tiến độ ẩn danh để đồng bộ mọi màn hình)
 app.get('/api/leaderboard', async (req, res) => {
   try {
     res.setHeader('Cache-Control', 'no-store');
@@ -1264,7 +1280,30 @@ app.get('/api/leaderboard', async (req, res) => {
     }
     sql += ' ORDER BY xp DESC, updated_at DESC LIMIT 100';
     const [rows] = await db.query(sql, params);
-    res.json(rows.map(s => ({ ...s, badges: parseJsonArray(s.badges) })));
+    const [progRows] = await db.query('SELECT student_id, topic_slug, best_score, correct_count, total_questions, completed, updated_at FROM progress');
+    const scoreMap = {};
+    const arcadeMap = {};
+    const compMap = {};
+    (progRows || []).forEach(p => {
+      if (!scoreMap[p.student_id]) scoreMap[p.student_id] = {};
+      if (!arcadeMap[p.student_id]) arcadeMap[p.student_id] = {};
+      scoreMap[p.student_id][p.topic_slug] = Number(p.best_score || 0);
+      arcadeMap[p.student_id][p.topic_slug] = {
+        bestScore: Number(p.best_score || 0),
+        correctCount: Number(p.correct_count || 0),
+        totalQuestions: Number(p.total_questions || 4),
+        completed: p.completed === 1,
+        updatedAt: p.updated_at
+      };
+      if (p.completed === 1) compMap[p.student_id] = (compMap[p.student_id] || 0) + 1;
+    });
+    res.json(rows.map(s => ({
+      ...s,
+      badges: parseJsonArray(s.badges),
+      scores: scoreMap[s.id] || {},
+      arcade_details: arcadeMap[s.id] || {},
+      completed_topics_count: compMap[s.id] || 0
+    })));
   } catch (err) {
     return serverError(res, err, 'GET /api/leaderboard');
   }

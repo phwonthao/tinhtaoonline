@@ -1100,13 +1100,49 @@ function playTone(type) {
   }
 }
 
+let _appToastTimer = null;
+function closeAppToast() {
+  const el = document.getElementById('toast');
+  if (el) el.classList.add('hidden');
+  clearTimeout(_appToastTimer);
+}
 function showToast(msg, isError = false) {
   const el = document.getElementById('toast');
-  el.textContent = msg;
-  el.className = `fixed bottom-5 right-5 z-50 max-w-sm rounded-2xl px-4 py-3 text-sm font-semibold text-white shadow-xl ${isError ? 'bg-rose-600' : 'bg-pink-600'}`;
-  el.classList.remove('hidden');
-  setTimeout(() => el.classList.add('hidden'), 2600);
+  if (!el) return;
+  const err = isError === true || isError === 'error';
+  const warn = isError === 'warning' || isError === 'warn';
+  const tone = err ? 'is-err' : (warn ? 'is-warn' : 'is-ok');
+  const title = err ? 'Thông báo lỗi' : (warn ? 'Lưu ý' : 'Thông báo');
+  const duration = err ? 4400 : 3400;
+  const iconSvg = err
+    ? '<svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>'
+    : warn
+      ? '<svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>'
+      : '<svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>';
+  const iconBg = err ? 'bg-rose-100 text-rose-600' : (warn ? 'bg-amber-100 text-amber-600' : 'bg-emerald-100 text-emerald-600');
+  const btnBg = err ? 'bg-rose-600 hover:bg-rose-700' : (warn ? 'bg-amber-600 hover:bg-amber-700' : 'bg-indigo-600 hover:bg-indigo-700');
+
+  el.className = `app-toast-overlay ${tone}`;
+  el.innerHTML = `
+    <div class="app-toast-card" role="dialog" aria-modal="false">
+      <button type="button" id="app-toast-close" class="app-toast-close" aria-label="Đóng thông báo">✕</button>
+      <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl ${iconBg} shadow-inner">${iconSvg}</div>
+      <h4 class="mt-3 text-base font-extrabold text-slate-900">${title}</h4>
+      <p class="mt-1.5 text-sm font-semibold text-slate-600 leading-relaxed break-words">${escapeHtml(String(msg || ''))}</p>
+      <div class="mt-4 flex justify-center">
+        <button type="button" id="app-toast-ok" class="rounded-xl px-5 py-2 text-xs font-extrabold text-white shadow-sm transition ${btnBg}">Đã hiểu</button>
+      </div>
+      <div class="app-toast-bar" style="animation-duration:${duration}ms"></div>
+    </div>
+  `;
+  el.querySelector('#app-toast-close')?.addEventListener('click', closeAppToast);
+  el.querySelector('#app-toast-ok')?.addEventListener('click', closeAppToast);
+  el.onclick = (e) => { if (e.target === el) closeAppToast(); };
+  clearTimeout(_appToastTimer);
+  _appToastTimer = setTimeout(closeAppToast, duration);
 }
+window.showToast = showToast;
+window.closeAppToast = closeAppToast;
 
 const LEVEL_FORM_HINTS = {
   tieuhoc: {
