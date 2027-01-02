@@ -134,24 +134,25 @@
         radio.disabled = !isMatch;
         radio.checked = isMatch;
         if (isMatch) {
-          label.classList.remove('opacity-50', 'pointer-events-none', 'cursor-not-allowed', 'grayscale');
+          label.classList.remove('opacity-65', 'opacity-50', 'pointer-events-none', 'cursor-not-allowed', 'grayscale');
           label.classList.add('cursor-pointer');
           card.classList.remove('opacity-60');
           const badge = document.createElement('div');
-          badge.className = 'level-lock-badge mt-2 inline-flex items-center rounded-md bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[11px] font-bold text-emerald-800';
+          badge.className = 'level-lock-badge mt-2 inline-flex items-center rounded-md bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800';
           badge.textContent = className ? `Đang mở · Lớp ${className}` : 'Đang mở';
           card.appendChild(badge);
         } else {
-          label.classList.add('opacity-50', 'pointer-events-none', 'cursor-not-allowed', 'grayscale');
+          label.classList.remove('grayscale', 'opacity-50');
+          label.classList.add('opacity-65', 'pointer-events-none', 'cursor-not-allowed');
           label.classList.remove('cursor-pointer');
           const badge = document.createElement('div');
-          badge.className = 'level-lock-badge mt-2 inline-flex items-center rounded-md bg-slate-100 border border-slate-200 px-2 py-0.5 text-[11px] font-semibold text-slate-500';
+          badge.className = 'level-lock-badge mt-2 inline-flex items-center rounded-md bg-white/85 border border-slate-200 px-2.5 py-0.5 text-[11px] font-semibold text-slate-500';
           badge.textContent = 'Đã khóa theo lớp';
           card.appendChild(badge);
         }
       } else {
         radio.disabled = false;
-        label.classList.remove('opacity-50', 'pointer-events-none', 'cursor-not-allowed', 'grayscale');
+        label.classList.remove('opacity-65', 'opacity-50', 'pointer-events-none', 'cursor-not-allowed', 'grayscale');
         label.classList.add('cursor-pointer');
       }
     });

@@ -1917,21 +1917,21 @@ function launchMapRegionIframe(slug, overrideLevel) {
 
   quizView.innerHTML = `
     <div class="space-y-3">
-      <div class="glass-card flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3">
-        <div class="flex items-center gap-3">
-          <button type="button" onclick="closeMapAdventureGame()" class="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-extrabold text-slate-700 hover:bg-slate-50 transition">← Bản đồ 5 Vùng</button>
-          <div>
-            <div class="inline-flex items-center gap-1.5 text-sm sm:text-base font-black text-slate-900">${regionIcon}<span>${escapeHtml(meta.label)}</span></div>
-            <div class="text-[11px] font-semibold text-slate-500">4 thử thách tương tác · Kéo thả, Nối cặp, Sắp xếp &amp; Boss Bóng Đen</div>
+      <div class="glass-card flex flex-wrap items-center justify-between gap-2.5 rounded-2xl px-3.5 py-2.5 sm:px-4 sm:py-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button type="button" onclick="closeMapAdventureGame()" class="shrink-0 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-extrabold text-slate-700 hover:bg-slate-50 transition">← Bản đồ</button>
+          <div class="min-w-0">
+            <div class="inline-flex items-center gap-1.5 text-sm sm:text-base font-black text-slate-900 truncate">${regionIcon}<span class="truncate">${escapeHtml(meta.label)}</span></div>
+            <div class="hidden sm:block text-[11px] font-semibold text-slate-500">4 thử thách tương tác · Kéo thả, Nối cặp, Sắp xếp &amp; Boss Bóng Đen</div>
           </div>
         </div>
-        <div class="flex items-center gap-1.5">
-          <span class="text-[11px] font-bold text-slate-500 mr-1">Cấp học:</span>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span class="hidden md:inline text-[11px] font-bold text-slate-500 mr-1">Cấp học:</span>
           ${levelPills}
         </div>
       </div>
-      <div class="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-lg">
-        <iframe id="map-adventure-iframe" title="${escapeHtml(meta.label)}" class="w-full border-0" style="min-height: 780px; height: 82vh;" allow="autoplay"></iframe>
+      <div class="overflow-hidden rounded-2xl sm:rounded-3xl border border-slate-200/80 bg-slate-950 shadow-lg">
+        <iframe id="map-adventure-iframe" title="${escapeHtml(meta.label)}" class="map-adventure-iframe w-full border-0 block" allow="autoplay"></iframe>
       </div>
     </div>
   `;

@@ -120,11 +120,23 @@
   function toast(msg, type = 'ok') {
     const el = $('#adm-toast');
     if (!el) return;
-    el.textContent = msg;
-    el.className = `fixed bottom-5 right-5 z-[300] max-w-sm rounded-2xl px-4 py-3 text-xs font-extrabold text-white shadow-2xl ${type === 'error' ? 'bg-rose-600' : 'bg-emerald-600'}`;
-    el.classList.remove('hidden');
+    const isErr = type === 'error';
+    el.className = `adm-toast-banner ${isErr ? 'is-err' : 'is-ok'}`;
+    el.innerHTML = `
+      <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${isErr ? 'bg-rose-100 text-rose-600' : 'bg-emerald-100 text-emerald-600'}">
+        ${isErr
+          ? '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>'
+          : '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>'}
+      </span>
+      <div class="min-w-0 flex-1">
+        <div class="text-xs font-extrabold ${isErr ? 'text-rose-700' : 'text-emerald-700'}">${isErr ? 'Thông báo lỗi' : 'Thao tác thành công'}</div>
+        <div class="text-[13px] font-semibold text-slate-800 leading-snug mt-0.5">${esc(msg)}</div>
+      </div>
+      <button type="button" id="adm-toast-close" aria-label="Đóng thông báo" class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 text-xs font-bold">✕</button>
+    `;
+    el.querySelector('#adm-toast-close')?.addEventListener('click', () => el.classList.add('hidden'));
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+    toastTimer = setTimeout(() => el.classList.add('hidden'), 3800);
   }
 
   async function api(path, opts = {}) {
@@ -465,27 +477,32 @@
   function renderHandbookSection() {
     const s = state.settings || {};
     return `
-      <div class="grid gap-5 lg:grid-cols-12">
+      <div class="grid gap-5 lg:grid-cols-12 items-stretch">
         <!-- Cẩm nang 62 trang & Giáo án mẫu -->
-        <div class="adm-card p-5 lg:col-span-6 space-y-4">
-          <div class="flex items-center justify-between">
-            <h3 class="text-sm font-black text-slate-900">📘 Cẩm nang 62 trang &amp; Giáo án mẫu 45 phút</h3>
-            <a href="/docs/HUONG-DAN-DAY-HOC.md" download class="adm-btn-soft !py-1 !px-2.5 text-[11px]">📥 Tải giáo án (.md)</a>
+        <div class="adm-card p-5 lg:col-span-6 flex flex-col justify-between gap-4 border-t-[3px] border-t-blue-600">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-black text-slate-900">📘 Cẩm nang 62 trang &amp; Giáo án mẫu 45 phút</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Cập nhật đường dẫn tài liệu chính thức hiển thị cho học sinh &amp; giáo viên.</p>
+            </div>
+            <a href="/docs/HUONG-DAN-DAY-HOC.md" download class="adm-btn-soft !py-1.5 !px-3 text-[11px] shrink-0">📥 Tải giáo án (.md)</a>
           </div>
-          <form id="hb-config-form" class="space-y-3 text-xs">
-            <div>
-              <label class="font-bold block mb-1">Đường dẫn tệp Cẩm nang 62 trang (PDF)</label>
-              <input id="hb-url" class="adm-input" value="${esc(s.handbook_url || 'docs/Cam-nang-Cong-dan-so-62-trang-Chi-tiet.pdf')}" />
+          <form id="hb-config-form" class="flex-1 flex flex-col justify-between gap-3 text-xs">
+            <div class="space-y-3">
+              <div>
+                <label class="font-bold block mb-1">Đường dẫn tệp Cẩm nang 62 trang (PDF)</label>
+                <input id="hb-url" class="adm-input" value="${esc(s.handbook_url || 'docs/Cam-nang-Cong-dan-so-62-trang-Chi-tiet.pdf')}" />
+              </div>
+              <div>
+                <label class="font-bold block mb-1">Ghi chú phiên bản Cẩm nang</label>
+                <input id="hb-note" class="adm-input" value="${esc(s.handbook_note || '')}" />
+              </div>
+              <div>
+                <label class="font-bold block mb-1">Đường dẫn Giáo án mẫu 45 phút</label>
+                <input id="hb-lesson" class="adm-input" value="${esc(s.lesson_plan_url || 'docs/HUONG-DAN-DAY-HOC.md')}" />
+              </div>
             </div>
-            <div>
-              <label class="font-bold block mb-1">Ghi chú phiên bản Cẩm nang</label>
-              <input id="hb-note" class="adm-input" value="${esc(s.handbook_note || '')}" />
-            </div>
-            <div>
-              <label class="font-bold block mb-1">Đường dẫn Giáo án mẫu 45 phút</label>
-              <input id="hb-lesson" class="adm-input" value="${esc(s.lesson_plan_url || 'docs/HUONG-DAN-DAY-HOC.md')}" />
-            </div>
-            <div class="flex flex-wrap gap-2 pt-1">
+            <div class="flex flex-wrap gap-2 pt-3 border-t border-slate-100">
               <button type="submit" class="adm-btn-primary">💾 Lưu cập nhật Cẩm nang</button>
               <a href="/${esc((s.handbook_url || 'docs/Cam-nang-Cong-dan-so-62-trang-Chi-tiet.pdf').replace(/^\/+/, ''))}" target="_blank" class="adm-btn-soft">👁️ Mở xem PDF 62 trang</a>
             </div>
@@ -493,20 +510,24 @@
         </div>
 
         <!-- Thông tin liên hệ chân trang (Tổng đài 111) -->
-        <div class="adm-card p-5 lg:col-span-6 space-y-4">
+        <div class="adm-card p-5 lg:col-span-6 flex flex-col justify-between gap-4 border-t-[3px] border-t-indigo-600">
           <div>
             <h3 class="text-sm font-black text-slate-900">📞 Thông tin Liên hệ Chân trang &amp; Tổng đài 111</h3>
-            <p class="text-xs text-slate-500">Hiển thị đồng bộ ở chân trang của Trang Người dùng (/).</p>
+            <p class="text-xs text-slate-500 mt-0.5">Hiển thị đồng bộ ở chân trang của Trang Người dùng (/).</p>
           </div>
-          <form id="footer-config-form" class="space-y-3 text-xs">
-            <div class="grid gap-3 sm:grid-cols-2">
-              <div><label class="font-bold block mb-1">Tác giả Đồ án 2</label><input id="fc-author" class="adm-input" value="${esc(s.site_author || 'Nguyễn Thị Phương Thảo')}" /></div>
-              <div><label class="font-bold block mb-1">Email liên hệ</label><input id="fc-email" class="adm-input" value="${esc(s.site_email || 'ntphuontthao@gmail.com')}" /></div>
-              <div><label class="font-bold block mb-1">Số điện thoại liên hệ</label><input id="fc-phone" class="adm-input" value="${esc(s.site_phone || '081261****')}" /></div>
-              <div><label class="font-bold block mb-1">Đường dây nóng khẩn cấp</label><input id="fc-hotline" class="adm-input" value="${esc(s.site_hotline || 'Tổng đài 111')}" /></div>
+          <form id="footer-config-form" class="flex-1 flex flex-col justify-between gap-3 text-xs">
+            <div class="space-y-3">
+              <div class="grid gap-3 sm:grid-cols-2">
+                <div><label class="font-bold block mb-1">Tác giả Đồ án 2</label><input id="fc-author" class="adm-input" value="${esc(s.site_author || 'Nguyễn Thị Phương Thảo')}" /></div>
+                <div><label class="font-bold block mb-1">Email liên hệ</label><input id="fc-email" class="adm-input" value="${esc(s.site_email || 'ntphuontthao@gmail.com')}" /></div>
+                <div><label class="font-bold block mb-1">Số điện thoại liên hệ</label><input id="fc-phone" class="adm-input" value="${esc(s.site_phone || '081261****')}" /></div>
+                <div><label class="font-bold block mb-1">Đường dây nóng khẩn cấp</label><input id="fc-hotline" class="adm-input" value="${esc(s.site_hotline || 'Tổng đài 111')}" /></div>
+              </div>
+              <div><label class="font-bold block mb-1">Đơn vị / Ghi chú chân trang</label><input id="fc-org" class="adm-input" value="${esc(s.site_org || 'Đồ án 2 · Nền tảng Giáo dục Công dân số')}" /></div>
             </div>
-            <div><label class="font-bold block mb-1">Đơn vị / Ghi chú chân trang</label><input id="fc-org" class="adm-input" value="${esc(s.site_org || 'Đồ án 2 · Nền tảng Giáo dục Công dân số')}" /></div>
-            <button type="submit" class="adm-btn-primary">💾 Lưu thông tin chân trang</button>
+            <div class="pt-3 border-t border-slate-100">
+              <button type="submit" class="adm-btn-primary">💾 Lưu thông tin chân trang</button>
+            </div>
           </form>
         </div>
       </div>
@@ -572,7 +593,7 @@
                   <span class="inline-flex items-center gap-2"><span class="rounded-full px-2.5 py-0.5 text-[10px] ${g.pill}">${esc(g.title)}</span></span>
                   <span class="text-slate-500">${list.length} mục</span>
                 </div>
-                <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                <div class="grid gap-4 ${list.length <= 2 ? 'md:grid-cols-2' : 'md:grid-cols-2 xl:grid-cols-3'}">
                   ${list.map(m => `
                     <div class="rounded-2xl border border-slate-200 p-4 flex flex-col justify-between gap-3">
                       <div class="space-y-1.5">
@@ -625,46 +646,57 @@
         </form>
       </div>
 
-      <!-- Lọc & Kiểm duyệt bài đăng -->
-      <div class="adm-card p-4 flex flex-wrap items-center gap-2">
-        <select id="com-source" class="adm-input !w-auto">
-          <option value="ALL">Tất cả nguồn</option>
-          <option value="social" ${state.comSource === 'social' ? 'selected' : ''}>🌐 Mạng xã hội giả lập</option>
-          <option value="studio" ${state.comSource === 'studio' ? 'selected' : ''}>🎨 Góc Sáng tạo</option>
-        </select>
-        <select id="com-status" class="adm-input !w-auto">
-          <option value="ALL">Tất cả trạng thái</option>
-          <option value="pending" ${state.comStatus === 'pending' ? 'selected' : ''}>⏳ Chờ duyệt</option>
-          <option value="approved" ${state.comStatus === 'approved' ? 'selected' : ''}>✅ Đã duyệt</option>
-          <option value="hidden" ${state.comStatus === 'hidden' ? 'selected' : ''}>🙈 Đã ẩn</option>
-        </select>
-        <span class="ml-auto text-xs font-bold text-slate-500">Hiển thị ${filtered.length} / ${state.communityPosts.length} bài</span>
+      <!-- Lọc & Kiểm duyệt bài đăng (Gọn gàng, tối ưu không gian 2 cột) -->
+      <div class="adm-card p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="com-source" class="adm-input !w-auto">
+            <option value="ALL">Tất cả nguồn</option>
+            <option value="social" ${state.comSource === 'social' ? 'selected' : ''}>🌐 Mạng xã hội giả lập</option>
+            <option value="studio" ${state.comSource === 'studio' ? 'selected' : ''}>🎨 Góc Sáng tạo</option>
+          </select>
+          <select id="com-status" class="adm-input !w-auto">
+            <option value="ALL">Tất cả trạng thái</option>
+            <option value="pending" ${state.comStatus === 'pending' ? 'selected' : ''}>⏳ Chờ duyệt</option>
+            <option value="approved" ${state.comStatus === 'approved' ? 'selected' : ''}>✅ Đã duyệt</option>
+            <option value="hidden" ${state.comStatus === 'hidden' ? 'selected' : ''}>🙈 Đã ẩn</option>
+          </select>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
+          <span class="rounded-full bg-amber-50 border border-amber-200 px-3 py-1 text-amber-800">Chờ duyệt: ${state.communityPosts.filter(p => p.status === 'pending').length}</span>
+          <span class="rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-emerald-800">Đã duyệt: ${state.communityPosts.filter(p => p.status === 'approved').length}</span>
+          <span class="rounded-full bg-slate-100 border border-slate-200 px-3 py-1 text-slate-700">Hiển thị ${filtered.length} / ${state.communityPosts.length} bài</span>
+        </div>
       </div>
 
-      <div class="space-y-3">
+      <div class="grid gap-4 lg:grid-cols-2">
         ${filtered.length ? filtered.map(p => {
           const stCls = p.status === 'approved' ? 'bg-emerald-100 text-emerald-800'
             : p.status === 'hidden' ? 'bg-slate-200 text-slate-700' : 'bg-amber-100 text-amber-800';
+          const borderTop = p.status === 'approved' ? 'border-t-emerald-500'
+            : p.status === 'hidden' ? 'border-t-slate-400' : 'border-t-amber-500';
           const stLbl = p.status === 'approved' ? '✅ Đã duyệt' : p.status === 'hidden' ? '🙈 Đã ẩn' : '⏳ Chờ duyệt';
           return `
-            <div class="adm-card p-4 space-y-2.5">
-              <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="adm-card p-5 border-t-[3px] ${borderTop} flex flex-col justify-between gap-3.5">
+              <div class="space-y-2.5">
                 <div class="flex flex-wrap items-center gap-1.5">
                   <span class="adm-badge ${p.source === 'studio' ? 'bg-purple-100 text-purple-800' : 'bg-blue-100 text-blue-800'}">${p.source === 'studio' ? '🎨 Góc Sáng tạo' : '🌐 Mạng xã hội'}</span>
                   <span class="adm-badge ${stCls}">${stLbl}</span>
                   <span class="adm-badge bg-slate-100 text-slate-700">👤 ${esc(p.author_alias)}${p.class_name ? ` · Lớp ${esc(p.class_name)}` : ''}</span>
                   ${p.flagged_keywords ? `<span class="adm-badge bg-rose-100 text-rose-700">🚩 Từ khóa: ${esc(p.flagged_keywords)}</span>` : ''}
                 </div>
+                <h4 class="text-[15px] font-black text-slate-900 leading-snug">${esc(p.title)}</h4>
+                <p class="text-xs text-slate-600 leading-relaxed">${esc(p.content)}</p>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
+                <span class="text-[11px] font-semibold text-slate-400">${p.created_at ? new Date(p.created_at).toLocaleDateString('vi-VN') : 'Vừa gửi'}</span>
                 <div class="flex gap-1.5">
-                  ${p.status !== 'approved' ? `<button type="button" data-post-act="${p.id}" data-post-st="approved" class="rounded-lg bg-emerald-600 px-3 py-1 text-[11px] font-extrabold text-white">✅ Duyệt</button>` : ''}
-                  ${p.status !== 'hidden' ? `<button type="button" data-post-act="${p.id}" data-post-st="hidden" class="adm-btn-soft !py-1 !px-2.5 text-[11px]">🙈 Ẩn bài</button>` : ''}
-                  <button type="button" data-post-del="${p.id}" class="rounded-lg bg-rose-50 border border-rose-200 px-2.5 py-1 text-[11px] font-bold text-rose-700">Xóa</button>
+                  ${p.status !== 'approved' ? `<button type="button" data-post-act="${p.id}" data-post-st="approved" class="rounded-lg bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 text-[11px] font-extrabold text-white transition">✅ Duyệt hiển thị</button>` : ''}
+                  ${p.status !== 'hidden' ? `<button type="button" data-post-act="${p.id}" data-post-st="hidden" class="adm-btn-soft !py-1.5 !px-3 text-[11px]">🙈 Ẩn bài</button>` : ''}
+                  <button type="button" data-post-del="${p.id}" class="rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 px-3 py-1.5 text-[11px] font-bold text-rose-700 transition">Xóa</button>
                 </div>
               </div>
-              <h4 class="text-sm font-black text-slate-900">${esc(p.title)}</h4>
-              <p class="text-xs text-slate-600 leading-relaxed">${esc(p.content)}</p>
             </div>`;
-        }).join('') : '<div class="adm-card p-8 text-center text-xs text-slate-400">Không có bài đăng nào trong bộ lọc hiện tại.</div>'}
+        }).join('') : '<div class="adm-card lg:col-span-2 p-8 text-center text-xs text-slate-400">Không có bài đăng nào trong bộ lọc hiện tại.</div>'}
       </div>`;
   }
 

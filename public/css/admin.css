@@ -189,29 +189,80 @@ body.adm-sb-collapsed .adm-u040-tog svg {
 .adm-nav-btn {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 11px;
   width: 100%;
-  padding: 9px 13px;
-  border-radius: 12px;
-  font-size: 12.5px;
+  padding: 9px 12px;
+  border-radius: 13px;
+  font-size: 14px;
   font-weight: 700;
-  color: rgba(226, 232, 240, 0.9);
-  transition: all 0.15s ease;
+  color: rgba(226, 232, 240, 0.92);
+  transition: all 0.16s ease;
   text-align: left;
-  border: none;
+  border: 1px solid transparent;
   background: transparent;
   cursor: pointer;
+}
+
+.adm-nav-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.65rem;
+  background: rgba(255, 255, 255, 0.13);
+  font-size: 1.05rem;
+  flex-shrink: 0;
+  transition: background-color 0.16s ease;
 }
 
 .adm-nav-btn:hover {
   background: rgba(255, 255, 255, 0.11);
   color: #fff;
+  transform: translateX(2px);
 }
 
 .adm-nav-btn.active {
+  background: linear-gradient(135deg, #2563eb 0%, #6366f1 100%);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow: 0 10px 22px -8px rgba(37, 99, 235, 0.65);
+}
+
+.adm-nav-btn.active .adm-nav-ico {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+/* Professional Top-Center Floating Toast Banner */
+.adm-toast-banner {
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 300;
+  min-width: min(340px, calc(100vw - 24px));
+  max-width: min(520px, calc(100vw - 24px));
+  border-radius: 16px;
   background: #ffffff;
-  color: #123a83;
-  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25);
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 20px 44px -14px rgba(15, 23, 42, 0.28), 0 4px 12px -4px rgba(15, 23, 42, 0.1);
+  padding: 13px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  animation: admToastSlide 0.26s cubic-bezier(0.2, 0.85, 0.3, 1);
+}
+.adm-toast-banner.hidden { display: none !important; }
+.adm-toast-banner.is-ok { border-left: 5px solid #10b981; }
+.adm-toast-banner.is-err { border-left: 5px solid #e11d48; }
+body.adm-dark .adm-toast-banner {
+  background: #13203a;
+  border-color: #293b5e;
+  color: #f8fafc;
+}
+@keyframes admToastSlide {
+  from { opacity: 0; transform: translate(-50%, -14px) scale(0.97); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
 }
 
 .adm-card {

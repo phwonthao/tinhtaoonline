@@ -399,32 +399,32 @@
 
     const hub = document.createElement('div');
     hub.id = 'community-live-hub';
-    hub.className = 'mx-auto max-w-[620px] space-y-4 mb-5';
+    hub.className = 'w-full space-y-4';
     hub.innerHTML = `
-      <div class="rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50/70 via-white to-blue-50/60 p-4 shadow-xs space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="rounded-2xl border border-blue-200 bg-gradient-to-r from-blue-50 via-indigo-50/70 to-white p-4 sm:p-5 shadow-xs space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div class="text-xs font-black text-indigo-900">✍️ Đăng bài Tuyên truyền An toàn mạng (Ẩn danh)</div>
-            <div class="text-[11px] text-slate-500">Bài viết đi qua Bộ lọc từ khóa cấm và hiển thị công khai sau khi Admin duyệt trên <code>/admin</code>.</div>
+            <div class="text-sm font-extrabold text-slate-900">Đăng bài Tuyên truyền An toàn mạng (Ẩn danh)</div>
+            <div class="text-xs text-slate-600 mt-0.5">Bài viết đi qua Bộ lọc từ khóa cấm và hiển thị công khai sau khi Admin duyệt trên <code>/admin</code>.</div>
           </div>
-          <button type="button" id="comm-toggle-form" class="rounded-xl bg-indigo-600 hover:bg-indigo-700 px-3.5 py-1.5 text-xs font-extrabold text-white shadow-xs transition">+ Viết bài mới</button>
+          <button type="button" id="comm-toggle-form" class="ui-btn-primary ui-btn-sm">+ Viết bài mới</button>
         </div>
-        <form id="comm-post-form" class="hidden space-y-2.5 pt-2 border-t border-indigo-100 text-xs">
-          <div class="grid gap-2 sm:grid-cols-2">
-            <select id="comm-topic" class="rounded-xl border border-slate-200 bg-white px-3 py-2 font-bold text-slate-700">
-              <option value="scam">🕵️ Phòng chống Lừa đảo</option>
-              <option value="password">🔐 Mật khẩu &amp; Bảo mật</option>
-              <option value="privacy">🛡️ Bảo vệ Dữ liệu cá nhân</option>
-              <option value="netiquette" selected>💬 Ứng xử Văn minh</option>
-              <option value="copyright">©️ Bản quyền Số &amp; AI</option>
+        <form id="comm-post-form" class="hidden space-y-2.5 pt-3 border-t border-blue-100 text-xs">
+          <div class="grid gap-2.5 sm:grid-cols-2">
+            <select id="comm-topic" class="h-10 rounded-xl border border-slate-200 bg-white px-3 font-bold text-slate-700">
+              <option value="scam">Phòng chống Lừa đảo</option>
+              <option value="password">Mật khẩu &amp; Bảo mật</option>
+              <option value="privacy">Bảo vệ Dữ liệu cá nhân</option>
+              <option value="netiquette" selected>Ứng xử Văn minh</option>
+              <option value="copyright">Bản quyền Số &amp; AI</option>
             </select>
-            <input id="comm-title" type="text" maxlength="160" required placeholder="Tiêu đề thông điệp tuyên truyền..." class="rounded-xl border border-slate-200 bg-white px-3 py-2 font-semibold" />
+            <input id="comm-title" type="text" maxlength="160" required placeholder="Tiêu đề thông điệp tuyên truyền..." class="h-10 rounded-xl border border-slate-200 bg-white px-3 font-semibold" />
           </div>
           <textarea id="comm-content" rows="3" maxlength="1200" required placeholder="Chia sẻ mẹo an toàn mạng hoặc bài học của em (không ghi SĐT/tên thật)..." class="w-full rounded-xl border border-slate-200 bg-white p-3 font-medium"></textarea>
           <div id="comm-msg" class="hidden rounded-xl px-3 py-2 text-[11px] font-bold"></div>
           <div class="flex justify-end gap-2">
-            <button type="button" id="comm-cancel" class="rounded-xl border border-slate-200 bg-white px-3 py-1.5 font-bold text-slate-600">Hủy</button>
-            <button type="submit" class="brand-gradient rounded-xl px-4 py-1.5 font-extrabold text-white shadow-xs">📨 Gửi bài chờ duyệt</button>
+            <button type="button" id="comm-cancel" class="ui-btn-secondary ui-btn-xs">Hủy</button>
+            <button type="submit" class="ui-btn-primary ui-btn-xs">Gửi bài chờ duyệt</button>
           </div>
         </form>
       </div>
@@ -438,6 +438,15 @@
     const msgEl = hub.querySelector('#comm-msg');
     hub.querySelector('#comm-toggle-form')?.addEventListener('click', () => form.classList.toggle('hidden'));
     hub.querySelector('#comm-cancel')?.addEventListener('click', () => form.classList.add('hidden'));
+    document.querySelectorAll('[data-quick-comm-topic]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const sel = hub.querySelector('#comm-topic');
+        if (sel) sel.value = btn.getAttribute('data-quick-comm-topic') || 'netiquette';
+        form.classList.remove('hidden');
+        hub.querySelector('#comm-title')?.focus();
+        hub.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
 
     const loadApprovedPosts = async () => {
       const wrap = document.getElementById('comm-approved-wrap');
@@ -459,23 +468,29 @@
         });
         if (!filtered.length) { wrap.innerHTML = ''; return; }
         wrap.innerHTML = `
-          <div class="flex items-center justify-between text-[11px] font-extrabold uppercase tracking-wide text-emerald-700 px-1">
-            <span>✅ Bài viết cộng đồng đã được Admin kiểm duyệt (${filtered.length})</span>
-            <button type="button" id="comm-refresh-btn" class="text-blue-600 hover:underline normal-case">🔄 Cập nhật</button>
+          <div class="flex items-center justify-between text-xs font-extrabold uppercase tracking-wide text-emerald-700 px-1">
+            <span>Bài viết cộng đồng đã được kiểm duyệt (${filtered.length})</span>
+            <button type="button" id="comm-refresh-btn" class="text-blue-600 hover:underline normal-case font-bold">Cập nhật</button>
           </div>
+          <div class="grid gap-4 md:grid-cols-2">
           ${filtered.map(p => `
-            <article class="rounded-2xl border border-emerald-200/80 bg-white p-4 shadow-xs space-y-2">
-              <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                <div class="flex items-center gap-1.5">
-                  <span class="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 font-extrabold text-emerald-700">✓ Đã duyệt</span>
-                  <span class="rounded-full bg-indigo-50 px-2.5 py-0.5 font-bold text-indigo-700">${p.source === 'studio' ? '🎨 Góc Sáng tạo' : '🌐 Mạng xã hội'}</span>
-                  <span class="font-extrabold text-slate-800">👤 ${escHtml(p.author_alias)}${p.class_name ? ` · Lớp ${escHtml(p.class_name)}` : ''}</span>
+            <article class="rounded-2xl border border-emerald-200/80 border-t-[3px] border-t-emerald-500 bg-white p-4 shadow-xs flex flex-col justify-between gap-2.5">
+              <div class="space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 font-extrabold text-emerald-700">✓ Đã duyệt</span>
+                    <span class="rounded-full ${p.source === 'studio' ? 'bg-violet-50 text-violet-700' : 'bg-blue-50 text-blue-700'} px-2.5 py-0.5 font-bold">${p.source === 'studio' ? 'Góc Sáng tạo' : 'Mạng xã hội'}</span>
+                  </div>
+                  <span class="text-[10.5px] font-semibold text-slate-400">${p.created_at ? new Date(p.created_at).toLocaleDateString('vi-VN') : ''}</span>
                 </div>
-                <span class="text-[10px] text-slate-400">${p.created_at ? new Date(p.created_at).toLocaleDateString('vi-VN') : ''}</span>
+                <h4 class="text-sm font-black text-slate-900 leading-snug">${escHtml(p.title)}</h4>
+                <p class="text-xs text-slate-600 leading-relaxed whitespace-pre-line">${escHtml(p.content)}</p>
               </div>
-              <h4 class="text-sm font-black text-slate-900">${escHtml(p.title)}</h4>
-              <p class="text-xs text-slate-700 leading-relaxed whitespace-pre-line">${escHtml(p.content)}</p>
+              <div class="pt-2 border-t border-slate-100 text-[11px] font-bold text-slate-500">
+                Tác giả ẩn danh: <span class="text-slate-800">${escHtml(p.author_alias)}${p.class_name ? ` · Lớp ${escHtml(p.class_name)}` : ''}</span>
+              </div>
             </article>`).join('')}
+          </div>
         `;
         document.getElementById('comm-refresh-btn')?.addEventListener('click', loadApprovedPosts);
       } catch (_) {}
