@@ -191,15 +191,22 @@
 
     <!-- MAIN WORKSPACE -->
     <div class="adm-main">
-      <!-- TOPBAR: Tìm chức năng · Sáng/Tối · Chuông thông báo · @admin -->
-      <header class="adm-topbar shrink-0 z-20 flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 no-print">
-        <div class="flex items-center gap-3 min-w-0">
-          <button type="button" id="adm-open-sidebar" data-no-edu-icon="1" aria-label="Mở menu quản trị" class="lg:hidden flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white">
+      <!-- TOPBAR: Tiêu đề danh mục chuyên nghiệp · Sáng/Tối · Chuông thông báo · @admin -->
+      <header class="adm-topbar shrink-0 z-20 flex flex-wrap items-center justify-between gap-3 pl-4 pr-4 py-3 sm:pl-6 sm:pr-6 lg:pl-8 no-print">
+        <div class="flex items-center gap-3.5 min-w-0 flex-1" data-no-edu-icon="1">
+          <button type="button" id="adm-open-sidebar" aria-label="Mở menu quản trị" class="lg:hidden flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-white shadow-sm">
             <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
           </button>
-          <div class="min-w-0">
-            <h2 id="adm-page-title" class="text-sm sm:text-base font-black text-slate-900 truncate">Thống kê hệ thống</h2>
-            <p id="adm-page-sub" class="text-[11px] font-medium text-slate-500 truncate">Lượt chơi, tỷ lệ đúng/sai 5 chủ đề và 5 mức xếp loại toàn hệ thống</p>
+          <div id="adm-page-icon" class="adm-hdr-ico adm-tone-stats" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="adm-page-group" class="adm-hdr-group adm-grp-stats">3. Báo cáo &amp; Liên hệ</span>
+              <span class="hidden sm:inline text-slate-300 text-xs font-bold">/</span>
+              <h2 id="adm-page-title" class="text-[15px] sm:text-[18px] font-black tracking-tight text-slate-900 truncate leading-tight">Thống kê hệ thống</h2>
+            </div>
+            <p id="adm-page-sub" class="mt-0.5 text-[11.5px] sm:text-xs font-medium text-slate-500 truncate">Lượt chơi, tỷ lệ đúng/sai theo 5 chủ đề, 5 mức xếp loại toàn hệ thống &amp; kết quả từng học sinh</p>
           </div>
         </div>
 

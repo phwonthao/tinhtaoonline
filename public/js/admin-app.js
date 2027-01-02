@@ -44,14 +44,54 @@
   ];
 
   const SECTION_META = {
-    questions: ['5 Chủ đề & Tình huống', 'Quản lý câu hỏi theo 3 cấp học · 3 mức (Biết / Hiểu / Vận dụng), nhập/xuất CSV và khóa/mở vùng'],
-    handbook: ['Cẩm nang & Tài liệu', 'Cập nhật Cẩm nang 62 trang, giáo án mẫu, kho tài liệu học tập và thông tin liên hệ chân trang (Tổng đài 111)'],
-    community: ['Kiểm duyệt Cộng đồng', 'Duyệt / ẩn bài đăng Mạng xã hội giả lập, sản phẩm Góc Sáng tạo và bộ lọc từ khóa cấm'],
-    library: ['Thư viện & Giấy khen 5 mức', 'Quản lý ảnh 5 vùng đất 3D, avatar 3D và mẫu Giấy khen 5 mức (Xuất sắc → Kém)'],
-    users: ['Tài khoản & Phân quyền', 'Duyệt / khóa tài khoản Giáo viên (thường & Google) và phân quyền Admin / Giáo viên / Học sinh ẩn danh'],
-    classes: ['Lớp học & Hồ sơ cá nhân', 'Giám sát phòng lớp QR, sinh mã học sinh ẩn danh, đổi mật khẩu Admin & cấu hình GOOGLE_CLIENT_ID'],
-    stats: ['Thống kê hệ thống', 'Lượt chơi, tỷ lệ đúng/sai theo 5 chủ đề, 5 mức xếp loại toàn hệ thống & kết quả từng học sinh'],
-    feedback: ['Phản hồi & Nhật ký (Audit Log)', 'Xử lý báo cáo vi phạm, góp ý từ người dùng và theo dõi nhật ký thao tác quản trị']
+    questions: {
+      group: '1. Quản trị nội dung',
+      title: '5 Chủ đề & Tình huống',
+      sub: 'Quản lý câu hỏi theo 3 cấp học · 3 mức (Biết / Hiểu / Vận dụng), nhập/xuất CSV và khóa/mở vùng',
+      icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>'
+    },
+    handbook: {
+      group: '1. Quản trị nội dung',
+      title: 'Cẩm nang & Tài liệu',
+      sub: 'Cập nhật Cẩm nang 62 trang, giáo án mẫu, kho tài liệu 3 cấp học và chân trang Tổng đài 111',
+      icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>'
+    },
+    community: {
+      group: '1. Quản trị nội dung',
+      title: 'Kiểm duyệt Cộng đồng',
+      sub: 'Duyệt / ẩn bài đăng Mạng xã hội giả lập, sản phẩm Góc Sáng tạo và bộ lọc từ khóa cấm',
+      icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>'
+    },
+    library: {
+      group: '1. Quản trị nội dung',
+      title: 'Thư viện & Giấy khen 5 mức',
+      sub: 'Quản lý ảnh 5 vùng đất 3D, avatar 3D và cấu hình 5 mẫu Giấy khen (Xuất sắc → Kém)',
+      icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>'
+    },
+    users: {
+      group: '2. Quản trị tài khoản',
+      title: 'Tài khoản & Phân quyền',
+      sub: 'Duyệt / khóa tài khoản Giáo viên (thường & Google) và phân quyền Admin / Giáo viên / Học sinh',
+      icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>'
+    },
+    classes: {
+      group: '2. Quản trị tài khoản',
+      title: 'Lớp học & Hồ sơ cá nhân',
+      sub: 'Giám sát phòng lớp QR, đổi mật khẩu, cấu hình Google OAuth, AI Gemini & Sao lưu JSON',
+      icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>'
+    },
+    stats: {
+      group: '3. Báo cáo & Liên hệ',
+      title: 'Thống kê hệ thống',
+      sub: 'Lượt chơi, cảnh báo sớm kỹ năng yếu, biểu đồ 5 chủ đề, 5 mức xếp loại & xuất báo cáo PDF/Word',
+      icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>'
+    },
+    feedback: {
+      group: '3. Báo cáo & Liên hệ',
+      title: 'Phản hồi & Nhật ký (Audit Log)',
+      sub: 'Xử lý báo cáo vi phạm, góp ý từ người dùng và theo dõi toàn bộ nhật ký thao tác quản trị',
+      icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>'
+    }
   };
 
   const state = {
@@ -420,9 +460,21 @@
     }
     state.section = sec;
     $$('#adm-nav .adm-nav-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.sec === sec));
-    const [title, sub] = SECTION_META[sec] || ['Quản trị', ''];
-    $('#adm-page-title').textContent = title;
-    $('#adm-page-sub').textContent = sub;
+    const meta = SECTION_META[sec] || SECTION_META.stats;
+    const titleEl = $('#adm-page-title');
+    const subEl = $('#adm-page-sub');
+    const grpEl = $('#adm-page-group');
+    const icoEl = $('#adm-page-icon');
+    if (titleEl) titleEl.textContent = meta.title;
+    if (subEl) subEl.textContent = meta.sub;
+    if (grpEl) {
+      grpEl.textContent = meta.group;
+      grpEl.className = `adm-hdr-group adm-grp-${sec}`;
+    }
+    if (icoEl) {
+      icoEl.innerHTML = meta.icon;
+      icoEl.className = `adm-hdr-ico adm-tone-${sec}`;
+    }
     $('#adm-sidebar')?.classList.remove('open');
     $('#adm-backdrop')?.classList.add('hidden');
     renderSection();

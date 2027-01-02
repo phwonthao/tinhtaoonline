@@ -209,6 +209,63 @@ body.adm-sb-collapsed .adm-u040-tog svg {
 .adm-topbar {
   background: var(--adm-surface);
   border-bottom: 1px solid var(--adm-border);
+  box-shadow: 0 4px 18px -14px rgba(15, 23, 42, 0.22);
+}
+
+/* Redesigned Topbar Section Header Badge & Category Pill (All 8 Sections) */
+.adm-hdr-ico {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #ffffff;
+  box-shadow: 0 10px 20px -10px rgba(37, 99, 235, 0.65);
+  transition: transform 0.2s ease, background 0.25s ease;
+}
+.adm-hdr-ico svg {
+  width: 20px;
+  height: 20px;
+}
+.adm-tone-questions { background: linear-gradient(135deg, #2563eb, #4f46e5); box-shadow: 0 10px 20px -10px rgba(37, 99, 235, 0.65); }
+.adm-tone-handbook  { background: linear-gradient(135deg, #0284c7, #0891b2); box-shadow: 0 10px 20px -10px rgba(2, 132, 199, 0.65); }
+.adm-tone-community { background: linear-gradient(135deg, #e11d48, #db2777); box-shadow: 0 10px 20px -10px rgba(225, 29, 72, 0.6); }
+.adm-tone-library   { background: linear-gradient(135deg, #d97706, #f59e0b); box-shadow: 0 10px 20px -10px rgba(217, 119, 6, 0.6); }
+.adm-tone-users     { background: linear-gradient(135deg, #7c3aed, #6366f1); box-shadow: 0 10px 20px -10px rgba(124, 58, 237, 0.62); }
+.adm-tone-classes   { background: linear-gradient(135deg, #059669, #0d9488); box-shadow: 0 10px 20px -10px rgba(5, 150, 105, 0.6); }
+.adm-tone-stats     { background: linear-gradient(135deg, #1d4ed8, #6366f1); box-shadow: 0 10px 20px -10px rgba(29, 78, 216, 0.65); }
+.adm-tone-feedback  { background: linear-gradient(135deg, #ea580c, #e11d48); box-shadow: 0 10px 20px -10px rgba(234, 88, 12, 0.6); }
+
+.adm-hdr-group {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 2.5px 9px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.adm-grp-questions { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+.adm-grp-handbook  { background: #f0f9ff; color: #0369a1; border: 1px solid #bae6fd; }
+.adm-grp-community { background: #fff1f2; color: #be123c; border: 1px solid #fecdd3; }
+.adm-grp-library   { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+.adm-grp-users     { background: #f5f3ff; color: #6d28d9; border: 1px solid #ddd6fe; }
+.adm-grp-classes   { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+.adm-grp-stats     { background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe; }
+.adm-grp-feedback  { background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; }
+
+body.adm-dark .adm-hdr-group {
+  background: rgba(148, 163, 184, 0.14);
+  border-color: rgba(148, 163, 184, 0.28);
+  color: #e2e8f0;
+}
+@media (max-width: 639px) {
+  .adm-hdr-ico { width: 36px; height: 36px; border-radius: 10px; }
+  .adm-hdr-ico svg { width: 17px; height: 17px; }
 }
 
 .adm-nav-btn {
