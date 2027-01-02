@@ -1,8 +1,8 @@
 /* ==========================================================================
-   Tỉnh Táo Online — Bộ Hình Minh Họa Trực Quan Cho Câu Hỏi (Không Lộ Đáp Án)
-   - 1 khung minh họa vector SVG toàn chiều rộng sắc nét (bỏ khung thừa bên phải)
-   - 20+ cảnh minh họa riêng khớp chặt ngữ cảnh 60 câu Trang chủ & 60 câu 5 Vùng
-   - TUYỆT ĐỐI KHÔNG SỬ DỤNG ICON/EMOJI BÀN PHÍM & KHÔNG LÀM LỘ ĐÁP ÁN
+   Tỉnh Táo Online — Bộ 60 Hình Ảnh Minh Họa Thực Tế Cho 60 Câu Hỏi (3 Cấp)
+   - Đã thay thế hoàn toàn khung minh họa SVG cũ bằng 60 ảnh thực tế 1-1
+   - Tự động khớp chính xác 60 câu kể cả khi trộn ngẫu nhiên hoặc tải từ MySQL
+   - Hỗ trợ chạm/nhấp vào ảnh để phóng to xem chi tiết trên điện thoại & PC
    ========================================================================== */
 (() => {
   'use strict';
@@ -23,42 +23,84 @@
         position: relative;
         overflow: hidden;
         border-radius: 18px;
-        border: 1.5px solid rgba(199, 210, 254, 0.9);
+        border: 1.5px solid rgba(203, 213, 225, 0.95);
         background: #0f172a;
-        box-shadow: 0 8px 22px -10px rgba(30, 58, 138, 0.25);
-        margin-bottom: 12px;
+        box-shadow: 0 12px 28px -12px rgba(15, 23, 42, 0.28);
+        margin-bottom: 14px;
+        cursor: zoom-in;
+        transition: transform 0.18s ease, box-shadow 0.18s ease;
       }
-      .qi-visual-svg {
-        width: 100%;
-        height: 152px;
-        overflow: hidden;
+      .qi-visual-card:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 16px 34px -12px rgba(30, 58, 138, 0.34);
       }
-      .qi-visual-svg svg {
+      .qi-real-img {
         width: 100%;
-        height: 100%;
+        height: auto;
+        max-height: 340px;
         display: block;
+        object-fit: contain;
+        margin: 0 auto;
+        background: #0f172a;
       }
-      .qi-visual-pill {
+      .qi-zoom-hint {
         position: absolute;
-        top: 10px;
-        left: 12px;
+        right: 10px;
+        bottom: 10px;
         display: inline-flex;
         align-items: center;
         gap: 5px;
         border-radius: 999px;
-        background: rgba(15, 23, 42, 0.62);
+        background: rgba(15, 23, 42, 0.72);
         backdrop-filter: blur(6px);
         border: 1px solid rgba(255, 255, 255, 0.22);
         color: #f8fafc;
-        padding: 3px 10px;
+        padding: 4px 10px;
         font-size: 11px;
-        font-weight: 800;
-        line-height: 1.25;
+        font-weight: 700;
         pointer-events: none;
       }
+      .qi-lightbox {
+        position: fixed;
+        inset: 0;
+        z-index: 420;
+        background: rgba(2, 6, 23, 0.88);
+        backdrop-filter: blur(4px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 18px;
+      }
+      .qi-lightbox img {
+        max-width: min(1080px, 96vw);
+        max-height: 90vh;
+        border-radius: 16px;
+        box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65);
+        object-fit: contain;
+      }
+      .qi-lightbox-close {
+        position: fixed;
+        top: 16px;
+        right: 18px;
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        background: rgba(15, 23, 42, 0.85);
+        color: #ffffff;
+        font-size: 18px;
+        font-weight: 800;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .qi-lightbox-close:hover {
+        background: #e11d48;
+      }
       @media (max-width: 640px) {
-        .qi-visual-svg {
-          height: 132px;
+        .qi-real-img {
+          max-height: 245px;
         }
       }
     `;
@@ -72,7 +114,14 @@
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
 
-  // Bộ SVG UI icons 100% vector — thay thế hoàn toàn mọi emoji bàn phím
+  function normQuestionKey(s) {
+    return String(s || '')
+      .toLowerCase()
+      .replace(/[\u201C\u201D"']/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
   const UI_ICONS = {
     lock: '<svg class="qi-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
     unlock: '<svg class="qi-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.6-1.7"/></svg>',
@@ -150,6 +199,78 @@
     }
   };
 
+  // Bảng ánh xạ trực tiếp 60 câu hỏi trang chủ -> 60 hình ảnh thực tế
+  const REAL_QUESTION_IMAGES = {
+  "mật khẩu nào sau đây là an toàn nhất để bảo vệ tài khoản học trực tuyến của em?": "assets/questions-real/Cau_01_TieuHoc_MatKhau.webp",
+  "em nên chia sẻ mật khẩu tài khoản học tập của mình với ai?": "assets/questions-real/Cau_02_TieuHoc_MatKhau.webp",
+  "vì sao em không nên đặt mật khẩu là ngày sinh hoặc tên của chính mình?": "assets/questions-real/Cau_03_TieuHoc_MatKhau.webp",
+  "sau khi học xong trên máy tính ở phòng tin học của trường, em nên làm gì trước khi rời khỏi chỗ ngồi?": "assets/questions-real/Cau_04_TieuHoc_MatKhau.webp",
+  "khi đang xem hoạt hình trên mạng, một cửa sổ bất ngờ hiện lên báo chúc mừng bạn trúng điện thoại miễn phí, bấm vào đây ngay!. đây là dấu hiệu của điều gì?": "assets/questions-real/Cau_05_TieuHoc_LuaDao.webp",
+  "khi gặp một đường link lạ gửi qua tin nhắn, em nên làm gì đầu tiên?": "assets/questions-real/Cau_06_TieuHoc_LuaDao.webp",
+  "vì sao một người lạ trên mạng có thể giả làm nhân vật hoạt hình hoặc tặng quà miễn phí trong game để nhắn tin cho em?": "assets/questions-real/Cau_07_TieuHoc_LuaDao.webp",
+  "trong một trò chơi trực tuyến, nhân vật tên admin_quatang nhắn cho minh: gửi cho chú tên đăng nhập và mật khẩu để chú nạp kim cương miễn phí nhé!. minh nên chọn cách xử lý nào?": "assets/questions-real/Cau_08_TieuHoc_LuaDao.webp",
+  "thông tin nào sau đây thuộc về danh tính số và thông tin cá nhân cần được bảo vệ?": "assets/questions-real/Cau_09_TieuHoc_DuLieu.webp",
+  "hình ảnh nào sau đây em không nên đăng công khai trên mạng?": "assets/questions-real/Cau_10_TieuHoc_DuLieu.webp",
+  "vì sao em cần hỏi ý kiến bố mẹ trước khi điền thông tin cá nhân vào một trang web hoặc ứng dụng mới?": "assets/questions-real/Cau_11_TieuHoc_DuLieu.webp",
+  "khi đăng ký một trò chơi đố vui học tập, màn hình hỏi tên hiển thị của bạn là gì?. để bảo vệ quyền riêng tư, bạn lan nên đặt tên hiển thị như thế nào?": "assets/questions-real/Cau_12_TieuHoc_DuLieu.webp",
+  "hành vi nào sau đây là biểu hiện của bắt nạt trên mạng?": "assets/questions-real/Cau_13_TieuHoc_UngXu.webp",
+  "khi nhắn tin hỏi bài thầy cô giáo trên ứng dụng học tập, em nên dùng lời lẽ như thế nào?": "assets/questions-real/Cau_14_TieuHoc_UngXu.webp",
+  "vì sao em không nên viết bình luận chê bai ngoại hình hoặc chế ảnh trêu đùa bạn trên mạng?": "assets/questions-real/Cau_15_TieuHoc_UngXu.webp",
+  "bạn nam bị một tài khoản lạ nhắn tin chửi mắng, dọa nạt trong lúc chơi game. nam nên làm gì?": "assets/questions-real/Cau_16_TieuHoc_UngXu.webp",
+  "bản quyền đối với một bức tranh vẽ hoặc bài thơ đăng trên mạng có nghĩa là gì?": "assets/questions-real/Cau_17_TieuHoc_BanQuyen.webp",
+  "khi em tải một bức ảnh đẹp từ internet để chèn vào bài thuyết trình của mình, em cần làm gì để tôn trọng tác giả?": "assets/questions-real/Cau_18_TieuHoc_BanQuyen.webp",
+  "vì sao em không nên sao chép nguyên văn bài văn mẫu trên mạng rồi nộp cho cô giáo như bài tự làm của mình?": "assets/questions-real/Cau_19_TieuHoc_BanQuyen.webp",
+  "nhóm của hoa muốn dùng một đoạn nhạc nền cho video giới thiệu lớp học. hoa nên chọn nguồn nhạc nào dưới đây?": "assets/questions-real/Cau_20_TieuHoc_BanQuyen.webp",
+  "xác thực hai yếu tố (2fa) khi đăng nhập tài khoản là gì?": "assets/questions-real/Cau_21_THCS_MatKhau.webp",
+  "biện pháp nào sau đây giúp bảo vệ thiết bị số khỏi phần mềm độc hại?": "assets/questions-real/Cau_22_THCS_MatKhau.webp",
+  "vì sao không nên dùng chung một mật khẩu cho cả email, mạng xã hội và tài khoản học tập?": "assets/questions-real/Cau_23_THCS_MatKhau.webp",
+  "huy nhận được email thông báo có thiết bị lạ vừa đăng nhập vào tài khoản mạng xã hội của mình tại một tỉnh khác. huy nên thực hiện thứ tự hành động nào dưới đây?": "assets/questions-real/Cau_24_THCS_MatKhau.webp",
+  "hình thức lừa đảo giả mạo tin nhắn, email hoặc trang web của tổ chức uy tín để đánh cắp thông tin đăng nhập gọi là gì?": "assets/questions-real/Cau_25_THCS_LuaDao.webp",
+  "dấu hiệu nào sau đây thường thấy ở một đường link giả mạo (lừa đảo)?": "assets/questions-real/Cau_26_THCS_LuaDao.webp",
+  "vì sao tin nhắn mượn tiền từ tài khoản mạng xã hội của người thân hoặc bạn bè vẫn cần được kiểm chứng trước khi chuyển tiền?": "assets/questions-real/Cau_27_THCS_LuaDao.webp",
+  "trang nhận được tin nhắn từ tài khoản facebook của bạn thân nhờ bình chọn cho em gái thi vẽ tranh kèm một đường link lạ yêu cầu đăng nhập tài khoản facebook và nhập mã otp gửi về điện thoại. trang nên làm gì?": "assets/questions-real/Cau_28_THCS_LuaDao.webp",
+  "chính sách quyền riêng tư (privacy policy) của một dịch vụ số dùng để làm gì?": "assets/questions-real/Cau_29_THCS_DuLieu.webp",
+  "dấu chân số (digital footprint) là gì?": "assets/questions-real/Cau_30_THCS_DuLieu.webp",
+  "khi cài đặt một ứng dụng đèn pin trên điện thoại, vì sao em cần cân nhắc nếu ứng dụng đó yêu cầu quyền truy cập danh bạ, tin nhắn và vị trí?": "assets/questions-real/Cau_31_THCS_DuLieu.webp",
+  "lớp 8a vừa chụp ảnh tập thể có cả các bạn không thích xuất hiện trên mạng xã hội. trước khi đăng ảnh lên trang cá nhân ở chế độ công khai, dũng nên làm gì?": "assets/questions-real/Cau_32_THCS_DuLieu.webp",
+  "nghi thức số (digital etiquette) là gì?": "assets/questions-real/Cau_33_THCS_UngXu.webp",
+  "trước khi chia sẻ một tin tức gây sốc trên mạng xã hội, hành động nào sau đây thể hiện trách nhiệm của công dân số?": "assets/questions-real/Cau_34_THCS_UngXu.webp",
+  "vì sao trong giao tiếp trực tuyến cần chú ý đến sự đa dạng về văn hóa và thế hệ?": "assets/questions-real/Cau_35_THCS_UngXu.webp",
+  "trong nhóm chat của lớp, một vài bạn bắt đầu gửi ảnh chế và bình luận chế giễu bạn k. vì bạn trả lời sai trên lớp. là thành viên trong nhóm, em nên ứng xử thế nào?": "assets/questions-real/Cau_36_THCS_UngXu.webp",
+  "ký hiệu © đi kèm tên tác giả và năm xuất bản trên một tài liệu số biểu thị điều gì?": "assets/questions-real/Cau_37_THCS_BanQuyen.webp",
+  "khi trích dẫn một đoạn số liệu từ trang web vào bài báo cáo môn khoa học tự nhiên, cách làm nào là đúng?": "assets/questions-real/Cau_38_THCS_BanQuyen.webp",
+  "điểm khác biệt cơ bản giữa việc dùng hình ảnh có giấy phép creative commons (cc) và hình ảnh giữ toàn bộ bản quyền (all rights reserved) là gì?": "assets/questions-real/Cau_39_THCS_BanQuyen.webp",
+  "nhóm của an tìm thấy một bộ ảnh minh họa đẹp gắn giấy phép cc by-nc (ghi công – phi thương mại). nhóm có thể sử dụng bộ ảnh này trong trường hợp nào dưới đây?": "assets/questions-real/Cau_40_THCS_BanQuyen.webp",
+  "công cụ nào sau đây được khuyến nghị để tạo và lưu trữ an toàn nhiều mật khẩu mạnh, khác nhau cho hàng chục tài khoản trực tuyến?": "assets/questions-real/Cau_41_THPT_MatKhau.webp",
+  "khi bắt buộc phải sử dụng mạng wi-fi công cộng (ở quán cà phê, sân bay), biện pháp nào giúp giảm thiểu rủi ro bị nghe lén dữ liệu?": "assets/questions-real/Cau_42_THPT_MatKhau.webp",
+  "vì sao xác thực hai yếu tố bằng ứng dụng xác thực (authenticator app) hoặc khóa bảo mật vật lý (security key) thường được đánh giá an toàn hơn mã otp gửi qua sms?": "assets/questions-real/Cau_43_THPT_MatKhau.webp",
+  "bạn minh kiểm tra trên một trang web cảnh báo rò rỉ dữ liệu uy tín và phát hiện địa chỉ email học tập của mình nằm trong danh sách bị lộ từ một diễn đàn cũ cách đây 2 năm. minh cần xử lý như thế nào để bảo vệ toàn diện hệ thống tài khoản của mình?": "assets/questions-real/Cau_44_THPT_MatKhau.webp",
+  "thủ đoạn sử dụng trí tuệ nhân tạo (ai) để giả mạo khuôn mặt và giọng nói của người thân nhằm gọi video vay tiền được gọi là gì?": "assets/questions-real/Cau_45_THPT_LuaDao.webp",
+  "trong kịch bản lừa đảo việc nhẹ lương cao – cộng tác viên chốt đơn trực tuyến, dấu hiệu nhận diện rõ nhất là gì?": "assets/questions-real/Cau_46_THPT_LuaDao.webp",
+  "vì sao ngay cả khi một trang web có biểu tượng ổ khóa https, người dùng vẫn không thể mặc định 100% rằng trang web đó không phải là trang lừa đảo?": "assets/questions-real/Cau_47_THPT_LuaDao.webp",
+  "một số điện thoại lạ gọi cho học sinh lớp 11 tự xưng là cán bộ công an, thông báo em liên quan đến vụ án rửa tiền, yêu cầu cài một ứng dụng qua tệp .apk gửi trên zalo để xác minh trực tuyến và dặn không được nói với gia đình. cách xử lý đúng nhất là gì?": "assets/questions-real/Cau_48_THPT_LuaDao.webp",
+  "khi quản lý nhiều danh tính số, nguyên tắc tách biệt danh tính được hiểu là gì?": "assets/questions-real/Cau_49_THPT_DuLieu.webp",
+  "loại dữ liệu nào sau đây tiềm ẩn rủi ro cao nếu người dùng nhập trực tiếp vào các công cụ ai tạo sinh (gen ai) công cộng?": "assets/questions-real/Cau_50_THPT_DuLieu.webp",
+  "khi đọc chính sách quyền riêng tư của một ứng dụng mới, điều khoản nào sau đây đáng lo ngại nhất đối với quyền riêng tư của người dùng?": "assets/questions-real/Cau_51_THPT_DuLieu.webp",
+  "trước kỳ tuyển sinh đại học và nộp hồ sơ học bổng, vy muốn rà soát lại danh tiếng trực tuyến của mình. hành động nào sau đây mang lại hiệu quả thực tế nhất?": "assets/questions-real/Cau_52_THPT_DuLieu.webp",
+  "hành vi tự ý thu thập và đăng tải công khai thông tin cá nhân (địa chỉ nhà, số điện thoại, nơi học tập) của người khác lên mạng nhằm kích động công kích gọi là gì?": "assets/questions-real/Cau_53_THPT_UngXu.webp",
+  "an sinh số (digital wellbeing) tập trung vào nội dung nào?": "assets/questions-real/Cau_54_THPT_UngXu.webp",
+  "khi tham gia tranh luận về một vấn đề xã hội trên diễn đàn trực tuyến, cách tiếp cận nào thể hiện chuẩn mực ứng xử văn minh và tư duy phản biện?": "assets/questions-real/Cau_55_THPT_UngXu.webp",
+  "một video cắt ghép không rõ ngữ cảnh về một sự việc xảy ra tại trường học đang lan truyền nhanh trên mạng xã hội kèm nhiều bình luận quy chụp gay gắt. là học sinh thpt, em nên làm gì?": "assets/questions-real/Cau_56_THPT_UngXu.webp",
+  "giấy phép cc by-sa (creative commons attribution-sharealike) yêu cầu người sử dụng lại tác phẩm phải tuân thủ hai điều kiện nào?": "assets/questions-real/Cau_57_THPT_BanQuyen.webp",
+  "khi sử dụng công cụ ai tạo sinh (như tạo văn bản, hình ảnh, mã nguồn) hỗ trợ cho một dự án học tập, việc nào sau đây là đúng về đạo đức và bản quyền số?": "assets/questions-real/Cau_58_THPT_BanQuyen.webp",
+  "vì sao việc dùng phần mềm bẻ khóa (crack) hoặc tải lậu tài liệu, phim ảnh trên các trang web vi phạm bản quyền vừa sai quy định pháp luật vừa tiềm ẩn rủi ro an toàn thông tin?": "assets/questions-real/Cau_59_THPT_BanQuyen.webp",
+  "câu lạc bộ truyền thông của trường thpt muốn sản xuất một video tuyên truyền an toàn mạng đăng lên youtube công khai. đội ngũ biên tập đã tìm được: (1) ảnh nền gắn nhãn cc0 (public domain), (2) đoạn nhạc gắn nhãn cc by-nd (ghi công – không phái sinh), và (3) một đoạn video cắt từ phim chiếu rạp đang có bản quyền. phương án xử lý nào là đúng quy định bản quyền nhất?": "assets/questions-real/Cau_60_THPT_BanQuyen.webp"
+};
+
+  const TOPIC_FALLBACK_REAL_IMG = {
+    password: 'assets/questions-real/Cau_21_THCS_MatKhau.webp',
+    scam: 'assets/questions-real/Cau_25_THCS_LuaDao.webp',
+    privacy: 'assets/questions-real/Cau_31_THCS_DuLieu.webp',
+    netiquette: 'assets/questions-real/Cau_34_THCS_UngXu.webp',
+    copyright: 'assets/questions-real/Cau_39_THCS_BanQuyen.webp'
+  };
+
   function stripKeyboardEmojis(str) {
     return String(str ?? '')
       .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}\u{FE0F}\u{200D}]/gu, '')
@@ -157,389 +278,68 @@
       .trim();
   }
 
-  let uidSeq = 1;
-
-  // Khối dấu hỏi chấm (?) gợi suy nghĩ — không bao giờ làm lộ đáp án!
-  function qBadge(x, y, fill = '#f59e0b') {
-    return `<g transform="translate(${x},${y})">
-      <circle cx="0" cy="0" r="24" fill="${fill}" stroke="#ffffff" stroke-width="3"/>
-      <text x="0" y="9" text-anchor="middle" fill="#ffffff" font-size="28" font-weight="900" font-family="sans-serif">?</text>
-    </g>`;
-  }
-
-  // Minh họa toàn chiều rộng (560x152) khớp chặt ngữ cảnh từng câu hỏi, KHÔNG lộ đáp án
-  function buildSceneSvg(topicSlug, text) {
-    const t = String(text || '').toLowerCase();
-    const meta = TOPIC_META[topicSlug] || TOPIC_META.password;
-    const [c1, c2, c3] = meta.grad;
-    const gid = `qg_${topicSlug}_${uidSeq++}`;
-    let art = '';
-    let label = meta.badge;
-
-    if (topicSlug === 'password') {
-      if (/(chia sẻ|với ai|người giám hộ|bạn cùng lớp)/i.test(t)) {
-        label = 'Tình huống: Chia sẻ mật khẩu';
-        art = `
-          <rect x="64" y="42" width="128" height="78" rx="14" fill="#ffffff" fill-opacity="0.96"/>
-          <rect x="104" y="64" width="48" height="36" rx="8" fill="#2563eb"/>
-          <path d="M114 64 V54 A14 14 0 0 1 142 54 V64" fill="none" stroke="#1d4ed8" stroke-width="5" stroke-linecap="round"/>
-          <circle cx="128" cy="82" r="4" fill="#ffffff"/>
-          <path d="M198 81 H258" stroke="#bae6fd" stroke-width="3" stroke-dasharray="6 5"/>
-          <circle cx="294" cy="54" r="18" fill="#ffffff" fill-opacity="0.94"/><circle cx="294" cy="49" r="6" fill="#0284c7"/><path d="M283 64 C285 57 303 57 305 64" fill="#0284c7"/>
-          <circle cx="364" cy="54" r="18" fill="#ffffff" fill-opacity="0.94"/><circle cx="364" cy="49" r="6" fill="#6366f1"/><path d="M353 64 C355 57 373 57 375 64" fill="#6366f1"/>
-          <circle cx="329" cy="108" r="18" fill="#ffffff" fill-opacity="0.94"/><circle cx="329" cy="103" r="6" fill="#f43f5e"/><path d="M318 118 C320 111 338 111 340 118" fill="#f43f5e"/>
-          <rect x="276" y="76" width="106" height="14" rx="7" fill="rgba(255,255,255,0.2)"/>
-          <text x="329" y="86" text-anchor="middle" fill="#e0f2fe" font-size="9" font-weight="800" font-family="sans-serif">CHIA SẺ CHO AI?</text>
-          ${qBadge(470, 78, '#38bdf8')}
-        `;
-      } else if (/(ngày sinh|tên của chính mình|dễ đoán)/i.test(t)) {
-        label = 'Tình huống: Mật khẩu từ thông tin cá nhân';
-        art = `
-          <rect x="66" y="38" width="136" height="84" rx="14" fill="#ffffff" fill-opacity="0.96"/>
-          <rect x="66" y="38" width="136" height="24" rx="14" fill="#3b82f6"/>
-          <text x="134" y="54" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="800" font-family="sans-serif">LỊCH NGÀY SINH</text>
-          <text x="134" y="92" text-anchor="middle" fill="#1e3a8a" font-size="22" font-weight="900" font-family="monospace">15/08</text>
-          <path d="M214 80 H264" stroke="#93c5fd" stroke-width="3" stroke-dasharray="5 4"/>
-          <rect x="272" y="46" width="144" height="68" rx="14" fill="#0f172a" stroke="#60a5fa" stroke-width="2.5"/>
-          <text x="344" y="72" text-anchor="middle" fill="#93c5fd" font-size="10" font-weight="800" font-family="sans-serif">MẬT KHẨU</text>
-          <rect x="292" y="82" width="104" height="18" rx="6" fill="#1e293b"/>
-          <text x="344" y="95" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="800" font-family="monospace">ten_1508</text>
-          ${qBadge(478, 80, '#f59e0b')}
-        `;
-      } else if (/(phòng tin|rời khỏi|máy tính dùng chung)/i.test(t)) {
-        label = 'Tình huống: Máy tính phòng Tin học';
-        art = `
-          <rect x="86" y="32" width="196" height="92" rx="14" fill="#0f172a" stroke="#60a5fa" stroke-width="2.5"/>
-          <rect x="98" y="44" width="172" height="66" rx="8" fill="#eff6ff"/>
-          <circle cx="136" cy="76" r="16" fill="#bfdbfe"/><circle cx="136" cy="71" r="6" fill="#1d4ed8"/><path d="M124 88 C127 79 145 79 148 88" fill="#1d4ed8"/>
-          <rect x="164" y="60" width="88" height="11" rx="5" fill="#93c5fd"/>
-          <rect x="164" y="78" width="64" height="11" rx="5" fill="#cbd5e1"/>
-          <rect x="158" y="126" width="52" height="8" rx="4" fill="#94a3b8"/>
-          <rect x="310" y="50" width="112" height="58" rx="14" fill="#ffffff" fill-opacity="0.16" stroke="rgba(255,255,255,0.35)" stroke-width="2"/>
-          <text x="366" y="76" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="800" font-family="sans-serif">HẾT GIỜ HỌC</text>
-          <text x="366" y="94" text-anchor="middle" fill="#bae6fd" font-size="10" font-weight="700" font-family="sans-serif">Nên làm gì tiếp?</text>
-          ${qBadge(478, 79, '#38bdf8')}
-        `;
-      } else if (/(2fa|hai yếu tố|hai lớp|authenticator|sms|otp)/i.test(t)) {
-        label = 'Tình huống: Xác thực hai yếu tố (2FA)';
-        art = `
-          <rect x="68" y="38" width="154" height="82" rx="14" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5"/>
-          <rect x="80" y="50" width="130" height="56" rx="8" fill="#1e293b"/>
-          <circle cx="110" cy="78" r="4" fill="#38bdf8"/><circle cx="126" cy="78" r="4" fill="#38bdf8"/><circle cx="142" cy="78" r="4" fill="#38bdf8"/><circle cx="158" cy="78" r="4" fill="#38bdf8"/><circle cx="174" cy="78" r="4" fill="#38bdf8"/>
-          <path d="M232 79 H282" stroke="#38bdf8" stroke-width="3" stroke-dasharray="6 4"/>
-          <rect x="294" y="28" width="76" height="104" rx="14" fill="#0f172a" stroke="#34d399" stroke-width="2.5"/>
-          <rect x="303" y="42" width="58" height="74" rx="7" fill="#ecfdf5"/>
-          <text x="332" y="66" text-anchor="middle" fill="#047857" font-size="10" font-weight="900" font-family="sans-serif">2FA</text>
-          <rect x="310" y="76" width="44" height="22" rx="6" fill="#10b981"/>
-          <text x="332" y="91" text-anchor="middle" fill="#fff" font-size="10" font-weight="900" font-family="monospace">*** ***</text>
-          ${qBadge(466, 80, '#10b981')}
-        `;
-      } else if (/(wi-fi|wifi|công cộng|quán cà phê|sân bay)/i.test(t)) {
-        label = 'Tình huống: Kết nối Wi-Fi công cộng';
-        art = `
-          <rect x="74" y="34" width="166" height="90" rx="14" fill="#0f172a" stroke="#60a5fa" stroke-width="2.5"/>
-          <rect x="86" y="46" width="142" height="64" rx="8" fill="#eff6ff"/>
-          <path d="M126 88 Q157 60 188 88" fill="none" stroke="#2563eb" stroke-width="4.5" stroke-linecap="round"/>
-          <path d="M138 96 Q157 78 176 96" fill="none" stroke="#2563eb" stroke-width="4.5" stroke-linecap="round"/>
-          <circle cx="157" cy="103" r="5" fill="#1d4ed8"/>
-          <rect x="272" y="44" width="146" height="70" rx="14" fill="#ffffff" fill-opacity="0.16" stroke="rgba(255,255,255,0.3)" stroke-width="2"/>
-          <text x="345" y="74" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="900" font-family="sans-serif">WI-FI CÔNG CỘNG</text>
-          <text x="345" y="94" text-anchor="middle" fill="#bae6fd" font-size="10" font-weight="700" font-family="sans-serif">Kết nối mở không mật khẩu</text>
-          ${qBadge(478, 79, '#f59e0b')}
-        `;
-      } else if (/(thiết bị lạ|tỉnh khác|rò rỉ|dùng chung|trình quản lý|mã độc|phần mềm độc hại|diệt vi-rút|virus|usb|bảo vệ thiết bị|lưu trữ an toàn)/i.test(t)) {
-        label = 'Tình huống: Bảo vệ tài khoản & Thiết bị';
-        art = `
-          <rect x="72" y="34" width="150" height="88" rx="14" fill="#ffffff" fill-opacity="0.96"/>
-          <rect x="88" y="50" width="118" height="20" rx="6" fill="#fee2e2"/>
-          <text x="147" y="64" text-anchor="middle" fill="#b91c1c" font-size="10" font-weight="900" font-family="sans-serif">CẢNH BÁO TÀI KHOẢN</text>
-          <rect x="88" y="78" width="90" height="10" rx="5" fill="#cbd5e1"/>
-          <rect x="88" y="94" width="112" height="10" rx="5" fill="#e2e8f0"/>
-          <path d="M236 78 H282" stroke="#93c5fd" stroke-width="3" stroke-dasharray="5 4"/>
-          <path d="M342 36 L388 50 V84 C388 108 368 122 342 130 C316 122 296 108 296 84 V50 Z" fill="#1d4ed8" stroke="#bae6fd" stroke-width="3"/>
-          <rect x="328" y="74" width="28" height="24" rx="5" fill="#ffffff"/>
-          <path d="M334 74 V66 A8 8 0 0 1 350 66 V74" fill="none" stroke="#ffffff" stroke-width="3.5"/>
-          ${qBadge(468, 80, '#f59e0b')}
-        `;
-      } else {
-        label = 'Tình huống: Đặt mật khẩu an toàn';
-        art = `
-          <rect x="70" y="36" width="218" height="86" rx="16" fill="#ffffff" fill-opacity="0.96"/>
-          <text x="90" y="60" fill="#1e3a8a" font-size="11" font-weight="900" font-family="sans-serif">ĐĂNG NHẬP TÀI KHOẢN</text>
-          <rect x="90" y="70" width="178" height="28" rx="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="2"/>
-          <circle cx="114" cy="84" r="4.5" fill="#1d4ed8"/><circle cx="132" cy="84" r="4.5" fill="#1d4ed8"/><circle cx="150" cy="84" r="4.5" fill="#1d4ed8"/><circle cx="168" cy="84" r="4.5" fill="#1d4ed8"/><circle cx="186" cy="84" r="4.5" fill="#1d4ed8"/><circle cx="204" cy="84" r="4.5" fill="#1d4ed8"/>
-          <rect x="326" y="64" width="66" height="54" rx="12" fill="#f59e0b" stroke="#fef3c7" stroke-width="2.5"/>
-          <path d="M341 64 V48 A18 18 0 0 1 377 48 V64" fill="none" stroke="#fef3c7" stroke-width="6" stroke-linecap="round"/>
-          <circle cx="359" cy="87" r="5.5" fill="#78350f"/><rect x="356" y="91" width="6" height="12" rx="2" fill="#78350f"/>
-          ${qBadge(474, 80, '#38bdf8')}
-        `;
-      }
-    } else if (topicSlug === 'scam') {
-      if (/(trúng|quà|miễn phí|kim cương|hoạt hình|admin_quatang|nạp thẻ)/i.test(t)) {
-        label = 'Tình huống: Thông báo trúng thưởng / Quà miễn phí';
-        art = `
-          <rect x="68" y="32" width="224" height="92" rx="16" fill="#ffffff" fill-opacity="0.96"/>
-          <rect x="68" y="32" width="224" height="26" rx="16" fill="#fef3c7"/>
-          <text x="180" y="49" text-anchor="middle" fill="#b45309" font-size="11" font-weight="900" font-family="sans-serif">THÔNG BÁO BẤT NGỜ</text>
-          <text x="180" y="80" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="800" font-family="sans-serif">"Chúc mừng nhận quà miễn phí!"</text>
-          <rect x="116" y="92" width="128" height="22" rx="11" fill="#f97316"/>
-          <text x="180" y="106" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="900" font-family="sans-serif">BẤM NHẬN NGAY?</text>
-          <rect x="328" y="46" width="76" height="66" rx="12" fill="#fbbf24" stroke="#ffffff" stroke-width="3"/>
-          <rect x="360" y="46" width="12" height="66" fill="#e11d48"/>
-          <rect x="328" y="72" width="76" height="12" fill="#e11d48"/>
-          ${qBadge(476, 80, '#f59e0b')}
-        `;
-      } else if (/(deepfake|video|công an|\.apk|giọng nói|cuộc gọi)/i.test(t)) {
-        label = 'Tình huống: Cuộc gọi lạ & Tệp đính kèm';
-        art = `
-          <rect x="92" y="24" width="90" height="108" rx="16" fill="#0f172a" stroke="#fbbf24" stroke-width="2.5"/>
-          <rect x="100" y="36" width="74" height="84" rx="8" fill="#fef2f2"/>
-          <circle cx="137" cy="64" r="15" fill="#fca5a5"/>
-          <path d="M117 98 C119 82 155 82 157 98" fill="#ef4444"/>
-          <rect x="110" y="102" width="54" height="13" rx="6" fill="#dc2626"/>
-          <text x="137" y="111.5" text-anchor="middle" fill="#ffffff" font-size="8.5" font-weight="800" font-family="sans-serif">SỐ ĐIỆN THOẠI LẠ</text>
-          <rect x="220" y="44" width="186" height="68" rx="14" fill="#ffffff" fill-opacity="0.96"/>
-          <text x="313" y="70" text-anchor="middle" fill="#991b1b" font-size="11" font-weight="900" font-family="sans-serif">YÊU CẦU KHẨN CẤP</text>
-          <text x="313" y="90" text-anchor="middle" fill="#475569" font-size="10.5" font-weight="700" font-family="sans-serif">Cuộc gọi video / Tệp .APK</text>
-          ${qBadge(476, 78, '#ef4444')}
-        `;
-      } else if (/(mượn tiền|vay tiền|bình chọn|việc nhẹ|lương cao|chốt đơn)/i.test(t)) {
-        label = 'Tình huống: Tin nhắn nhờ chuyển tiền / bình chọn';
-        art = `
-          <rect x="74" y="32" width="234" height="92" rx="16" fill="#ffffff" fill-opacity="0.96"/>
-          <circle cx="108" cy="66" r="16" fill="#fecdd3"/>
-          <circle cx="108" cy="61" r="6" fill="#be123c"/>
-          <path d="M97 76 C99 69 117 69 119 76" fill="#be123c"/>
-          <rect x="134" y="48" width="156" height="26" rx="10" fill="#fff1f2" stroke="#fda4af" stroke-width="1.5"/>
-          <text x="212" y="65" text-anchor="middle" fill="#9f1239" font-size="10" font-weight="800" font-family="sans-serif">"Cần gấp! Giúp mình ngay nhé..."</text>
-          <rect x="134" y="82" width="156" height="26" rx="10" fill="#fef3c7" stroke="#fcd34d" stroke-width="1.5"/>
-          <text x="212" y="99" text-anchor="middle" fill="#92400e" font-size="10" font-weight="800" font-family="sans-serif">Gửi link / Chuyển tiền / OTP?</text>
-          <rect x="336" y="48" width="76" height="60" rx="14" fill="#ffffff" fill-opacity="0.16" stroke="rgba(255,255,255,0.35)" stroke-width="2"/>
-          <text x="374" y="84" text-anchor="middle" fill="#ffffff" font-size="18" font-weight="900" font-family="sans-serif">SMS</text>
-          ${qBadge(476, 78, '#f59e0b')}
-        `;
-      } else {
-        label = 'Tình huống: Đường link & Trang web lạ';
-        art = `
-          <rect x="64" y="30" width="246" height="96" rx="16" fill="#ffffff" fill-opacity="0.96"/>
-          <rect x="64" y="30" width="246" height="24" rx="16" fill="#fee2e2"/>
-          <circle cx="80" cy="42" r="4" fill="#ef4444"/><circle cx="92" cy="42" r="4" fill="#f59e0b"/><circle cx="104" cy="42" r="4" fill="#10b981"/>
-          <rect x="80" y="66" width="214" height="26" rx="8" fill="#fef2f2" stroke="#f87171" stroke-width="1.8"/>
-          <text x="187" y="83" text-anchor="middle" fill="#991b1b" font-size="11" font-weight="800" font-family="monospace">https://duong-link-la.xyz</text>
-          <text x="187" y="112" text-anchor="middle" fill="#64748b" font-size="10" font-weight="700" font-family="sans-serif">Kiểm tra kỹ trước khi tương tác</text>
-          <circle cx="372" cy="74" r="28" fill="#ffffff" fill-opacity="0.95" stroke="#fbbf24" stroke-width="4"/>
-          <line x1="392" y1="94" x2="412" y2="114" stroke="#ffffff" stroke-width="7" stroke-linecap="round"/>
-          ${qBadge(478, 78, '#f59e0b')}
-        `;
-      }
-    } else if (topicSlug === 'privacy') {
-      if (/(chính sách|quyền truy cập|đèn pin|vị trí|danh bạ)/i.test(t)) {
-        label = 'Tình huống: Quyền truy cập của ứng dụng';
-        art = `
-          <rect x="92" y="22" width="124" height="114" rx="16" fill="#0f172a" stroke="#34d399" stroke-width="2.5"/>
-          <rect x="102" y="34" width="104" height="90" rx="8" fill="#ffffff"/>
-          <text x="112" y="51" fill="#065f46" font-size="9.5" font-weight="900" font-family="sans-serif">YÊU CẦU QUYỀN</text>
-          <text x="112" y="72" fill="#334155" font-size="9.5" font-weight="700" font-family="sans-serif">Vị trí GPS</text>
-          <rect x="172" y="63" width="24" height="13" rx="6.5" fill="#10b981"/><circle cx="190" cy="69.5" r="4.5" fill="#fff"/>
-          <text x="112" y="92" fill="#334155" font-size="9.5" font-weight="700" font-family="sans-serif">Danh bạ</text>
-          <rect x="172" y="83" width="24" height="13" rx="6.5" fill="#10b981"/><circle cx="190" cy="89.5" r="4.5" fill="#fff"/>
-          <text x="112" y="112" fill="#334155" font-size="9.5" font-weight="700" font-family="sans-serif">Tin nhắn</text>
-          <rect x="172" y="103" width="24" height="13" rx="6.5" fill="#cbd5e1"/><circle cx="178" cy="109.5" r="4.5" fill="#fff"/>
-          <rect x="248" y="46" width="166" height="64" rx="14" fill="#ffffff" fill-opacity="0.16" stroke="rgba(255,255,255,0.3)" stroke-width="2"/>
-          <text x="331" y="74" text-anchor="middle" fill="#ffffff" font-size="11.5" font-weight="900" font-family="sans-serif">CÀI ĐẶT ỨNG DỤNG</text>
-          <text x="331" y="94" text-anchor="middle" fill="#a7f3d0" font-size="10" font-weight="700" font-family="sans-serif">Nên cấp quyền nào?</text>
-          ${qBadge(476, 78, '#10b981')}
-        `;
-      } else if (/(ảnh|hình ảnh|biển tên trường|tập thể|check-in)/i.test(t)) {
-        label = 'Tình huống: Chia sẻ hình ảnh lên mạng';
-        art = `
-          <rect x="80" y="28" width="194" height="100" rx="16" fill="#ffffff" fill-opacity="0.96"/>
-          <rect x="94" y="40" width="166" height="62" rx="10" fill="#d1fae5" stroke="#10b981" stroke-width="1.8"/>
-          <circle cx="132" cy="68" r="13" fill="#059669"/>
-          <rect x="156" y="56" width="84" height="10" rx="5" fill="#065f46" fill-opacity="0.45"/>
-          <rect x="156" y="72" width="60" height="10" rx="5" fill="#065f46" fill-opacity="0.3"/>
-          <text x="177" y="118" text-anchor="middle" fill="#065f46" font-size="10" font-weight="800" font-family="sans-serif">TRƯỚC KHI ĐĂNG CÔNG KHAI</text>
-          <path d="M352 40 C336 40 324 52 324 68 C324 90 352 118 352 118 C352 118 380 90 380 68 C380 52 368 40 352 40 Z" fill="#10b981" stroke="#ecfdf5" stroke-width="3"/>
-          <circle cx="352" cy="68" r="10" fill="#ffffff"/>
-          ${qBadge(472, 78, '#f59e0b')}
-        `;
-      } else if (/(dấu chân|danh tiếng|tuyển sinh|nhiều danh tính|ai tạo sinh|gen ai)/i.test(t)) {
-        label = 'Tình huống: Dấu chân số & Danh tính trực tuyến';
-        art = `
-          <rect x="74" y="34" width="212" height="86" rx="16" fill="#ffffff" fill-opacity="0.96"/>
-          <rect x="90" y="48" width="180" height="24" rx="12" fill="#ecfdf5" stroke="#10b981" stroke-width="1.6"/>
-          <text x="180" y="64" text-anchor="middle" fill="#065f46" font-size="10.5" font-weight="800" font-family="sans-serif">Dữ liệu &amp; Dấu vết trực tuyến</text>
-          <rect x="90" y="82" width="52" height="22" rx="8" fill="#d1fae5"/><text x="116" y="96" text-anchor="middle" fill="#047857" font-size="9" font-weight="800" font-family="sans-serif">Bài đăng</text>
-          <rect x="150" y="82" width="52" height="22" rx="8" fill="#d1fae5"/><text x="176" y="96" text-anchor="middle" fill="#047857" font-size="9" font-weight="800" font-family="sans-serif">Hồ sơ</text>
-          <rect x="210" y="82" width="60" height="22" rx="8" fill="#d1fae5"/><text x="240" y="96" text-anchor="middle" fill="#047857" font-size="9" font-weight="800" font-family="sans-serif">Công cụ AI</text>
-          <path d="M358 34 L402 48 V80 C402 104 382 118 358 126 C334 118 314 104 314 80 V48 Z" fill="#059669" stroke="#d1fae5" stroke-width="3"/>
-          <circle cx="358" cy="76" r="14" fill="#ffffff" fill-opacity="0.92"/>
-          ${qBadge(476, 78, '#10b981')}
-        `;
-      } else {
-        label = 'Tình huống: Thông tin định danh cá nhân';
-        art = `
-          <rect x="74" y="32" width="224" height="92" rx="16" fill="#ffffff" fill-opacity="0.96"/>
-          <circle cx="114" cy="74" r="20" fill="#a7f3d0"/><circle cx="114" cy="68" r="8" fill="#047857"/><path d="M100 88 C103 78 125 78 128 88" fill="#047857"/>
-          <text x="148" y="56" fill="#065f46" font-size="11" font-weight="900" font-family="sans-serif">HỒ SƠ CÁ NHÂN</text>
-          <rect x="148" y="66" width="128" height="10" rx="5" fill="#94a3b8"/>
-          <rect x="148" y="84" width="96" height="10" rx="5" fill="#cbd5e1"/>
-          <rect x="148" y="100" width="112" height="10" rx="5" fill="#cbd5e1"/>
-          <circle cx="368" cy="78" r="36" fill="#059669" stroke="#d1fae5" stroke-width="3"/>
-          <rect x="352" y="72" width="32" height="24" rx="6" fill="#ffffff"/>
-          <path d="M359 72 V64 A9 9 0 0 1 377 64 V72" fill="none" stroke="#ffffff" stroke-width="4"/>
-          ${qBadge(476, 78, '#34d399')}
-        `;
-      }
-    } else if (topicSlug === 'netiquette') {
-      if (/(bắt nạt|chửi|dọa|chế ảnh|ảnh chế|trêu chọc|chế giễu|doxxing|công kích|xúc phạm|chê bai)/i.test(t)) {
-        label = 'Tình huống: Ứng phó công kích & Bắt nạt mạng';
-        art = `
-          <rect x="70" y="28" width="234" height="98" rx="16" fill="#ffffff" fill-opacity="0.96"/>
-          <rect x="86" y="42" width="166" height="28" rx="12" fill="#ffe4e6" stroke="#fb7185" stroke-width="1.8"/>
-          <text x="169" y="60" text-anchor="middle" fill="#be123c" font-size="10.5" font-weight="800" font-family="sans-serif">Bình luận / Tin nhắn công kích</text>
-          <rect x="116" y="80" width="172" height="28" rx="12" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.5"/>
-          <text x="202" y="98" text-anchor="middle" fill="#475569" font-size="10.5" font-weight="700" font-family="sans-serif">Cách xử lý an toàn nhất?</text>
-          <path d="M368 34 L412 48 V80 C412 104 392 118 368 126 C344 118 324 104 324 80 V48 Z" fill="#db2777" stroke="#fce7f3" stroke-width="3"/>
-          <circle cx="368" cy="78" r="14" fill="#ffffff" fill-opacity="0.92"/>
-          ${qBadge(478, 78, '#f472b6')}
-        `;
-      } else if (/(tin tức|gây sốc|cắt ghép|lan truyền|tranh luận|diễn đàn)/i.test(t)) {
-        label = 'Tình huống: Tin lan truyền & Tranh luận trực tuyến';
-        art = `
-          <rect x="70" y="30" width="232" height="94" rx="16" fill="#ffffff" fill-opacity="0.96"/>
-          <rect x="86" y="44" width="90" height="18" rx="9" fill="#ede9fe"/>
-          <text x="131" y="56" text-anchor="middle" fill="#5b21b6" font-size="9.5" font-weight="900" font-family="sans-serif">TIN LAN TRUYỀN</text>
-          <rect x="86" y="70" width="198" height="11" rx="5" fill="#cbd5e1"/>
-          <rect x="86" y="88" width="154" height="11" rx="5" fill="#e2e8f0"/>
-          <circle cx="368" cy="74" r="28" fill="#ffffff" fill-opacity="0.95" stroke="#a855f7" stroke-width="4"/>
-          <line x1="388" y1="94" x2="408" y2="114" stroke="#ffffff" stroke-width="7" stroke-linecap="round"/>
-          ${qBadge(478, 78, '#a855f7')}
-        `;
-      } else if (/(an sinh số|wellbeing|cân bằng|sức khỏe|thời gian sử dụng)/i.test(t)) {
-        label = 'Tình huống: An sinh số & Cân bằng trực tuyến';
-        art = `
-          <rect x="74" y="30" width="218" height="94" rx="16" fill="#ffffff" fill-opacity="0.96"/>
-          <circle cx="122" cy="77" r="24" fill="#fce7f3" stroke="#ec4899" stroke-width="3"/>
-          <line x1="122" y1="77" x2="122" y2="63" stroke="#be185d" stroke-width="3" stroke-linecap="round"/>
-          <line x1="122" y1="77" x2="134" y2="83" stroke="#be185d" stroke-width="3" stroke-linecap="round"/>
-          <text x="160" y="64" fill="#9d174d" font-size="11" font-weight="900" font-family="sans-serif">AN SINH SỐ</text>
-          <text x="160" y="84" fill="#475569" font-size="10" font-weight="700" font-family="sans-serif">Thời gian màn hình</text>
-          <text x="160" y="100" fill="#475569" font-size="10" font-weight="700" font-family="sans-serif">&amp; Sức khỏe tinh thần</text>
-          <circle cx="368" cy="78" r="34" fill="#db2777" stroke="#fbcfe8" stroke-width="3"/>
-          <path d="M354 84 C354 68 370 60 382 62 C382 76 372 90 354 84 Z" fill="#fef08a"/>
-          ${qBadge(476, 78, '#ec4899')}
-        `;
-      } else {
-        label = 'Tình huống: Nghi thức số & Giao tiếp văn minh';
-        art = `
-          <rect x="72" y="32" width="176" height="44" rx="16" fill="#ffffff" fill-opacity="0.96"/>
-          <text x="160" y="58" text-anchor="middle" fill="#4338ca" font-size="11.5" font-weight="800" font-family="sans-serif">Giao tiếp trực tuyến</text>
-          <rect x="136" y="84" width="184" height="42" rx="16" fill="#fce7f3" stroke="#f472b6" stroke-width="2"/>
-          <text x="228" y="109" text-anchor="middle" fill="#9d174d" font-size="11" font-weight="800" font-family="sans-serif">Ứng xử thế nào cho phù hợp?</text>
-          <circle cx="382" cy="78" r="32" fill="#ffffff" fill-opacity="0.16" stroke="rgba(255,255,255,0.35)" stroke-width="2.5"/>
-          <circle cx="371" cy="72" r="7" fill="#fbcfe8"/><circle cx="393" cy="72" r="7" fill="#c7d2fe"/>
-          ${qBadge(478, 78, '#ec4899')}
-        `;
-      }
-    } else {
-      if (/(ai tạo sinh|công cụ ai|crack|bẻ khóa|tải lậu)/i.test(t)) {
-        label = 'Tình huống: Dùng AI & Phần mềm hợp pháp';
-        art = `
-          <rect x="76" y="30" width="152" height="94" rx="18" fill="#0f172a" stroke="#fbbf24" stroke-width="2.5"/>
-          <rect x="92" y="46" width="120" height="46" rx="10" fill="#1e1b4b"/>
-          <circle cx="132" cy="69" r="8" fill="#38bdf8"/><circle cx="172" cy="69" r="8" fill="#38bdf8"/>
-          <text x="152" y="112" text-anchor="middle" fill="#fcd34d" font-size="10.5" font-weight="900" font-family="sans-serif">PHẦN MỀM &amp; AI</text>
-          <circle cx="326" cy="78" r="38" fill="#f59e0b" stroke="#fef3c7" stroke-width="3.5"/>
-          <text x="326" y="90" text-anchor="middle" fill="#ffffff" font-size="36" font-weight="900" font-family="sans-serif">©</text>
-          ${qBadge(466, 78, '#f59e0b')}
-        `;
-      } else if (/(nhạc|âm thanh|video|podcast|phim|clip)/i.test(t)) {
-        label = 'Tình huống: Bản quyền âm nhạc & Video';
-        art = `
-          <rect x="68" y="30" width="212" height="94" rx="16" fill="#0f172a" stroke="#a5b4fc" stroke-width="2.5"/>
-          <rect x="82" y="42" width="184" height="54" rx="10" fill="#1e1b4b"/>
-          <polygon points="164,58 164,82 186,70" fill="#fbbf24"/>
-          <rect x="84" y="104" width="120" height="7" rx="3.5" fill="#6366f1"/>
-          <rect x="208" y="104" width="56" height="7" rx="3.5" fill="#334155"/>
-          <circle cx="356" cy="78" r="36" fill="#4f46e5" stroke="#e0e7ff" stroke-width="3.5"/>
-          <text x="356" y="76" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="900" font-family="sans-serif">AUDIO /</text>
-          <text x="356" y="94" text-anchor="middle" fill="#fde68a" font-size="13" font-weight="900" font-family="sans-serif">VIDEO ©</text>
-          ${qBadge(476, 78, '#f59e0b')}
-        `;
-      } else if (/(bài văn|bài thơ|số liệu|báo cáo|trích dẫn|sao chép)/i.test(t)) {
-        label = 'Tình huống: Trích dẫn tài liệu & Liêm chính học thuật';
-        art = `
-          <rect x="74" y="26" width="196" height="104" rx="14" fill="#ffffff" fill-opacity="0.96"/>
-          <rect x="92" y="40" width="106" height="16" rx="8" fill="#ede9fe"/>
-          <text x="145" y="51.5" text-anchor="middle" fill="#5b21b6" font-size="9.5" font-weight="900" font-family="sans-serif">BÀI BÁO CÁO / TÀI LIỆU</text>
-          <rect x="92" y="64" width="158" height="9" rx="4.5" fill="#cbd5e1"/>
-          <rect x="92" y="80" width="142" height="9" rx="4.5" fill="#cbd5e1"/>
-          <rect x="92" y="96" width="118" height="16" rx="8" fill="#fef3c7"/>
-          <text x="151" y="107.5" text-anchor="middle" fill="#92400e" font-size="9.5" font-weight="800" font-family="sans-serif">"Trích dẫn nguồn?"</text>
-          <circle cx="352" cy="78" r="36" fill="#6366f1" stroke="#e0e7ff" stroke-width="3.5"/>
-          <text x="352" y="89" text-anchor="middle" fill="#ffffff" font-size="32" font-weight="900" font-family="sans-serif">“ ”</text>
-          ${qBadge(474, 78, '#f59e0b')}
-        `;
-      } else if (/(giấy phép|cc by|creative commons|ký hiệu ©)/i.test(t)) {
-        label = 'Tình huống: Ký hiệu © & Giấy phép Creative Commons';
-        art = `
-          <rect x="72" y="32" width="218" height="90" rx="16" fill="#ffffff" fill-opacity="0.96"/>
-          <rect x="88" y="46" width="84" height="32" rx="10" fill="#e0e7ff" stroke="#6366f1" stroke-width="2"/>
-          <text x="130" y="67" text-anchor="middle" fill="#312e81" font-size="14" font-weight="900" font-family="sans-serif">© Tác giả</text>
-          <rect x="184" y="46" width="90" height="32" rx="10" fill="#fef3c7" stroke="#f59e0b" stroke-width="2"/>
-          <text x="229" y="67" text-anchor="middle" fill="#92400e" font-size="13" font-weight="900" font-family="sans-serif">CC BY-SA</text>
-          <text x="181" y="104" text-anchor="middle" fill="#475569" font-size="10.5" font-weight="800" font-family="sans-serif">Điều kiện sử dụng tác phẩm số</text>
-          <circle cx="364" cy="78" r="36" fill="#4f46e5" stroke="#e0e7ff" stroke-width="3.5"/>
-          <text x="364" y="86" text-anchor="middle" fill="#ffffff" font-size="22" font-weight="900" font-family="sans-serif">© / CC</text>
-          ${qBadge(476, 78, '#f59e0b')}
-        `;
-      } else {
-        label = 'Tình huống: Hình ảnh & Tác phẩm sáng tạo số';
-        art = `
-          <rect x="70" y="28" width="194" height="100" rx="16" fill="#ffffff" fill-opacity="0.96"/>
-          <rect x="86" y="42" width="162" height="48" rx="10" fill="#e0e7ff"/>
-          <polygon points="104,82 138,52 164,74 184,58 214,82" fill="#6366f1"/>
-          <circle cx="204" cy="54" r="7" fill="#f59e0b"/>
-          <rect x="86" y="98" width="162" height="18" rx="9" fill="#fef3c7"/>
-          <text x="167" y="110" text-anchor="middle" fill="#92400e" font-size="9.5" font-weight="900" font-family="sans-serif">Hình ảnh / Tranh vẽ trên mạng</text>
-          <circle cx="342" cy="78" r="38" fill="#4f46e5" stroke="#e0e7ff" stroke-width="3.5"/>
-          <text x="342" y="77" text-anchor="middle" fill="#ffffff" font-size="22" font-weight="900" font-family="sans-serif">© · CC</text>
-          <text x="342" y="97" text-anchor="middle" fill="#fde68a" font-size="10.5" font-weight="800" font-family="sans-serif">BẢN QUYỀN</text>
-          ${qBadge(472, 78, '#f59e0b')}
-        `;
+  function resolveRealImage(topicSlug, questionText) {
+    const key = normQuestionKey(questionText);
+    if (REAL_QUESTION_IMAGES[key]) return REAL_QUESTION_IMAGES[key];
+    // Dự phòng khớp theo tiền tố 48 ký tự đầu nếu câu hỏi có khác biệt nhỏ về dấu câu
+    if (key.length >= 24) {
+      const prefix = key.slice(0, 48);
+      for (const [k, img] of Object.entries(REAL_QUESTION_IMAGES)) {
+        if (k.startsWith(prefix) || prefix.startsWith(k.slice(0, 48))) return img;
       }
     }
+    return TOPIC_FALLBACK_REAL_IMG[topicSlug] || TOPIC_FALLBACK_REAL_IMG.password;
+  }
 
+  function openImageLightbox(src, alt) {
+    if (typeof document === 'undefined') return;
+    document.getElementById('qi-lightbox')?.remove();
+    const box = document.createElement('div');
+    box.id = 'qi-lightbox';
+    box.className = 'qi-lightbox';
+    box.innerHTML = `
+      <button type="button" class="qi-lightbox-close" aria-label="Đóng ảnh phóng to">✕</button>
+      <img src="${esc(src)}" alt="${esc(alt || 'Hình ảnh minh họa thực tế')}" />
+    `;
+    const close = () => {
+      document.removeEventListener('keydown', onEsc);
+      box.remove();
+    };
+    const onEsc = (e) => { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', onEsc);
+    box.addEventListener('click', (e) => { if (e.target === box || e.target.closest('.qi-lightbox-close')) close(); });
+    document.body.appendChild(box);
+  }
+
+  if (typeof document !== 'undefined' && !window.__QI_LIGHTBOX_BOUND__) {
+    window.__QI_LIGHTBOX_BOUND__ = true;
+    document.addEventListener('click', (e) => {
+      const card = e.target.closest('.qi-visual-card[data-real-img]');
+      if (!card) return;
+      openImageLightbox(card.dataset.realImg, card.dataset.realAlt || '');
+    });
+  }
+
+  function buildSceneSvg(topicSlug, questionText) {
+    const imgSrc = resolveRealImage(topicSlug, questionText);
+    const meta = TOPIC_META[topicSlug] || TOPIC_META.password;
     return {
-      caption: label,
-      svg: `<svg viewBox="0 0 560 152" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(label)}">
-        <defs>
-          <linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="${c1}"/>
-            <stop offset="55%" stop-color="${c2}"/>
-            <stop offset="100%" stop-color="${c3}"/>
-          </linearGradient>
-        </defs>
-        <rect width="560" height="152" fill="url(#${gid})"/>
-        <circle cx="520" cy="22" r="58" fill="#ffffff" fill-opacity="0.07"/>
-        <circle cx="30" cy="144" r="64" fill="#ffffff" fill-opacity="0.06"/>
-        ${art}
-      </svg>`
+      caption: meta.badge,
+      img: imgSrc,
+      svg: `<img src="${esc(imgSrc)}" alt="Minh họa tình huống thực tế" class="qi-real-img" loading="eager" decoding="async" />`
     };
   }
 
-  // Tạo 1 khung hình minh họa toàn chiều rộng (không còn khung thừa bên phải)
   function renderQuestionVisualCard(topicSlug, questionText, customLabel) {
     injectStyles();
     const meta = TOPIC_META[topicSlug] || TOPIC_META.password;
-    const scene = buildSceneSvg(topicSlug, questionText);
-    const pillText = stripKeyboardEmojis(customLabel || scene.caption);
+    const imgSrc = resolveRealImage(topicSlug, questionText);
+    const altText = stripKeyboardEmojis(customLabel || meta.badge);
 
     return `
-      <div class="qi-visual-card">
-        <div class="qi-visual-svg">${scene.svg}</div>
-        <div class="qi-visual-pill">${meta.icon}<span>${esc(pillText)}</span></div>
+      <div class="qi-visual-card" data-real-img="${esc(imgSrc)}" data-real-alt="${esc(altText)}" title="Nhấn để phóng to hình ảnh thực tế">
+        <img src="${esc(imgSrc)}" alt="${esc(altText)}" class="qi-real-img" loading="eager" decoding="async" />
+        <span class="qi-zoom-hint">${UI_ICONS.search}<span>Phóng to</span></span>
       </div>`;
   }
 
@@ -547,7 +347,9 @@
     icons: UI_ICONS,
     topics: TOPIC_META,
     stripKeyboardEmojis,
+    resolveRealImage,
     buildSceneSvg,
-    renderQuestionVisualCard
+    renderQuestionVisualCard,
+    openImageLightbox
   };
 })();
