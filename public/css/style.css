@@ -4739,6 +4739,85 @@ body.app-dark .border-slate-100 { border-color: #24324d !important; }
   padding-bottom: 5rem;
 }
 
+#tab-lab .lab-switcher-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (max-width: 640px) {
+  #tab-lab .lab-switcher-grid {
+    grid-template-columns: 1fr;
+  }
+}
+#tab-lab .lab-switch-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 16px;
+  border-radius: 18px;
+  border: 1.5px solid #dbe4f0;
+  background: #ffffff;
+  color: #334155;
+  cursor: pointer;
+  box-shadow: 0 6px 18px -12px rgba(15, 23, 42, 0.16);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+}
+#tab-lab .lab-switch-btn:hover {
+  transform: translateY(-1px);
+  border-color: #93c5fd;
+  box-shadow: 0 12px 24px -14px rgba(37, 99, 235, 0.25);
+}
+#tab-lab .lab-switch-ico {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: #f1f5f9;
+  color: #475569;
+}
+#tab-lab .lab-switch-pill {
+  flex-shrink: 0;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 800;
+  background: #f1f5f9;
+  color: #64748b;
+}
+#tab-lab .lab-switch-btn.is-active.is-blue {
+  background: linear-gradient(135deg, #0f172a 0%, #1d4ed8 65%, #0284c7 100%);
+  border-color: #2563eb;
+  color: #ffffff;
+  box-shadow: 0 14px 28px -14px rgba(29, 78, 216, 0.55);
+}
+#tab-lab .lab-switch-btn.is-active.is-violet {
+  background: linear-gradient(135deg, #1e1b4b 0%, #6d28d9 62%, #7c3aed 100%);
+  border-color: #7c3aed;
+  color: #ffffff;
+  box-shadow: 0 14px 28px -14px rgba(109, 40, 217, 0.55);
+}
+#tab-lab .lab-switch-btn.is-active .lab-switch-ico {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+#tab-lab .lab-switch-btn.is-active .lab-switch-pill {
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+}
+body.app-dark #tab-lab .lab-switch-btn:not(.is-active) {
+  background: #131f38;
+  border-color: #293b5e;
+  color: #cbd5e1;
+}
+body.app-dark #tab-lab .lab-switch-btn:not(.is-active) .lab-switch-ico,
+body.app-dark #tab-lab .lab-switch-btn:not(.is-active) .lab-switch-pill {
+  background: #1e2f52;
+  color: #cbd5e1;
+}
+
 #tab-lab .lab-tool-card {
   background: #ffffff;
   border: 1px solid #dbe4f0;
@@ -4748,7 +4827,10 @@ body.app-dark .border-slate-100 { border-color: #24324d !important; }
   display: flex;
   flex-direction: column;
   min-width: 0;
-  overflow: hidden;
+  overflow: clip;
+}
+#tab-lab .lab-tool-card.hidden {
+  display: none !important;
 }
 
 #tab-lab .lab-tool-banner {

@@ -443,10 +443,30 @@
           </div>
         </header>
 
-        <!-- 2 CÔNG CỤ CHÍNH (PHONG CÁCH CYBER-EDTECH TRỰC QUAN, NỔI BẬT) -->
-        <div class="grid gap-6 xl:grid-cols-12 items-start">
+        <!-- THANH CHUYỂN ĐỔI 2 CÔNG CỤ PHÒNG THÍ NGHIỆM (TOÀN CHIỀU RỘNG · KHÔNG TRỐNG CỘT) -->
+        <div id="lab-tool-switcher" class="lab-switcher-grid" role="tablist" aria-label="Chọn công cụ phòng thí nghiệm">
+          <button type="button" id="lab-tab-btn-pw" role="tab" aria-selected="true" aria-controls="lab-tool-password" data-lab-switch="pw" class="lab-switch-btn is-active is-blue">
+            <span class="lab-switch-ico">${IC.key}</span>
+            <span class="min-w-0 flex-1 text-left">
+              <span class="block text-[10.5px] font-extrabold uppercase tracking-wider opacity-75">Công cụ 1 · Bảo mật tài khoản</span>
+              <span class="block text-sm sm:text-[15px] font-extrabold leading-snug truncate">Máy Đo Độ Mạnh Mật Khẩu</span>
+            </span>
+            <span class="lab-switch-pill">Đang mở</span>
+          </button>
+          <button type="button" id="lab-tab-btn-scam" role="tab" aria-selected="false" aria-controls="lab-tool-scam" data-lab-switch="scam" class="lab-switch-btn is-violet">
+            <span class="lab-switch-ico">${IC.scanSearch}</span>
+            <span class="min-w-0 flex-1 text-left">
+              <span class="block text-[10.5px] font-extrabold uppercase tracking-wider opacity-75">Công cụ 2 · Chống lừa đảo</span>
+              <span class="block text-sm sm:text-[15px] font-extrabold leading-snug truncate">Máy Soi Tin Nhắn &amp; Đường Link</span>
+            </span>
+            <span class="lab-switch-pill">Chuyển công cụ</span>
+          </button>
+        </div>
+
+        <!-- 2 CÔNG CỤ CHÍNH (MỖI CÔNG CỤ HIỂN THỊ TOÀN CHIỀU RỘNG 5/7 CÂN ĐỐI, KHÔNG TRỐNG MẢNG TRÁI) -->
+        <div class="space-y-6">
           <!-- CÔNG CỤ 1: MÁY ĐO ĐỘ MẠNH MẬT KHẨU -->
-          <section id="lab-tool-password" class="lab-tool-card lab-tool-blue xl:col-span-6" aria-label="Máy đo độ mạnh mật khẩu">
+          <section id="lab-tool-password" role="tabpanel" class="lab-tool-card lab-tool-blue" aria-label="Máy đo độ mạnh mật khẩu">
             <div class="lab-tool-banner lab-banner-blue">
               <div class="flex flex-wrap items-start justify-between gap-3">
                 <div class="flex items-start gap-3">
@@ -468,106 +488,114 @@
             </div>
 
             <div class="lab-tool-body">
-            <!-- Hướng dẫn 3 bước ngắn -->
-            <div class="lab-steps-bar lab-steps-blue" aria-label="Hướng dẫn sử dụng công cụ đo mật khẩu">
-              <span class="lab-step-item"><span class="lab-step-num">1</span>Nhập mật khẩu mẫu</span>
-              <span class="lab-step-item"><span class="lab-step-num">2</span>Xem đồng hồ phân tích</span>
-              <span class="lab-step-item"><span class="lab-step-num">3</span>Đạt đủ 4 tiêu chí</span>
-            </div>
-
-            <!-- Khu vực nhập mật khẩu -->
-            <div class="space-y-2">
-              <label for="lab-pw-input" class="block text-xs font-extrabold text-slate-800">Nhập mật khẩu mẫu để kiểm tra theo thời gian thực</label>
-              <div class="lab-pw-input-wrap">
-                <div class="relative flex-1">
-                  <input id="lab-pw-input" type="text" autocomplete="off" spellcheck="false" placeholder="Ví dụ: 123456 hoặc MeoSo@2026#AnToan" class="lab-pw-input" />
-                  <button type="button" id="lab-pw-toggle" title="Ẩn hoặc hiện mật khẩu" aria-label="Ẩn hoặc hiện mật khẩu" class="absolute right-2.5 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-blue-100/70 hover:text-blue-800 transition">
-                    ${IC.eye}
-                  </button>
-                </div>
-              </div>
-              <div class="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-blue-700/90">
-                <span>${IC.info}</span>
-                <span>Chỉ nhập mật khẩu mẫu, không nhập mật khẩu thật đang sử dụng.</span>
-              </div>
-            </div>
-
-            <!-- Trạng thái chờ khi chưa nhập mật khẩu -->
-            <div id="lab-pw-empty" class="lab-empty-stage lab-empty-blue p-5 text-center space-y-2.5">
-              <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-md">${IC.lock}</div>
-              <div class="text-sm font-extrabold text-slate-900">Sẵn sàng đo độ mạnh mật khẩu</div>
-              <p class="text-xs text-slate-600 max-w-sm mx-auto leading-relaxed">Gõ một mật khẩu mẫu vào ô trên hoặc bấm <strong>Tạo mật khẩu mạnh</strong> để quan sát đồng hồ phân tích &amp; ước tính thời gian hacker bẻ khóa.</p>
-            </div>
-
-            <!-- Trực quan hóa kết quả (chỉ hiển thị khi đã nhập dữ liệu) -->
-            <div id="lab-pw-result" class="hidden lab-result-panel space-y-4">
-              <div class="flex flex-col sm:flex-row sm:items-center gap-4">
-                <!-- Đồng hồ đo độ mạnh dạng vòng cung SVG -->
-                <div class="flex flex-col items-center justify-center shrink-0">
-                  <svg class="lab-gauge-svg" viewBox="0 0 144 86" role="img" aria-label="Đồng hồ độ mạnh mật khẩu">
-                    <path d="M 16 74 A 56 56 0 0 1 128 74" fill="none" stroke="#e2e8f0" stroke-width="12" stroke-linecap="round"/>
-                    <path id="lab-pw-gauge-arc" class="lab-gauge-arc" d="M 16 74 A 56 56 0 0 1 128 74" fill="none" stroke="#dc2626" stroke-width="12" stroke-linecap="round" stroke-dasharray="176" stroke-dashoffset="176"/>
-                    <text id="lab-pw-gauge-score" x="72" y="64" text-anchor="middle" fill="#0f172a" font-size="22" font-weight="800" font-family="Be Vietnam Pro, sans-serif">0</text>
-                    <text x="72" y="80" text-anchor="middle" fill="#64748b" font-size="10" font-weight="700" font-family="Be Vietnam Pro, sans-serif">ĐIỂM / 100</text>
-                  </svg>
-                </div>
-
-                <!-- Phân loại & Thống kê thời gian bẻ khóa -->
-                <div class="flex-1 space-y-3 min-w-0">
-                  <div class="flex flex-wrap items-center justify-between gap-2">
-                    <span class="text-xs font-bold text-slate-500">Mức độ an toàn</span>
-                    <span id="lab-pw-tier" class="inline-flex items-center rounded-full border px-3 py-0.5 text-xs font-extrabold">Rất yếu</span>
+              <div class="grid gap-6 lg:grid-cols-12 items-start">
+                <!-- Cột trái (5/12): Hướng dẫn, Nhập liệu & 4 tiêu chí -->
+                <div class="lg:col-span-5 space-y-4">
+                  <!-- Hướng dẫn 3 bước ngắn -->
+                  <div class="lab-steps-bar lab-steps-blue" aria-label="Hướng dẫn sử dụng công cụ đo mật khẩu">
+                    <span class="lab-step-item"><span class="lab-step-num">1</span>Nhập mật khẩu mẫu</span>
+                    <span class="lab-step-item"><span class="lab-step-num">2</span>Xem đồng hồ phân tích</span>
+                    <span class="lab-step-item"><span class="lab-step-num">3</span>Đạt đủ 4 tiêu chí</span>
                   </div>
-                  <div class="h-2.5 w-full overflow-hidden rounded-full bg-slate-200">
-                    <div id="lab-pw-bar" class="h-full rounded-full transition-all duration-300" style="width: 0%"></div>
-                  </div>
-                  <div class="grid gap-2 sm:grid-cols-2">
-                    <div class="rounded-xl border border-slate-200 bg-white px-3 py-2.5">
-                      <div class="inline-flex items-center gap-1 text-[10.5px] font-bold uppercase text-slate-400">${IC.clock}<span>Thời gian bẻ khóa ước tính</span></div>
-                      <div id="lab-pw-crack" class="mt-0.5 text-xs font-extrabold text-slate-900">—</div>
+
+                  <!-- Khu vực nhập mật khẩu -->
+                  <div class="space-y-2">
+                    <label for="lab-pw-input" class="block text-xs font-extrabold text-slate-800">Nhập mật khẩu mẫu để kiểm tra theo thời gian thực</label>
+                    <div class="lab-pw-input-wrap">
+                      <div class="relative flex-1">
+                        <input id="lab-pw-input" type="text" autocomplete="off" spellcheck="false" placeholder="Ví dụ: 123456 hoặc MeoSo@2026#AnToan" class="lab-pw-input" />
+                        <button type="button" id="lab-pw-toggle" title="Ẩn hoặc hiện mật khẩu" aria-label="Ẩn hoặc hiện mật khẩu" class="absolute right-2.5 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-blue-100/70 hover:text-blue-800 transition">
+                          ${IC.eye}
+                        </button>
+                      </div>
                     </div>
-                    <div class="rounded-xl border border-slate-200 bg-white px-3 py-2.5">
-                      <div class="inline-flex items-center gap-1 text-[10.5px] font-bold uppercase text-slate-400">${IC.cpu}<span>Độ hỗn loạn (Entropy)</span></div>
-                      <div id="lab-pw-entropy" class="mt-0.5 text-xs font-extrabold text-indigo-800">0 bits</div>
+                    <div class="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-blue-700/90">
+                      <span>${IC.info}</span>
+                      <span>Chỉ nhập mật khẩu mẫu, không nhập mật khẩu thật đang sử dụng.</span>
+                    </div>
+                  </div>
+
+                  <!-- 4 Tiêu chí đánh giá bảo mật dạng checklist trực quan -->
+                  <div class="space-y-2.5 pt-1">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-xs font-extrabold text-slate-800">4 Tiêu chí đánh giá bảo mật</span>
+                      <span id="lab-pw-ck-count" class="text-[11px] font-bold text-slate-500">0 / 4 tiêu chí đạt</span>
+                    </div>
+                    <div id="lab-pw-checks" class="grid gap-2 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+                      <div data-ck="len12" class="lab-ck-item">
+                        <span class="inline-flex items-center gap-2 min-w-0"><span class="lab-ck-ico">${IC.circleDash}</span><span>Độ dài ≥ 12 ký tự</span></span>
+                        <span class="lab-ck-status">Chưa đạt</span>
+                      </div>
+                      <div data-ck="upperLower" class="lab-ck-item">
+                        <span class="inline-flex items-center gap-2 min-w-0"><span class="lab-ck-ico">${IC.circleDash}</span><span>Chữ hoa &amp; chữ thường</span></span>
+                        <span class="lab-ck-status">Chưa đạt</span>
+                      </div>
+                      <div data-ck="digit" class="lab-ck-item">
+                        <span class="inline-flex items-center gap-2 min-w-0"><span class="lab-ck-ico">${IC.circleDash}</span><span>Có chữ số (0–9)</span></span>
+                        <span class="lab-ck-status">Chưa đạt</span>
+                      </div>
+                      <div data-ck="symbol" class="lab-ck-item">
+                        <span class="inline-flex items-center gap-2 min-w-0"><span class="lab-ck-ico">${IC.circleDash}</span><span>Ký tự đặc biệt (!@#)</span></span>
+                        <span class="lab-ck-status">Chưa đạt</span>
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
 
-              <!-- Đề xuất cải thiện hoặc phản hồi tích cực -->
-              <div id="lab-pw-feedback" class="rounded-xl border p-3.5 text-xs space-y-1.5"></div>
-            </div>
+                <!-- Cột phải (7/12): Bảng trực quan hóa kết quả đo độ mạnh -->
+                <div class="lg:col-span-7 space-y-4">
+                  <!-- Trạng thái chờ khi chưa nhập mật khẩu -->
+                  <div id="lab-pw-empty" class="lab-empty-stage lab-empty-blue p-8 text-center space-y-3 min-h-[270px] flex flex-col items-center justify-center">
+                    <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-md">${IC.lock}</div>
+                    <div class="text-base font-extrabold text-slate-900">Sẵn sàng đo độ mạnh mật khẩu</div>
+                    <p class="text-xs sm:text-sm text-slate-600 max-w-md mx-auto leading-relaxed">Gõ một mật khẩu mẫu vào ô bên trái hoặc bấm <strong>Tạo mật khẩu mạnh</strong> để quan sát đồng hồ phân tích &amp; ước tính thời gian hacker bẻ khóa theo thời gian thực.</p>
+                  </div>
 
-            <!-- 4 Tiêu chí đánh giá bảo mật dạng checklist trực quan -->
-            <div class="space-y-2.5">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-extrabold text-slate-800">4 Tiêu chí đánh giá bảo mật</span>
-                <span id="lab-pw-ck-count" class="text-[11px] font-bold text-slate-500">0 / 4 tiêu chí đạt</span>
+                  <!-- Trực quan hóa kết quả (chỉ hiển thị khi đã nhập dữ liệu) -->
+                  <div id="lab-pw-result" class="hidden lab-result-panel space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center gap-4">
+                      <!-- Đồng hồ đo độ mạnh dạng vòng cung SVG -->
+                      <div class="flex flex-col items-center justify-center shrink-0">
+                        <svg class="lab-gauge-svg" viewBox="0 0 144 86" role="img" aria-label="Đồng hồ độ mạnh mật khẩu">
+                          <path d="M 16 74 A 56 56 0 0 1 128 74" fill="none" stroke="#e2e8f0" stroke-width="12" stroke-linecap="round"/>
+                          <path id="lab-pw-gauge-arc" class="lab-gauge-arc" d="M 16 74 A 56 56 0 0 1 128 74" fill="none" stroke="#dc2626" stroke-width="12" stroke-linecap="round" stroke-dasharray="176" stroke-dashoffset="176"/>
+                          <text id="lab-pw-gauge-score" x="72" y="64" text-anchor="middle" fill="#0f172a" font-size="22" font-weight="800" font-family="Be Vietnam Pro, sans-serif">0</text>
+                          <text x="72" y="80" text-anchor="middle" fill="#64748b" font-size="10" font-weight="700" font-family="Be Vietnam Pro, sans-serif">ĐIỂM / 100</text>
+                        </svg>
+                      </div>
+
+                      <!-- Phân loại & Thống kê thời gian bẻ khóa -->
+                      <div class="flex-1 space-y-3 min-w-0">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                          <span class="text-xs font-bold text-slate-500">Mức độ an toàn</span>
+                          <span id="lab-pw-tier" class="inline-flex items-center rounded-full border px-3 py-0.5 text-xs font-extrabold">Rất yếu</span>
+                        </div>
+                        <div class="h-2.5 w-full overflow-hidden rounded-full bg-slate-200">
+                          <div id="lab-pw-bar" class="h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                        <div class="grid gap-2 sm:grid-cols-2">
+                          <div class="rounded-xl border border-slate-200 bg-white px-3 py-2.5">
+                            <div class="inline-flex items-center gap-1 text-[10.5px] font-bold uppercase text-slate-400">${IC.clock}<span>Thời gian bẻ khóa ước tính</span></div>
+                            <div id="lab-pw-crack" class="mt-0.5 text-xs font-extrabold text-slate-900">—</div>
+                          </div>
+                          <div class="rounded-xl border border-slate-200 bg-white px-3 py-2.5">
+                            <div class="inline-flex items-center gap-1 text-[10.5px] font-bold uppercase text-slate-400">${IC.cpu}<span>Độ hỗn loạn (Entropy)</span></div>
+                            <div id="lab-pw-entropy" class="mt-0.5 text-xs font-extrabold text-indigo-800">0 bits</div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Đề xuất cải thiện hoặc phản hồi tích cực -->
+                    <div id="lab-pw-feedback" class="rounded-xl border p-3.5 text-xs space-y-1.5"></div>
+                  </div>
+                </div>
               </div>
-              <div id="lab-pw-checks" class="grid gap-2 sm:grid-cols-2">
-                <div data-ck="len12" class="lab-ck-item">
-                  <span class="inline-flex items-center gap-2 min-w-0"><span class="lab-ck-ico">${IC.circleDash}</span><span>Độ dài ≥ 12 ký tự</span></span>
-                  <span class="lab-ck-status">Chưa đạt</span>
-                </div>
-                <div data-ck="upperLower" class="lab-ck-item">
-                  <span class="inline-flex items-center gap-2 min-w-0"><span class="lab-ck-ico">${IC.circleDash}</span><span>Chữ hoa &amp; chữ thường</span></span>
-                  <span class="lab-ck-status">Chưa đạt</span>
-                </div>
-                <div data-ck="digit" class="lab-ck-item">
-                  <span class="inline-flex items-center gap-2 min-w-0"><span class="lab-ck-ico">${IC.circleDash}</span><span>Có chữ số (0–9)</span></span>
-                  <span class="lab-ck-status">Chưa đạt</span>
-                </div>
-                <div data-ck="symbol" class="lab-ck-item">
-                  <span class="inline-flex items-center gap-2 min-w-0"><span class="lab-ck-ico">${IC.circleDash}</span><span>Ký tự đặc biệt (!@#)</span></span>
-                  <span class="lab-ck-status">Chưa đạt</span>
-                </div>
-              </div>
-            </div>
             </div>
           </section>
 
           <!-- CÔNG CỤ 2: MÁY SOI TIN NHẮN & ĐƯỜNG LINK LỪA ĐẢO -->
-          <section id="lab-tool-scam" class="lab-tool-card lab-tool-violet xl:col-span-6" aria-label="Máy soi tin nhắn và đường link lừa đảo">
+          <section id="lab-tool-scam" role="tabpanel" class="hidden lab-tool-card lab-tool-violet" aria-label="Máy soi tin nhắn và đường link lừa đảo">
             <div class="lab-tool-banner lab-banner-violet">
               <div class="flex flex-wrap items-start justify-between gap-3">
                 <div class="flex items-start gap-3">
@@ -584,59 +612,66 @@
             </div>
 
             <div class="lab-tool-body">
-            <!-- Hướng dẫn 3 bước ngắn -->
-            <div class="lab-steps-bar lab-steps-violet" aria-label="Hướng dẫn sử dụng công cụ soi lừa đảo">
-              <span class="lab-step-item"><span class="lab-step-num">1</span>Chọn tình huống hoặc dán nội dung</span>
-              <span class="lab-step-item"><span class="lab-step-num">2</span>Nhấn Phân tích</span>
-              <span class="lab-step-item"><span class="lab-step-num">3</span>Xem dấu hiệu &amp; cách xử lý</span>
-            </div>
+              <div class="grid gap-6 lg:grid-cols-12 items-start">
+                <!-- Cột trái (5/12 · ghim dính khi cuộn): Tình huống mẫu + Khung nhập nội dung -->
+                <div class="lg:col-span-5 lg:sticky lg:top-4 space-y-4">
+                  <!-- Hướng dẫn 3 bước ngắn -->
+                  <div class="lab-steps-bar lab-steps-violet" aria-label="Hướng dẫn sử dụng công cụ soi lừa đảo">
+                    <span class="lab-step-item"><span class="lab-step-num">1</span>Chọn tình huống hoặc dán nội dung</span>
+                    <span class="lab-step-item"><span class="lab-step-num">2</span>Nhấn Phân tích</span>
+                    <span class="lab-step-item"><span class="lab-step-num">3</span>Xem dấu hiệu &amp; cách xử lý</span>
+                  </div>
 
-            <!-- Khu vực lựa chọn 5 tình huống mẫu -->
-            <div class="space-y-2">
-              <div class="text-xs font-extrabold text-slate-800">Chọn tình huống mô phỏng để thực hành</div>
-              <div class="lab-scenario-grid" id="lab-scenario-list">
-                ${PHISHING_SAMPLES.map((s, idx) => `
-                  <button type="button" data-scam-sample="${idx}" class="lab-scenario-card ${idx === PHISHING_SAMPLES.length - 1 ? 'sm:col-span-2' : ''}">
-                    <span class="lab-scenario-ico ${s.tone}">${s.icon}</span>
-                    <span class="min-w-0 flex-1">
-                      <span class="block text-xs font-bold text-slate-900 leading-snug">${esc(s.title)}</span>
-                      <span class="block text-[11px] text-slate-500 truncate mt-0.5">${esc(s.shortHint)}</span>
-                    </span>
-                  </button>`).join('')}
-              </div>
-            </div>
+                  <!-- Khu vực lựa chọn 5 tình huống mẫu -->
+                  <div class="space-y-2">
+                    <div class="text-xs font-extrabold text-slate-800">Chọn tình huống mô phỏng để thực hành</div>
+                    <div class="lab-scenario-grid" id="lab-scenario-list">
+                      ${PHISHING_SAMPLES.map((s, idx) => `
+                        <button type="button" data-scam-sample="${idx}" class="lab-scenario-card ${idx === PHISHING_SAMPLES.length - 1 ? 'sm:col-span-2' : ''}">
+                          <span class="lab-scenario-ico ${s.tone}">${s.icon}</span>
+                          <span class="min-w-0 flex-1">
+                            <span class="block text-xs font-bold text-slate-900 leading-snug">${esc(s.title)}</span>
+                            <span class="block text-[11px] text-slate-500 truncate mt-0.5">${esc(s.shortHint)}</span>
+                          </span>
+                        </button>`).join('')}
+                    </div>
+                  </div>
 
-            <!-- Khu vực nhập nội dung -->
-            <div class="space-y-2.5">
-              <label for="lab-scam-input" class="block text-xs font-extrabold text-slate-800">Nội dung tin nhắn, email hoặc đường dẫn URL cần kiểm tra</label>
-              <textarea id="lab-scam-input" rows="4" placeholder="Nhập hoặc dán tin nhắn, email, đường link đáng ngờ vào đây..." class="lab-textarea"></textarea>
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-violet-700/90">
-                  <span>${IC.shield}</span>
-                  <span>Chỉ phân tích văn bản cục bộ, không tự động truy cập liên kết đáng ngờ.</span>
-                </span>
-              </div>
-              <div class="flex flex-wrap items-center gap-2">
-                <button type="button" id="lab-scam-run" class="lab-btn-primary lab-btn-scan flex-1 min-w-[160px]">
-                  ${IC.scanSearch}<span>Phân tích ngay</span>
-                </button>
-                <button type="button" id="lab-scam-paste" class="lab-btn-secondary">
-                  ${IC.clipboard}<span>Dán</span>
-                </button>
-                <button type="button" id="lab-scam-clear" class="lab-btn-secondary">
-                  ${IC.trash}<span>Xóa</span>
-                </button>
-              </div>
-            </div>
+                  <!-- Khu vực nhập nội dung -->
+                  <div class="space-y-2.5">
+                    <label for="lab-scam-input" class="block text-xs font-extrabold text-slate-800">Nội dung tin nhắn, email hoặc đường dẫn URL cần kiểm tra</label>
+                    <textarea id="lab-scam-input" rows="4" placeholder="Nhập hoặc dán tin nhắn, email, đường link đáng ngờ vào đây..." class="lab-textarea"></textarea>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <span class="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-violet-700/90">
+                        <span>${IC.shield}</span>
+                        <span>Chỉ phân tích văn bản cục bộ, không tự động truy cập liên kết đáng ngờ.</span>
+                      </span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <button type="button" id="lab-scam-run" class="lab-btn-primary lab-btn-scan flex-1 min-w-[160px]">
+                        ${IC.scanSearch}<span>Phân tích ngay</span>
+                      </button>
+                      <button type="button" id="lab-scam-paste" class="lab-btn-secondary">
+                        ${IC.clipboard}<span>Dán</span>
+                      </button>
+                      <button type="button" id="lab-scam-clear" class="lab-btn-secondary">
+                        ${IC.trash}<span>Xóa</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
 
-            <!-- Khu vực kết quả phân tích (Nổi bật hơn khu vực nhập liệu) -->
-            <div id="lab-scam-result" class="space-y-3">
-              <div class="lab-empty-stage lab-empty-violet p-5 text-center space-y-2.5">
-                <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-600 to-indigo-600 text-white shadow-md">${IC.scanSearch}</div>
-                <div class="text-sm font-extrabold text-slate-900">Sẵn sàng quét dấu hiệu lừa đảo</div>
-                <p class="text-xs text-slate-600 max-w-sm mx-auto leading-relaxed">Chọn nhanh một tình huống mẫu phía trên hoặc dán tin nhắn bất kỳ rồi bấm <strong>Phân tích ngay</strong> để xem bảng đánh giá rủi ro và các từ khóa nguy hiểm được tô nổi.</p>
+                <!-- Cột phải (7/12): Bảng kết quả phân tích chi tiết, không bao giờ để trống cột trái -->
+                <div class="lg:col-span-7">
+                  <div id="lab-scam-result" class="space-y-3">
+                    <div class="lab-empty-stage lab-empty-violet p-8 text-center space-y-3 min-h-[340px] flex flex-col items-center justify-center">
+                      <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-600 to-indigo-600 text-white shadow-md">${IC.scanSearch}</div>
+                      <div class="text-base font-extrabold text-slate-900">Sẵn sàng quét dấu hiệu lừa đảo</div>
+                      <p class="text-xs sm:text-sm text-slate-600 max-w-md mx-auto leading-relaxed">Chọn nhanh một tình huống mẫu ở cột bên trái hoặc dán tin nhắn bất kỳ rồi bấm <strong>Phân tích ngay</strong> để xem bảng đánh giá rủi ro, các cụm từ nguy hiểm được tô nổi và hướng dẫn xử lý an toàn.</p>
+                    </div>
+                  </div>
+                </div>
               </div>
-            </div>
             </div>
           </section>
         </div>
@@ -661,12 +696,40 @@
       </div>
     `;
 
+    // ----- Tool switcher (Full-width balanced workspace, zero empty column void) -----
+    const switchLabTool = (tool) => {
+      const isScam = tool === 'scam';
+      const pwPanel = document.getElementById('lab-tool-password');
+      const scamPanel = document.getElementById('lab-tool-scam');
+      const pwBtn = document.getElementById('lab-tab-btn-pw');
+      const scamBtn = document.getElementById('lab-tab-btn-scam');
+      pwPanel?.classList.toggle('hidden', isScam);
+      scamPanel?.classList.toggle('hidden', !isScam);
+      if (pwBtn) {
+        pwBtn.classList.toggle('is-active', !isScam);
+        pwBtn.setAttribute('aria-selected', String(!isScam));
+        const pill = pwBtn.querySelector('.lab-switch-pill');
+        if (pill) pill.textContent = !isScam ? 'Đang mở' : 'Chuyển công cụ';
+      }
+      if (scamBtn) {
+        scamBtn.classList.toggle('is-active', isScam);
+        scamBtn.setAttribute('aria-selected', String(isScam));
+        const pill = scamBtn.querySelector('.lab-switch-pill');
+        if (pill) pill.textContent = isScam ? 'Đang mở' : 'Chuyển công cụ';
+      }
+    };
+    root.querySelectorAll('[data-lab-switch]').forEach(btn => {
+      btn.addEventListener('click', () => switchLabTool(btn.dataset.labSwitch));
+    });
+
     // ----- Quick jump buttons in hero -----
     document.getElementById('lab-jump-pw')?.addEventListener('click', () => {
+      switchLabTool('pw');
       document.getElementById('lab-tool-password')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       document.getElementById('lab-pw-input')?.focus();
     });
     document.getElementById('lab-jump-scam')?.addEventListener('click', () => {
+      switchLabTool('scam');
       document.getElementById('lab-tool-scam')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       document.getElementById('lab-scam-input')?.focus();
     });
@@ -857,7 +920,7 @@
           ${r.hits.length ? `
             <div class="space-y-2">
               <div class="text-xs font-extrabold text-slate-900">Chi tiết dấu hiệu phát hiện được (${r.hits.length})</div>
-              <div class="space-y-2">
+              <div class="grid gap-2.5 sm:grid-cols-2">
                 ${r.hits.map(h => `
                   <div class="rounded-xl border bg-white p-3 flex items-start gap-2.5 ${h.severity === 'danger' ? 'border-rose-200' : 'border-amber-200'}">
                     <span class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${h.severity === 'danger' ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-700'}">${h.icon}</span>
