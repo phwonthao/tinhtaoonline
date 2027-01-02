@@ -1925,9 +1925,13 @@ function launchMapRegionIframe(slug, overrideLevel) {
             <div class="hidden sm:block text-[11px] font-semibold text-slate-500">4 thử thách tương tác · Kéo thả, Nối cặp, Sắp xếp &amp; Boss Bóng Đen</div>
           </div>
         </div>
-        <div class="flex items-center gap-1.5 shrink-0">
+        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
           <span class="hidden md:inline text-[11px] font-bold text-slate-500 mr-1">Cấp học:</span>
           ${levelPills}
+          <button type="button" id="map-fullscreen-btn" onclick="if(typeof window.toggleElementFullscreen==='function') window.toggleElementFullscreen(document.getElementById('quiz-view'), this)" class="inline-flex items-center gap-1 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 text-xs font-extrabold text-blue-800 transition" title="Mở chế độ toàn màn hình">
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+            <span>Toàn màn hình</span>
+          </button>
         </div>
       </div>
       <div class="overflow-hidden rounded-2xl sm:rounded-3xl border border-slate-200/80 bg-slate-950 shadow-lg">
@@ -2707,6 +2711,320 @@ function spawnAnswerFx(anchorEl, isCorrect, pts, comboCount) {
   } catch (_) {}
 }
 
+// ==================== CHẾ ĐỘ TOÀN MÀN HÌNH DÙNG CHUNG (TRANG CHỦ · BẢN ĐỒ · LỚP HỌC) ====================
+window.toggleElementFullscreen = function (targetEl, triggerBtn) {
+  if (!targetEl) return;
+  const fsIconExpand = '<svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>';
+  const fsIconExit = '<svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14h6v6"/><path d="M20 10h-6V4"/><path d="M14 10l7-7"/><path d="M3 21l7-7"/></svg>';
+  const setLabel = (isFs) => {
+    if (!triggerBtn) return;
+    triggerBtn.innerHTML = isFs
+      ? `${fsIconExit}<span>Thu nhỏ</span>`
+      : `${fsIconExpand}<span>Toàn màn hình</span>`;
+  };
+
+  const isCssFs = targetEl.classList.contains('quiz-fs-overlay');
+  const isNativeFs = document.fullscreenElement === targetEl;
+
+  if (isNativeFs) {
+    document.exitFullscreen?.().catch(() => {});
+    targetEl.classList.remove('quiz-fs-overlay');
+    document.body.classList.remove('has-quiz-fs');
+    setLabel(false);
+    return;
+  }
+  if (isCssFs) {
+    targetEl.classList.remove('quiz-fs-overlay');
+    document.body.classList.remove('has-quiz-fs');
+    setLabel(false);
+    return;
+  }
+
+  targetEl.classList.add('quiz-fs-overlay');
+  document.body.classList.add('has-quiz-fs');
+  setLabel(true);
+  if (typeof targetEl.requestFullscreen === 'function') {
+    targetEl.requestFullscreen().catch(() => {});
+  }
+  const onFsChange = () => {
+    if (!document.fullscreenElement && targetEl.classList.contains('quiz-fs-overlay')) {
+      targetEl.classList.remove('quiz-fs-overlay');
+      document.body.classList.remove('has-quiz-fs');
+      setLabel(false);
+      document.removeEventListener('fullscreenchange', onFsChange);
+    }
+  };
+  document.addEventListener('fullscreenchange', onFsChange);
+};
+
+// ==================== HỆ THỐNG GIẤY KHEN 5 MỨC TOÀN CỤC (LUÔN SẴN SÀNG CHO TRANG CHỦ & PHÒNG LỚP QR) ====================
+function getFiveTierEval(correctCount, totalCount) {
+  const total = totalCount || 20;
+  const pct = total ? Math.round((correctCount / total) * 100) : 0;
+  const ic = window.QuestionVisuals ? window.QuestionVisuals.icons : {};
+  if (correctCount >= 18 || pct >= 90) {
+    return {
+      tier: 'Xuất sắc',
+      slug: 'xuat-sac',
+      icon: ic.trophy || '',
+      title: 'HIỆP SĨ CÔNG DÂN SỐ XUẤT SẮC',
+      note: 'Xuất sắc làm chủ toàn diện 5 kỹ năng an toàn trên không gian mạng!',
+      badgeCls: 'bg-amber-100 text-amber-900 border-amber-300',
+      primary: '#B45309',
+      accent: '#F59E0B',
+      soft: '#FFFBEB',
+      navy: '#1E3A8A'
+    };
+  }
+  if (correctCount >= 16 || pct >= 80) {
+    return {
+      tier: 'Giỏi',
+      slug: 'gioi',
+      icon: ic.award || '',
+      title: 'CHIẾN BINH CÔNG DÂN SỐ GIỎI',
+      note: 'Nắm vững kỹ năng bảo vệ tài khoản, phòng tránh lừa đảo và ứng xử văn minh!',
+      badgeCls: 'bg-emerald-100 text-emerald-900 border-emerald-300',
+      primary: '#047857',
+      accent: '#10B981',
+      soft: '#ECFDF5',
+      navy: '#064E3B'
+    };
+  }
+  if (correctCount >= 13 || pct >= 65) {
+    return {
+      tier: 'Khá',
+      slug: 'kha',
+      icon: ic.star || '',
+      title: 'CÔNG DÂN SỐ NĂNG ĐỘNG (XẾP LOẠI KHÁ)',
+      note: 'Nền tảng an toàn số tốt — tiếp tục rèn luyện để đạt mức Giỏi và Xuất sắc nhé!',
+      badgeCls: 'bg-blue-100 text-blue-900 border-blue-300',
+      primary: '#1D4ED8',
+      accent: '#3B82F6',
+      soft: '#EFF6FF',
+      navy: '#1E3A8A'
+    };
+  }
+  if (correctCount >= 10 || pct >= 50) {
+    return {
+      tier: 'Trung bình',
+      slug: 'trung-binh',
+      icon: ic.book || '',
+      title: 'NGƯỜI KHÁM PHÁ THẾ GIỚI SỐ (TRUNG BÌNH)',
+      note: 'Đã hoàn thành nhiệm vụ — hãy ôn thêm Cẩm nang 62 trang để nâng cao điểm số nhé!',
+      badgeCls: 'bg-orange-100 text-orange-900 border-orange-300',
+      primary: '#C2410C',
+      accent: '#F97316',
+      soft: '#FFF7ED',
+      navy: '#7C2D12'
+    };
+  }
+  return {
+    tier: 'Kém',
+    slug: 'kem',
+    icon: ic.sprout || '',
+    title: 'GIẤY KHEN KHUYẾN KHÍCH (CẦN RÈN LUYỆN THÊM)',
+    note: 'Cảm ơn em đã tham gia rèn luyện! Hãy xem lại giải thích từng câu và ôn Cẩm nang 62 trang rồi thử lại nhé!',
+    badgeCls: 'bg-rose-100 text-rose-900 border-rose-300',
+    primary: '#BE123C',
+    accent: '#F43F5E',
+    soft: '#FFF1F2',
+    navy: '#881337'
+  };
+}
+
+window.getFiveTierGiayKhen = function (correctCount, totalCount) {
+  const base = getFiveTierEval(correctCount, totalCount);
+  const tplList = Array.isArray(window.__CERT_TEMPLATES__) ? window.__CERT_TEMPLATES__ : null;
+  if (tplList) {
+    const hit = tplList.find(t => String(t.tier || '').toLowerCase() === String(base.tier || '').toLowerCase());
+    if (hit) {
+      return {
+        ...base,
+        title: String(hit.title || base.title).replace(/CHỨNG NHẬN THAM GIA/gi, 'GIẤY KHEN KHUYẾN KHÍCH'),
+        note: hit.note || base.note
+      };
+    }
+  }
+  return base;
+};
+
+function drawQuizCertificate(canvas, info) {
+  if (!canvas) return;
+  const W = 1400, H = 990;
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const ev = info.evalInfo || getFiveTierEval(info.correct || 0, info.total || 20);
+
+  // Warm ivory certificate paper background
+  const bg = ctx.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, '#FFFFFF');
+  bg.addColorStop(0.5, ev.soft || '#EFF6FF');
+  bg.addColorStop(1, '#FFFFFF');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle radial centerpiece glow
+  const rad = ctx.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, 520);
+  rad.addColorStop(0, 'rgba(99, 102, 241, 0.05)');
+  rad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  ctx.fillStyle = rad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Outer royal border + inner fine border
+  ctx.strokeStyle = ev.navy || '#1E3A8A';
+  ctx.lineWidth = 14;
+  ctx.strokeRect(32, 32, W - 64, H - 64);
+
+  ctx.strokeStyle = ev.accent || '#3B82F6';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(52, 52, W - 104, H - 104);
+
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(64, 64, W - 128, H - 128);
+
+  // Ornamental corner accents
+  const corners = [[52, 52, 1, 1], [W - 52, 52, -1, 1], [52, H - 52, 1, -1], [W - 52, H - 52, -1, -1]];
+  corners.forEach(([cx, cy, dx, dy]) => {
+    ctx.fillStyle = ev.accent || '#3B82F6';
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + dx * 54, cy);
+    ctx.lineTo(cx, cy + dy * 54);
+    ctx.closePath();
+    ctx.fill();
+  });
+
+  // Top program header
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#475569';
+  ctx.font = '700 22px "Segoe UI", system-ui, sans-serif';
+  ctx.fillText('CHƯƠNG TRÌNH GIÁO DỤC CÔNG DÂN SỐ · TỈNH TÁO ONLINE', W / 2, 128);
+
+  // Decorative divider
+  ctx.strokeStyle = ev.accent || '#3B82F6';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(W / 2 - 180, 148);
+  ctx.lineTo(W / 2 + 180, 148);
+  ctx.stroke();
+
+  // Main title
+  ctx.fillStyle = ev.navy || '#1E3A8A';
+  ctx.font = '900 62px "Segoe UI", system-ui, sans-serif';
+  ctx.fillText('GIẤY KHEN CÔNG DÂN SỐ', W / 2, 224);
+
+  // Subtitle
+  ctx.fillStyle = '#64748B';
+  ctx.font = '600 25px "Segoe UI", system-ui, sans-serif';
+  ctx.fillText('Trân trọng ghi nhận và khen thưởng học sinh:', W / 2, 286);
+
+  // Student Name / Nickname
+  ctx.fillStyle = '#0F172A';
+  ctx.font = '900 54px "Segoe UI", system-ui, sans-serif';
+  ctx.fillText(String(info.nickname || 'Công dân số'), W / 2, 362);
+
+  // Class & Level line
+  ctx.fillStyle = '#334155';
+  ctx.font = '700 26px "Segoe UI", system-ui, sans-serif';
+  ctx.fillText(`Lớp: ${info.className || 'Tự do'}   ·   Cấp học: ${info.levelLabel || 'Công dân số'}`, W / 2, 412);
+
+  // Achievement text
+  ctx.fillStyle = '#475569';
+  ctx.font = '600 24px "Segoe UI", system-ui, sans-serif';
+  ctx.fillText(`Đã hoàn thành trọn vẹn bộ ${info.total || 20} tình huống Công dân số (5 chủ đề an toàn mạng)`, W / 2, 468);
+
+  // Prominent Rating Ribbon Pill
+  const ribW = 620, ribH = 84, ribX = (W - ribW) / 2, ribY = 502;
+  const ribGrad = ctx.createLinearGradient(ribX, ribY, ribX + ribW, ribY);
+  ribGrad.addColorStop(0, ev.navy || '#1E3A8A');
+  ribGrad.addColorStop(0.5, ev.primary || '#1D4ED8');
+  ribGrad.addColorStop(1, ev.accent || '#3B82F6');
+  ctx.fillStyle = ribGrad;
+  const drawRR = (x, y, w, h, r) => {
+    const rr = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rr);
+    ctx.arcTo(x + w, y + h, x, y + h, rr);
+    ctx.arcTo(x, y + h, x, y, rr);
+    ctx.arcTo(x, y, x + w, y, rr);
+    ctx.closePath();
+  };
+  drawRR(ribX, ribY, ribW, ribH, 42);
+  ctx.fill();
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '900 34px "Segoe UI", system-ui, sans-serif';
+  ctx.fillText(`XẾP LOẠI: ${String(ev.tier || 'HOÀN THÀNH').toUpperCase()}`, W / 2, ribY + 54);
+
+  // Metrics boxes
+  const stats = [
+    { label: 'KẾT QUẢ', val: `${info.correct ?? 0} / ${info.total || 20} câu đúng` },
+    { label: 'TỶ LỆ CHÍNH XÁC', val: `${info.pct ?? 0}%` },
+    { label: 'ĐIỂM THƯỞNG', val: `${info.score ?? 0} XP` }
+  ];
+  const boxW = 310, boxH = 92, gap = 36;
+  const startX = (W - (boxW * 3 + gap * 2)) / 2;
+  stats.forEach((st, i) => {
+    const bx = startX + i * (boxW + gap);
+    const by = 618;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+    ctx.lineWidth = 2;
+    drawRR(bx, by, boxW, boxH, 18);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#64748B';
+    ctx.font = '700 17px "Segoe UI", system-ui, sans-serif';
+    ctx.fillText(st.label, bx + boxW / 2, by + 32);
+    ctx.fillStyle = ev.primary || '#1D4ED8';
+    ctx.font = '900 28px "Segoe UI", system-ui, sans-serif';
+    ctx.fillText(st.val, bx + boxW / 2, by + 70);
+  });
+
+  // Commendation line
+  ctx.fillStyle = '#334155';
+  ctx.font = 'italic 600 22px "Segoe UI", system-ui, sans-serif';
+  ctx.fillText(`"${ev.note || ''}"`, W / 2, 764);
+
+  // Footer left: Date & Code / Level
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#475569';
+  ctx.font = '600 21px "Segoe UI", system-ui, sans-serif';
+  ctx.fillText(`Ngày cấp: ${info.dateStr || new Date().toLocaleDateString('vi-VN')}${info.certCode ? `   ·   Mã Giấy Khen: ${info.certCode}` : ''}`, 120, 862);
+  ctx.fillStyle = '#94A3B8';
+  ctx.font = '600 18px "Segoe UI", system-ui, sans-serif';
+  ctx.fillText(info.teacherLine || 'Học mà chơi · Kết nối an toàn · Không tổn thương', 120, 896);
+
+  // Footer right: Official Stamp Seal
+  const sx = W - 255, sy = 856;
+  ctx.save();
+  ctx.translate(sx, sy);
+  ctx.rotate(-0.08);
+  ctx.strokeStyle = ev.primary || '#1D4ED8';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(0, 0, 68, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.arc(0, 0, 56, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.textAlign = 'center';
+  ctx.fillStyle = ev.primary || '#1D4ED8';
+  ctx.font = '900 15px "Segoe UI", system-ui, sans-serif';
+  ctx.fillText('TỈNH TÁO ONLINE', 0, -10);
+  ctx.font = '800 13px "Segoe UI", system-ui, sans-serif';
+  ctx.fillText('GIẤY KHEN', 0, 12);
+  ctx.font = '700 12px "Segoe UI", system-ui, sans-serif';
+  ctx.fillText(String(ev.tier || '').toUpperCase(), 0, 32);
+  ctx.restore();
+}
+window.drawUnifiedGiayKhen = drawQuizCertificate;
+
 function startHomeCampaign() {
   if (typeof window.hasConfirmedRoleForPlay === 'function' && !window.hasConfirmedRoleForPlay()) {
     window.requireRoleBeforePlay(
@@ -2759,7 +3077,13 @@ function startHomeCampaign() {
             <span class="inline-flex items-center gap-1.5 rounded-full bg-purple-100 px-3 py-1 text-xs sm:text-sm font-bold text-purple-800">${tIconSvg}<span>Chủ đề ${tNum}/5: ${escapeHtml(t.title)}</span></span>
             <span class="rounded-full bg-emerald-100 px-2.5 py-1 text-xs sm:text-sm font-bold text-emerald-800">${escapeHtml(q.difficulty)}</span>
           </div>
-          <span class="inline-flex items-center gap-1 rounded-full bg-pink-100 px-3.5 py-1 text-xs sm:text-sm font-extrabold text-pink-800">${ic.star || ''}<span>${totalScore} XP</span></span>
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center gap-1 rounded-full bg-pink-100 px-3.5 py-1 text-xs sm:text-sm font-extrabold text-pink-800">${ic.star || ''}<span>${totalScore} XP</span></span>
+            <button type="button" id="hq-fullscreen-btn" onclick="if(typeof window.toggleElementFullscreen==='function') window.toggleElementFullscreen(document.getElementById('home-quiz-view'), this)" class="inline-flex items-center gap-1 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 text-xs font-extrabold text-blue-800 transition" title="Mở chế độ toàn màn hình">
+              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+              <span>Toàn màn hình</span>
+            </button>
+          </div>
         </div>
 
         <div class="space-y-1.5">
@@ -2791,9 +3115,9 @@ function startHomeCampaign() {
             <div id="hq-options" class="space-y-3">
               ${opts.map((opt, i) => `
                 <div class="relative flex items-stretch gap-2">
-                  <button type="button" data-i="${i}" class="hq-opt option-btn flex flex-1 items-center gap-3.5 rounded-2xl border-2 border-pink-100 bg-white p-4 sm:p-5 pr-12 text-left text-base sm:text-lg font-semibold leading-snug text-slate-800">
+                  <button type="button" data-i="${i}" class="hq-opt option-btn flex flex-1 min-w-0 items-center gap-3.5 rounded-2xl border-2 border-pink-100 bg-white p-4 sm:p-5 pr-12 text-left text-base sm:text-lg font-semibold leading-snug text-slate-800">
                     <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-pink-100 text-sm sm:text-base font-extrabold text-pink-700">${String.fromCharCode(65 + i)}</span>
-                    <span>${escapeHtml(qv ? qv.stripKeyboardEmojis(opt) : opt)}</span>
+                    <span class="min-w-0 flex-1 break-words">${escapeHtml(qv ? qv.stripKeyboardEmojis(opt) : opt)}</span>
                   </button>
                   <button type="button" data-speak-opt="${i}" title="Nghe đọc đáp án ${String.fromCharCode(65 + i)}" aria-label="Nghe đọc đáp án ${String.fromCharCode(65 + i)}" class="hq-opt-speak absolute right-3 top-1/2 -translate-y-1/2 z-20 flex h-8 w-8 items-center justify-center rounded-xl border border-indigo-100 bg-indigo-50/95 text-indigo-700 hover:bg-indigo-100 transition">${ic.speaker || 'A'}</button>
                 </div>

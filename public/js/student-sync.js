@@ -540,4 +540,176 @@
     document.getElementById('social-search')?.addEventListener('input', loadApprovedPosts);
     loadApprovedPosts();
   }
+
+  // ==================== LUCIAN UX/UI #429 SOCIAL COMMAND SEARCH ====================
+  function initSocialU429Search() {
+    const root = document.getElementById('social-u429');
+    if (!root || root.dataset.u429Bound) return;
+    root.dataset.u429Bound = '1';
+
+    const input = root.querySelector('.u429-in');
+    const kbd = root.querySelector('.u429-kb');
+    const pill = root.querySelector('.u429-pill');
+    const lb = root.querySelector('.u429-lb');
+    const live = root.querySelector('.u429-live');
+    if (!input || !pill || !lb) return;
+
+    const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
+    const uid = 'u429soc' + Math.random().toString(36).slice(2, 6);
+    lb.id = uid + 'lb';
+    input.setAttribute('aria-controls', lb.id);
+    if (kbd) kbd.textContent = mac ? '⌘K' : 'Ctrl K';
+
+    const ICONS = {
+      video: '<polygon points="6 4 20 12 6 20 6 4"/>',
+      doc: '<path d="M14 3H7.5A2.5 2.5 0 0 0 5 5.5v13A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+      post: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+      topic: '<circle cx="12" cy="12" r="9"/><path d="M12 8v4l2.5 2.5"/>'
+    };
+
+    const STATIC_SUGGESTIONS = [
+      ['topic', 'Phòng chống lừa đảo trực tuyến & OTP', 'Chuyên mục'],
+      ['topic', 'Mật khẩu mạnh & Xác thực 2 lớp (2FA)', 'Chuyên mục'],
+      ['topic', 'Bảo vệ dữ liệu cá nhân & Quyền riêng tư', 'Chuyên mục'],
+      ['topic', 'Ứng xử văn minh & Chống bắt nạt mạng', 'Chuyên mục'],
+      ['topic', 'Bản quyền số Creative Commons & AI', 'Chuyên mục'],
+      ['doc', 'Cẩm nang Công dân số 62 trang', 'Tài liệu'],
+      ['video', 'Video tuyên truyền an toàn không gian mạng', 'Video']
+    ];
+
+    let livePool = [];
+    let list = [];
+    let act = -1;
+
+    function collectLiveItems() {
+      const seen = new Set();
+      const out = [];
+      const add = (kind, title, meta) => {
+        const cleanTitle = String(title || '').trim();
+        if (!cleanTitle || seen.has(cleanTitle.toLowerCase())) return;
+        seen.add(cleanTitle.toLowerCase());
+        out.push([kind, cleanTitle, meta]);
+      };
+      document.querySelectorAll('#comm-approved-wrap article h4').forEach(h => add('post', h.textContent, 'Cộng đồng'));
+      document.querySelectorAll('#articles-grid article h3, #articles-grid article h4').forEach(h => {
+        const card = h.closest('article');
+        const badgeText = (card?.querySelector('span')?.textContent || '').toUpperCase();
+        const kind = badgeText.includes('VIDEO') ? 'video' : 'doc';
+        const meta = badgeText.includes('VIDEO') ? 'Video' : (badgeText.includes('TÀI LIỆU') ? 'Tài liệu' : 'Bài viết');
+        add(kind, h.textContent, meta);
+      });
+      STATIC_SUGGESTIONS.forEach(([k, t, m]) => add(k, t, m));
+      livePool = out;
+    }
+
+    function hl(s, t) {
+      const i = s.toLowerCase().indexOf(t);
+      if (i < 0) return escHtml(s);
+      return escHtml(s.slice(0, i)) + '<mark>' + escHtml(s.slice(i, i + t.length)) + '</mark>' + escHtml(s.slice(i + t.length));
+    }
+
+    function setOpen(v) {
+      root.classList.toggle('is-open', v);
+      input.setAttribute('aria-expanded', v ? 'true' : 'false');
+      if (!v) input.removeAttribute('aria-activedescendant');
+    }
+
+    function paint(jump) {
+      Array.prototype.forEach.call(lb.querySelectorAll('.u429-o'), (o, i) => {
+        o.setAttribute('aria-selected', i === act ? 'true' : 'false');
+      });
+      if (jump) { pill.style.transition = 'none'; void pill.offsetWidth; }
+      pill.style.setProperty('--py', (Math.max(0, act) * 40) + 'px');
+      pill.style.setProperty('--po', act >= 0 ? 1 : 0);
+      if (jump) { void pill.offsetWidth; pill.style.transition = ''; }
+      if (act >= 0) input.setAttribute('aria-activedescendant', uid + act);
+      else input.removeAttribute('aria-activedescendant');
+    }
+
+    function renderList() {
+      collectLiveItems();
+      const t = input.value.trim().toLowerCase();
+      if (!t) {
+        list = livePool.slice(0, 5);
+      } else {
+        list = livePool
+          .filter(d => d[1].toLowerCase().includes(t) || d[2].toLowerCase().includes(t))
+          .sort((a, b) => (a[1].toLowerCase().indexOf(t) === 0 ? 0 : 1) - (b[1].toLowerCase().indexOf(t) === 0 ? 0 : 1))
+          .slice(0, 5);
+      }
+      lb.innerHTML = list.length ? list.map((d, i) => {
+        const ic = `<span class="u429-ic" aria-hidden="true"><svg viewBox="0 0 24 24">${ICONS[d[0]] || ICONS.doc}</svg></span>`;
+        return `<div class="u429-o" role="option" id="${uid + i}" aria-selected="false" style="--i:${i}">${ic}<span class="u429-t">${t ? hl(d[1], t) : escHtml(d[1])}</span><span class="u429-m">${escHtml(d[2])}</span><span class="u429-en" aria-hidden="true">↵</span></div>`;
+      }).join('') : '<div class="u429-no">Không tìm thấy nội dung phù hợp</div>';
+
+      const was = root.classList.contains('is-open');
+      setOpen(true);
+      if (!was) {
+        Array.prototype.forEach.call(lb.children, o => {
+          o.style.animation = 'none'; void o.offsetWidth; o.style.animation = '';
+        });
+      }
+      act = list.length ? 0 : -1;
+      paint(true);
+      if (live) live.textContent = list.length ? `${list.length} gợi ý` : 'Không có kết quả';
+    }
+
+    function choose(i) {
+      const d = list[i];
+      if (!d) return;
+      input.value = d[1];
+      setOpen(false);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      setOpen(false);
+    }
+
+    input.addEventListener('input', () => renderList());
+    input.addEventListener('focus', () => renderList());
+    input.addEventListener('keydown', (e) => {
+      const open = root.classList.contains('is-open');
+      if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && list.length) {
+        e.preventDefault();
+        if (!open) { renderList(); return; }
+        act = (act + (e.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length;
+        paint(false);
+      } else if (e.key === 'Enter' && open && act >= 0) {
+        e.preventDefault();
+        choose(act);
+      } else if (e.key === 'Escape' && open) {
+        e.preventDefault();
+        e.stopPropagation();
+        setOpen(false);
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      const tab = document.getElementById('tab-articles');
+      if (!tab || tab.classList.contains('hidden')) return;
+      if ((e.metaKey || e.ctrlKey) && (e.key === 'k' || e.key === 'K')) {
+        e.preventDefault();
+        input.focus({ preventScroll: true });
+        input.select();
+        renderList();
+      }
+    });
+    root.querySelector('.u429-dd')?.addEventListener('mousedown', (e) => e.preventDefault());
+    lb.addEventListener('pointermove', (e) => {
+      const o = e.target.closest('.u429-o');
+      if (!o) return;
+      const i = Array.prototype.indexOf.call(lb.children, o);
+      if (i !== act) { act = i; paint(false); }
+    });
+    lb.addEventListener('click', (e) => {
+      const o = e.target.closest('.u429-o');
+      if (o) choose(Array.prototype.indexOf.call(lb.children, o));
+    });
+    root.addEventListener('focusout', (e) => {
+      if (!e.relatedTarget || !root.contains(e.relatedTarget)) setOpen(false);
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => setTimeout(initSocialU429Search, 300));
+  } else {
+    setTimeout(initSocialU429Search, 300);
+  }
 })();

@@ -123,7 +123,10 @@
 
   window.closeMinigamePlayer = function () {
     const frame = document.getElementById('minigame-frame');
-    if (frame) { frame.removeAttribute('src'); frame.srcdoc = ''; }
+    if (frame) {
+      frame.removeAttribute('srcdoc');
+      frame.removeAttribute('src');
+    }
     document.getElementById('minigame-player-card')?.classList.add('hidden');
     document.getElementById('minigame-hub')?.classList.remove('hidden');
   };
@@ -151,7 +154,10 @@
     if (subEl) subEl.textContent = meta.sub;
     document.getElementById('minigame-hub')?.classList.add('hidden');
     document.getElementById('minigame-player-card')?.classList.remove('hidden');
-    if (frame) frame.src = meta.url;
+    if (frame) {
+      frame.removeAttribute('srcdoc');
+      frame.src = meta.url;
+    }
   };
 
   document.getElementById('btn-launch-mg-trieuphu')?.addEventListener('click', () => window.launchMinigame('trieuphu'));

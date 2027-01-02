@@ -2067,9 +2067,13 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
               <span class="inline-flex items-center gap-1 rounded-full bg-purple-100 px-3 py-1 text-xs font-bold text-purple-800">${tSvg}<span>${escH(t.title)}</span></span>
               <span class="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800">${escH(q.difficulty || 'Hiểu')}</span>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-1.5 sm:gap-2">
               <span id="clq-timer" class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 font-mono text-xs font-extrabold text-amber-800">${ic.clock || ''}<span>${formatTime(secondsLeft)}</span></span>
               <span class="inline-flex items-center gap-1 rounded-full bg-pink-100 px-3 py-1 text-xs font-extrabold text-pink-800">${ic.star || ''}<span>${totalXp} XP</span></span>
+              <button type="button" id="clq-fullscreen-btn" onclick="if(typeof window.toggleElementFullscreen==='function') window.toggleElementFullscreen(document.getElementById('classroom-play-view'), this)" class="inline-flex items-center gap-1 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 text-[11px] font-extrabold text-blue-800 transition" title="Toàn màn hình">
+                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+                <span class="hidden sm:inline">Toàn màn hình</span>
+              </button>
             </div>
           </div>
 
@@ -2089,9 +2093,9 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
 
           <div id="clq-options" class="space-y-2.5">
             ${opts.map((opt, i) => `
-              <button type="button" data-i="${i}" class="clq-opt option-btn flex w-full items-center gap-3 rounded-2xl border-2 border-pink-100 bg-white p-3.5 text-left text-sm font-medium text-slate-800">
-                <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-pink-100 text-xs font-extrabold text-pink-700">${String.fromCharCode(65 + i)}</span>
-                <span>${escH(qv ? qv.stripKeyboardEmojis(opt) : opt)}</span>
+              <button type="button" data-i="${i}" class="clq-opt option-btn flex w-full min-w-0 items-center gap-3 rounded-2xl border-2 border-slate-200 bg-white p-3.5 text-left text-sm font-medium text-slate-800">
+                <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-xs font-extrabold text-blue-700">${String.fromCharCode(65 + i)}</span>
+                <span class="min-w-0 flex-1 break-words">${escH(qv ? qv.stripKeyboardEmojis(opt) : opt)}</span>
               </button>
             `).join('')}
           </div>
@@ -2124,8 +2128,23 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
 
           quizEl.querySelectorAll('.clq-opt').forEach((b, i) => {
             b.disabled = true;
-            if (i === Number(q.correct_index)) b.classList.add('border-emerald-500', 'bg-emerald-50');
-            else if (i === chosen && !ok) b.classList.add('border-rose-500', 'bg-rose-50');
+            b.classList.remove('bg-white', 'border-slate-200', 'border-pink-100', 'text-slate-800', 'font-medium');
+            const badgeEl = b.querySelector('span:first-child');
+            if (i === Number(q.correct_index)) {
+              b.classList.add(ok ? 'ans-correct' : 'ans-correct-reveal', 'border-emerald-600', 'bg-emerald-100', 'text-emerald-950', 'font-extrabold');
+              if (badgeEl) {
+                badgeEl.textContent = '✓';
+                badgeEl.className = 'flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-xs font-extrabold text-white';
+              }
+            } else if (i === chosen && !ok) {
+              b.classList.add('ans-wrong', 'border-rose-600', 'bg-rose-100', 'text-rose-950', 'font-extrabold');
+              if (badgeEl) {
+                badgeEl.textContent = '✕';
+                badgeEl.className = 'flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-rose-600 text-xs font-extrabold text-white';
+              }
+            } else {
+              b.classList.add('ans-dim');
+            }
           });
 
           const fb = document.getElementById('clq-fb');
@@ -2225,7 +2244,7 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
 
           <!-- Giấy khen Công dân số thống nhất 5 mức -->
           <div class="hq-cert-frame text-left">
-            <canvas id="clq-student-cert-canvas" width="1400" height="990" class="w-full rounded-xl"></canvas>
+            <canvas id="clq-student-cert-canvas" width="1400" height="990" class="block w-full h-auto rounded-xl"></canvas>
           </div>
 
           <div class="flex flex-wrap justify-center gap-2.5">
