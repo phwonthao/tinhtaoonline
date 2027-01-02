@@ -6318,12 +6318,141 @@ body.app-dark .app-toast-close:hover {
   display: block;
   pointer-events: none;
   filter: drop-shadow(0 2px 4px rgba(15, 23, 42, 0.16));
+  will-change: transform;
 }
+/* Staggered spring entrance when tray opens */
+.social-react-wrap:hover .social-react-opt,
+.social-react-wrap.is-open .social-react-opt,
+.social-react-wrap:focus-within .social-react-opt {
+  animation: socialReactStagger 0.36s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+  animation-delay: calc(var(--ri, 0) * 32ms);
+}
+@keyframes socialReactStagger {
+  0% { opacity: 0; transform: translateY(14px) scale(0.5); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Signature continuous animations for each of the 6 reactions */
+.social-react-wrap:hover .social-react-opt[data-reaction="like"] img,
+.social-react-wrap.is-open .social-react-opt[data-reaction="like"] img,
+#ar-react-strip .social-react-opt[data-ar-react="like"]:hover img,
+.social-react-btn-img.react-anim-like {
+  animation: srAnimLike 1.15s ease-in-out infinite;
+}
+.social-react-wrap:hover .social-react-opt[data-reaction="love"] img,
+.social-react-wrap.is-open .social-react-opt[data-reaction="love"] img,
+#ar-react-strip .social-react-opt[data-ar-react="love"]:hover img,
+.social-react-btn-img.react-anim-love {
+  animation: srAnimLove 1.05s ease-in-out infinite;
+}
+.social-react-wrap:hover .social-react-opt[data-reaction="care"] img,
+.social-react-wrap.is-open .social-react-opt[data-reaction="care"] img,
+#ar-react-strip .social-react-opt[data-ar-react="care"]:hover img,
+.social-react-btn-img.react-anim-care {
+  animation: srAnimCare 1.35s ease-in-out infinite;
+}
+.social-react-wrap:hover .social-react-opt[data-reaction="haha"] img,
+.social-react-wrap.is-open .social-react-opt[data-reaction="haha"] img,
+#ar-react-strip .social-react-opt[data-ar-react="haha"]:hover img,
+.social-react-btn-img.react-anim-haha {
+  animation: srAnimHaha 0.78s ease-in-out infinite;
+}
+.social-react-wrap:hover .social-react-opt[data-reaction="sad"] img,
+.social-react-wrap.is-open .social-react-opt[data-reaction="sad"] img,
+#ar-react-strip .social-react-opt[data-ar-react="sad"]:hover img,
+.social-react-btn-img.react-anim-sad {
+  animation: srAnimSad 1.65s ease-in-out infinite;
+}
+.social-react-wrap:hover .social-react-opt[data-reaction="angry"] img,
+.social-react-wrap.is-open .social-react-opt[data-reaction="angry"] img,
+#ar-react-strip .social-react-opt[data-ar-react="angry"]:hover img,
+.social-react-btn-img.react-anim-angry {
+  animation: srAnimAngry 0.48s ease-in-out infinite;
+}
+
+/* Energized motion + glow when hovering a specific reaction */
 .social-react-opt:hover,
 .social-react-opt:focus-visible {
-  transform: translateY(-7px) scale(1.32);
+  transform: translateY(-9px) scale(1.38);
   z-index: 2;
   outline: none;
+}
+.social-react-opt[data-reaction="like"]:hover img { animation-duration: 0.65s; filter: drop-shadow(0 5px 10px rgba(24, 119, 242, 0.45)); }
+.social-react-opt[data-reaction="love"]:hover img { animation-duration: 0.7s; filter: drop-shadow(0 5px 10px rgba(243, 62, 88, 0.5)); }
+.social-react-opt[data-reaction="care"]:hover img { animation-duration: 0.8s; filter: drop-shadow(0 5px 10px rgba(245, 158, 11, 0.48)); }
+.social-react-opt[data-reaction="haha"]:hover img { animation-duration: 0.48s; filter: drop-shadow(0 5px 10px rgba(234, 179, 8, 0.5)); }
+.social-react-opt[data-reaction="sad"]:hover img { animation-duration: 1.05s; filter: drop-shadow(0 5px 10px rgba(37, 99, 235, 0.42)); }
+.social-react-opt[data-reaction="angry"]:hover img { animation-duration: 0.3s; filter: drop-shadow(0 5px 12px rgba(234, 88, 12, 0.55)); }
+
+@keyframes srAnimLike {
+  0%, 100% { transform: rotate(0deg) translateY(0) scale(1); }
+  25% { transform: rotate(-16deg) translateY(-3px) scale(1.08); }
+  55% { transform: rotate(12deg) translateY(-1px) scale(1.04); }
+  80% { transform: rotate(-6deg) translateY(0) scale(1); }
+}
+@keyframes srAnimLove {
+  0%, 100% { transform: scale(1); }
+  18% { transform: scale(1.17); }
+  34% { transform: scale(1.01); }
+  52% { transform: scale(1.2); }
+  74% { transform: scale(1); }
+}
+@keyframes srAnimCare {
+  0%, 100% { transform: rotate(-8deg) scale(1); }
+  35% { transform: rotate(10deg) translateY(-2px) scale(1.1); }
+  65% { transform: rotate(-10deg) translateY(-1px) scale(1.06); }
+}
+@keyframes srAnimHaha {
+  0%, 100% { transform: translateY(0) rotate(0deg) scale(1, 1); }
+  25% { transform: translateY(-4px) rotate(-9deg) scale(1.09, 0.93); }
+  50% { transform: translateY(0) rotate(0deg) scale(0.95, 1.06); }
+  75% { transform: translateY(-3px) rotate(9deg) scale(1.08, 0.94); }
+}
+@keyframes srAnimSad {
+  0%, 100% { transform: translateY(0) rotate(-5deg) scale(1); }
+  50% { transform: translateY(2.5px) rotate(6deg) scale(0.95, 1.03); }
+}
+@keyframes srAnimAngry {
+  0%, 100% { transform: translate(0, 0) rotate(0deg) scale(1.03); }
+  20% { transform: translate(-2px, -1px) rotate(-7deg) scale(1.09); }
+  40% { transform: translate(2px, 0) rotate(7deg) scale(1.06); }
+  60% { transform: translate(-2px, 1px) rotate(-6deg) scale(1.1); }
+  80% { transform: translate(2px, -1px) rotate(6deg) scale(1.05); }
+}
+
+/* Flying particle burst on reaction click */
+.social-react-burst {
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  transform: translate(-50%, -50%);
+  animation: srBurstFly 0.78s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes srBurstFly {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.45) rotate(0deg);
+  }
+  28% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--bx, 0px) * 0.45), calc(-50% + var(--by, -48px) * 0.5)) scale(1.22) rotate(var(--br, 14deg));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--bx, 0px)), calc(-50% + var(--by, -72px))) scale(0.7) rotate(calc(var(--br, 14deg) * 1.8));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .social-react-opt,
+  .social-react-opt img,
+  .social-react-btn-img,
+  .social-react-burst {
+    animation: none !important;
+  }
 }
 .social-react-opt.is-active::before {
   content: "";

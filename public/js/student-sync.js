@@ -529,7 +529,10 @@
             if (!btn || !window.__SOCIAL_REACTIONS__) return;
             const key = btn.dataset.key;
             const rid = btn.dataset.action === 'react' ? (btn.dataset.reaction || 'like') : '__toggle__';
-            window.__SOCIAL_REACTIONS__.apply('community', key, rid);
+            const res = window.__SOCIAL_REACTIONS__.apply('community', key, rid);
+            if (res && res.myReaction && typeof window.__SOCIAL_REACTIONS__.burst === 'function') {
+              window.__SOCIAL_REACTIONS__.burst(btn, res.myReaction);
+            }
             loadApprovedPosts();
           });
         }

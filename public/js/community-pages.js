@@ -757,20 +757,51 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
       </div>`;
   }
 
+  function spawnReactionBurst(anchorEl, reactionId) {
+    const meta = getReactionMeta(reactionId);
+    if (!meta || !anchorEl || typeof anchorEl.getBoundingClientRect !== 'function') return;
+    const rect = anchorEl.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const spreads = [
+      { bx: -34, by: -64, br: -18, sz: 22, delay: 0 },
+      { bx: -14, by: -82, br: -8,  sz: 26, delay: 35 },
+      { bx: 6,   by: -90, br: 10,  sz: 28, delay: 15 },
+      { bx: 26,  by: -76, br: 18,  sz: 23, delay: 55 },
+      { bx: 42,  by: -58, br: 24,  sz: 19, delay: 80 }
+    ];
+    spreads.forEach(sp => {
+      const img = document.createElement('img');
+      img.src = meta.img;
+      img.alt = '';
+      img.className = 'social-react-burst';
+      img.style.left = `${cx}px`;
+      img.style.top = `${cy}px`;
+      img.style.width = `${sp.sz}px`;
+      img.style.height = `${sp.sz}px`;
+      img.style.setProperty('--bx', `${sp.bx}px`);
+      img.style.setProperty('--by', `${sp.by}px`);
+      img.style.setProperty('--br', `${sp.br}deg`);
+      img.style.animationDelay = `${sp.delay}ms`;
+      document.body.appendChild(img);
+      setTimeout(() => img.remove(), 880 + sp.delay);
+    });
+  }
+
   function buildReactionPickerHtml(kind, key, myReaction) {
     const safeKind = escSocial(kind);
     const safeKey = escSocial(key);
     const active = getReactionMeta(myReaction);
     const btnIconHtml = active
-      ? `<img src="${active.img}" alt="" class="social-react-btn-img" aria-hidden="true" />`
+      ? `<img src="${active.img}" alt="" class="social-react-btn-img react-anim-${active.id}" aria-hidden="true" />`
       : `<svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11v9H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3Zm0 0 3.6-7.2A1.8 1.8 0 0 1 13.8 5v4h5a2 2 0 0 1 1.9 2.5l-1.5 6.2A2 2 0 0 1 17.3 20H7"/></svg>`;
     const btnStyle = active ? ` style="color:${active.color};"` : '';
     const btnLabel = active ? active.label : 'Thích';
     return `
       <div class="social-react-wrap" data-react-wrap="${safeKey}">
         <div class="social-react-tray" role="group" aria-label="Chọn cảm xúc">
-          ${SOCIAL_REACTIONS.map(r => `
-            <button type="button" data-action="react" data-kind="${safeKind}" data-key="${safeKey}" data-reaction="${r.id}" aria-label="${escSocial(r.label)}" class="social-react-opt${active && active.id === r.id ? ' is-active' : ''}">
+          ${SOCIAL_REACTIONS.map((r, idx) => `
+            <button type="button" data-action="react" data-kind="${safeKind}" data-key="${safeKey}" data-reaction="${r.id}" style="--ri:${idx}" aria-label="${escSocial(r.label)}" class="social-react-opt${active && active.id === r.id ? ' is-active' : ''}">
               <span class="social-react-tip">${escSocial(r.label)}</span>
               <img src="${r.img}" alt="${escSocial(r.label)}" loading="lazy" />
             </button>`).join('')}
@@ -846,6 +877,7 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
     getMeta: getReactionMeta,
     getStat: getPostStat,
     apply: applyReactionToPost,
+    burst: spawnReactionBurst,
     renderSummary: buildReactionSummaryHtml,
     renderPicker: buildReactionPickerHtml
   };
@@ -890,7 +922,7 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
       : 'inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs font-extrabold text-blue-700 transition hover:bg-blue-100';
     likeBtn.style.color = activeMeta ? activeMeta.color : '';
     likeBtn.innerHTML = activeMeta
-      ? `<img src="${activeMeta.img}" alt="" class="social-react-btn-img" aria-hidden="true" /><span>${escSocial(activeMeta.label)}</span>`
+      ? `<img src="${activeMeta.img}" alt="" class="social-react-btn-img react-anim-${activeMeta.id}" aria-hidden="true" /><span>${escSocial(activeMeta.label)}</span>`
       : '<svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11v9H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3Zm0 0 3.6-7.2A1.8 1.8 0 0 1 13.8 5v4h5a2 2 0 0 1 1.9 2.5l-1.5 6.2A2 2 0 0 1 17.3 20H7"/></svg><span>Thích</span>';
 
     let readerTray = document.getElementById('ar-react-strip');
@@ -907,14 +939,16 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
       </button>`).join('');
     readerTray.querySelectorAll('[data-ar-react]').forEach(rb => {
       rb.onclick = () => {
-        applyReactionToPost(activeReaderContext.kind === 'creation' ? 'creation' : 'post', activeReaderContext.key, rb.dataset.arReact);
+        const res = applyReactionToPost(activeReaderContext.kind === 'creation' ? 'creation' : 'post', activeReaderContext.key, rb.dataset.arReact);
+        if (res && res.myReaction) spawnReactionBurst(rb, res.myReaction);
         syncReaderActions();
         renderArticlesPage();
       };
     });
 
     likeBtn.onclick = () => {
-      applyReactionToPost(activeReaderContext.kind === 'creation' ? 'creation' : 'post', activeReaderContext.key, '__toggle__');
+      const res = applyReactionToPost(activeReaderContext.kind === 'creation' ? 'creation' : 'post', activeReaderContext.key, '__toggle__');
+      if (res && res.myReaction) spawnReactionBurst(likeBtn, res.myReaction);
       syncReaderActions();
       renderArticlesPage();
     };
@@ -1180,7 +1214,8 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
       }
       if (action === 'react') {
         const rid = btn.dataset.reaction || 'like';
-        applyReactionToPost(kind, key, rid);
+        const res = applyReactionToPost(kind, key, rid);
+        if (res && res.myReaction) spawnReactionBurst(btn, res.myReaction);
         grid.querySelectorAll('.social-react-wrap.is-open').forEach(w => w.classList.remove('is-open'));
         if (activeReaderContext && activeReaderContext.key === key) syncReaderActions();
         renderArticlesPage();
@@ -1191,7 +1226,8 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
           btn.dataset.longPressHandled = '';
           return;
         }
-        applyReactionToPost(kind, key, '__toggle__');
+        const res = applyReactionToPost(kind, key, '__toggle__');
+        if (res && res.myReaction) spawnReactionBurst(btn, res.myReaction);
         if (activeReaderContext && activeReaderContext.key === key) syncReaderActions();
         renderArticlesPage();
         return;
