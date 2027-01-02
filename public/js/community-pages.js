@@ -899,6 +899,13 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
     `;
   }
 
+  function safeHref(raw) {
+    const s = String(raw || '').trim();
+    if (!s || /^(javascript|data|vbscript|file):/i.test(s)) return '#';
+    if (/^(https?:\/\/|\/?(docs|assets)\/)/i.test(s)) return s;
+    return '#';
+  }
+
   function openPostReaderByKind(kind, key) {
     if (kind === 'article') {
       const id = key.replace(/^art:/, '');
@@ -906,7 +913,8 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
       if (!art) return;
       updatePostStat(key, cur => ({ ...cur, views: (cur.views || 0) + 1 }));
       renderArticlesPage();
-      const srcLinkHtml = art.sourceUrl ? `<div class="pt-3 border-t border-pink-100"><a href="${art.sourceUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 rounded-xl bg-pink-600 px-4 py-2 text-xs font-extrabold text-white shadow hover:bg-pink-700">🔗 Đọc bài gốc trên Báo Quân đội nhân dân ↗</a></div>` : '';
+      const safeArtUrl = safeHref(art.sourceUrl);
+      const srcLinkHtml = (art.sourceUrl && safeArtUrl !== '#') ? `<div class="pt-3 border-t border-pink-100"><a href="${escSocial(safeArtUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 rounded-xl bg-pink-600 px-4 py-2 text-xs font-extrabold text-white shadow hover:bg-pink-700">🔗 Đọc bài gốc trên Báo Quân đội nhân dân ↗</a></div>` : '';
       openReaderModal({
         badge: `${art.icon} ${art.badge}`,
         title: art.title,
@@ -937,8 +945,9 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
       const hlHtml = (vid.highlights && vid.highlights.length)
         ? `<div class="rounded-2xl bg-indigo-50/60 border border-indigo-100 p-4 space-y-2"><div class="text-xs font-extrabold uppercase tracking-wide text-indigo-700">📌 Nội dung trọng tâm trong video</div><ul class="list-disc pl-5 space-y-1.5 text-sm text-slate-700">${vid.highlights.map(h => `<li>${escSocial(h)}</li>`).join('')}</ul></div>`
         : '';
-      const driveBtn = vid.driveUrl
-        ? `<div class="pt-3 border-t border-pink-100"><a href="${escSocial(vid.driveUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-extrabold text-white shadow hover:bg-blue-700">☁️ Mở video gốc trên Google Drive ↗</a></div>`
+      const safeVidUrl = safeHref(vid.driveUrl);
+      const driveBtn = (vid.driveUrl && safeVidUrl !== '#')
+        ? `<div class="pt-3 border-t border-pink-100"><a href="${escSocial(safeVidUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-extrabold text-white shadow hover:bg-blue-700">☁️ Mở video gốc trên Google Drive ↗</a></div>`
         : '';
       openReaderModal({
         badge: `${vid.icon} VIDEO TUYÊN TRUYỀN · ${vid.badge}`,
@@ -1416,7 +1425,7 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
     return nouns[Math.floor(Math.random() * nouns.length)] + Math.floor(10 + Math.random() * 89);
   }
 
-  async function syncRoomResultToServer(tRow, entry) {
+  async function syncRoomResultToServer(tRow, entry, inviteCode) {
     const validTopics = ['password', 'scam', 'privacy', 'netiquette', 'copyright'];
     const mergedTopicStats = {};
     Object.entries(entry.topicStats || {}).forEach(([rawSlug, st], idx) => {
@@ -1440,12 +1449,19 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
         };
       });
 
-    // Ưu tiên 1 yêu cầu nguyên tử duy nhất (POST /api/classroom/submit) để lưu đồng thời HS + toàn bộ 5 chủ đề
+    // Ưu tiên 1 yêu cầu nguyên tử duy nhất (POST /api/classroom/submit) kèm invite_code / token xác thực
     try {
+      const headers = { 'Content-Type': 'application/json' };
+      try {
+        const tk = sessionStorage.getItem('dca_student_token') || localStorage.getItem('dca_student_token') || sessionStorage.getItem('dca_teacher_token') || '';
+        if (tk) headers.Authorization = `Bearer ${tk}`;
+      } catch (_) {}
       const batchResp = await fetch('/api/classroom/submit', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
+          invite_code: String(inviteCode || '').trim().toUpperCase(),
+          student_code: String(entry.student_code || tRow.student_code || '').trim().toUpperCase(),
           nickname: tRow.nickname,
           school_level: tRow.school_level,
           class_name: tRow.class_name,
@@ -1570,7 +1586,7 @@ const escH = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml
       el.textContent = text;
     };
 
-    syncRoomResultToServer(tRow, entry).then((res) => {
+    syncRoomResultToServer(tRow, entry, inviteCode).then((res) => {
       if (res && res.ok) {
         updateSyncBadge('ok', `Đã đồng bộ kết quả (${res.count}/5 chủ đề) về trang Giáo viên`);
         if (typeof window.renderTeacherPortal === 'function') {

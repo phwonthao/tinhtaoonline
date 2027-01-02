@@ -246,9 +246,27 @@
         const cls = String(stu?.class_name || 'TUDO').trim().toUpperCase();
         const lvl = String(stu?.school_level || (window.state && window.state.schoolLevel) || 'thcs');
         const av = String(stu?.avatar || 'stu-01');
+        let stuTok = '';
+        try { stuTok = sessionStorage.getItem('dca_student_token') || localStorage.getItem('dca_student_token') || ''; } catch (_) {}
+        if (!stuTok) {
+          try {
+            const lr = await fetch('/api/students/login', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ nickname: nick, school_level: lvl, class_name: cls, avatar: av })
+            });
+            const ld = await lr.json().catch(() => null);
+            if (lr.ok && ld?.token) {
+              stuTok = ld.token;
+              try { sessionStorage.setItem('dca_student_token', stuTok); } catch (_) {}
+            }
+          } catch (_) {}
+        }
+        const subHeaders = { 'Content-Type': 'application/json' };
+        if (stuTok) subHeaders.Authorization = `Bearer ${stuTok}`;
         resp = await fetch('/api/classroom/submit', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: subHeaders,
           body: JSON.stringify({
             nickname: nick,
             school_level: lvl,

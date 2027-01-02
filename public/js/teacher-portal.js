@@ -1709,7 +1709,7 @@
               <div class="flex flex-wrap items-center justify-end gap-1.5 pt-2.5 border-t border-slate-100">
                 ${(item.sourceType === 'link' || item.sourceType === 'video-link')
                   ? `<button type="button" data-lp-preview="${esc(item.id)}" class="rounded-xl bg-blue-50 hover:bg-blue-100 px-3 py-1.5 text-[11px] font-extrabold text-[#1769E8]">${item.sourceType === 'video-link' ? '▶ Xem video' : '👁 Xem nhanh'}</button>
-                     <a href="${esc(item.url || '#')}" target="_blank" rel="noopener noreferrer" class="rounded-xl bg-cyan-50 hover:bg-cyan-100 px-3 py-1.5 text-[11px] font-extrabold text-cyan-700">↗ Mở tab mới</a>`
+                     <a href="${esc((() => { const s = String(item.url || '').trim(); return (!s || /^(javascript|data|vbscript|file):/i.test(s) || !/^(https?:\/\/|\/?(docs|assets)\/)/i.test(s)) ? '#' : s; })())}" target="_blank" rel="noopener noreferrer" class="rounded-xl bg-cyan-50 hover:bg-cyan-100 px-3 py-1.5 text-[11px] font-extrabold text-cyan-700">↗ Mở tab mới</a>`
                   : `<button type="button" data-lp-preview="${esc(item.id)}" class="rounded-xl bg-blue-50 hover:bg-blue-100 px-3 py-1.5 text-[11px] font-extrabold text-[#1769E8]">${item.sourceType === 'video' || /\.(mp4|webm|mov|m4v|ogg)$/i.test(item.fileName || '') ? '▶ Xem video' : '👁 Xem nhanh'}</button>
                      <button type="button" data-lp-download="${esc(item.id)}" class="rounded-xl bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 text-[11px] font-extrabold text-emerald-700">⬇ Tải về</button>`
                 }
@@ -2023,9 +2023,14 @@
     const modal = document.createElement('div');
     modal.id = 'tp-lp-preview';
     modal.className = 'fixed inset-0 z-[198] flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-xs';
+    const safeTpHref = (u) => {
+      const s = String(u || '').trim();
+      if (!s || /^(javascript|data|vbscript|file):/i.test(s)) return '#';
+      return /^(https?:\/\/|blob:|\/?(docs|assets)\/)/i.test(s) ? s : '#';
+    };
     const actionBtn = (item.sourceType === 'link' || item.sourceType === 'video-link')
-      ? `<a href="${esc(item.url || '#')}" target="_blank" rel="noopener noreferrer" class="rounded-xl bg-blue-600 px-3 py-1.5 text-xs font-extrabold text-white">↗ Mở tab mới</a>`
-      : `<a href="${url}" download="${esc(item.fileName || item.title)}" class="rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-extrabold text-white">⬇ Tải về</a>`;
+      ? `<a href="${esc(safeTpHref(item.url))}" target="_blank" rel="noopener noreferrer" class="rounded-xl bg-blue-600 px-3 py-1.5 text-xs font-extrabold text-white">↗ Mở tab mới</a>`
+      : `<a href="${esc(safeTpHref(url))}" download="${esc(item.fileName || item.title)}" class="rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-extrabold text-white">⬇ Tải về</a>`;
 
     modal.innerHTML = `<div class="w-full max-w-4xl max-h-[92vh] flex flex-col rounded-3xl bg-white shadow-2xl overflow-hidden">
       <div class="flex items-center justify-between gap-2 px-5 py-3.5 border-b border-slate-100">

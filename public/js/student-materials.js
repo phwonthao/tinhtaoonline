@@ -452,9 +452,14 @@
     const modal = document.createElement('div');
     modal.id = 'sm-preview-modal';
     modal.className = 'fixed inset-0 z-[198] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs';
+    const safeMatHref = (u) => {
+      const s = String(u || '').trim();
+      if (!s || /^(javascript|data|vbscript|file):/i.test(s)) return '#';
+      return /^(https?:\/\/|blob:|\/?(docs|assets)\/)/i.test(s) ? s : '#';
+    };
     const actionBtn = (item.sourceType === 'link' || item.sourceType === 'video-link')
-      ? `<a href="${esc(item.url || '#')}" target="_blank" rel="noopener noreferrer" class="sml-modal-cta">${LUCIDE.externalLink}<span>Truy cập tài liệu</span></a>`
-      : `<a href="${url}" download="${esc(item.fileName || item.title)}" class="sml-modal-cta">${LUCIDE.download}<span>Truy cập tài liệu</span></a>`;
+      ? `<a href="${esc(safeMatHref(item.url))}" target="_blank" rel="noopener noreferrer" class="sml-modal-cta">${LUCIDE.externalLink}<span>Truy cập tài liệu</span></a>`
+      : `<a href="${esc(safeMatHref(url))}" download="${esc(item.fileName || item.title)}" class="sml-modal-cta">${LUCIDE.download}<span>Truy cập tài liệu</span></a>`;
 
     modal.innerHTML = `<div class="w-full max-w-4xl max-h-[92vh] flex flex-col rounded-2xl bg-white shadow-2xl overflow-hidden border border-slate-200">
       <div class="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-slate-200 bg-white">
@@ -529,7 +534,7 @@
             ${LUCIDE.eye}<span>Xem nội dung</span>
           </button>
           ${isLink
-            ? `<a href="${esc(item.url || '#')}" target="_blank" rel="noopener noreferrer" class="sml-btn-primary">${LUCIDE.externalLink}<span>Truy cập tài liệu</span></a>`
+            ? `<a href="${esc((() => { const s = String(item.url || '').trim(); return (!s || /^(javascript|data|vbscript|file):/i.test(s) || !/^(https?:\/\/|\/?(docs|assets)\/)/i.test(s)) ? '#' : s; })())}" target="_blank" rel="noopener noreferrer" class="sml-btn-primary">${LUCIDE.externalLink}<span>Truy cập tài liệu</span></a>`
             : `<button type="button" data-sm-download="${esc(item.id)}" class="sml-btn-primary">${LUCIDE.download}<span>Truy cập tài liệu</span></button>`
           }
         </div>

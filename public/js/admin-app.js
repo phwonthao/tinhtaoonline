@@ -761,7 +761,7 @@
                         <p class="text-xs text-slate-500">${esc(m.description || '')}</p>
                       </div>
                       <div class="flex items-center justify-between border-t border-slate-100 pt-2">
-                        <a href="${esc(m.url.startsWith('http') ? m.url : '/' + m.url.replace(/^\/+/, ''))}" target="_blank" class="text-xs font-extrabold text-blue-600 hover:underline">Mở tài liệu</a>
+                        <a href="${esc((() => { const raw = String(m.url || '').trim(); if (!raw || /^(javascript|data|vbscript|file):/i.test(raw)) return '#'; return /^https?:\/\//i.test(raw) ? raw : '/' + raw.replace(/^\/+/, ''); })())}" target="_blank" rel="noopener noreferrer" class="text-xs font-extrabold text-blue-600 hover:underline">Mở tài liệu</a>
                         <button type="button" data-del-mat="${m.id}" class="rounded-lg bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-700">Xóa</button>
                       </div>
                     </div>`).join('')}

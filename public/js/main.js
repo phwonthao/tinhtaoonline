@@ -2700,17 +2700,36 @@ async function saveTopicProgress(slug, score, correctCount, totalQ) {
       state.teacherResults = await apiFetch('/api/leaderboard').catch(() => state.teacherResults);
     } catch (e) {}
   }
-  // Đảm bảo TẤT CẢ học sinh (kể cả học sinh tự do hoặc phiên không có stu.id) đều đồng bộ kết quả về trang Giáo viên
+  // Đảm bảo TẤT CẢ học sinh (kể cả học sinh tự do hoặc phiên không có stu.id) đều đồng bộ kết quả có xác thực JWT về trang Giáo viên
   if (!syncedToServer && location.protocol !== 'file:') {
     try {
+      let stuTok = (typeof getStudentToken === 'function' ? getStudentToken() : '') || '';
+      const nickStr = String(stu.nickname || 'CongDanSo').trim();
+      const lvlStr = String(stu.school_level || state.schoolLevel || 'thcs');
+      const clsStr = String(stu.class_name || 'TUDO').trim().toUpperCase();
+      const avStr = String(stu.avatar || 'stu-01');
+      if (!stuTok) {
+        const lr = await fetch('/api/students/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ nickname: nickStr, school_level: lvlStr, class_name: clsStr, avatar: avStr })
+        });
+        const ld = await lr.json().catch(() => null);
+        if (lr.ok && ld?.token) {
+          stuTok = ld.token;
+          if (typeof setStudentToken === 'function') setStudentToken(stuTok);
+        }
+      }
+      const headers = { 'Content-Type': 'application/json' };
+      if (stuTok) headers.Authorization = `Bearer ${stuTok}`;
       const resp = await fetch('/api/classroom/submit', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
-          nickname: String(stu.nickname || 'CongDanSo').trim(),
-          school_level: String(stu.school_level || state.schoolLevel || 'thcs'),
-          class_name: String(stu.class_name || 'TUDO').trim().toUpperCase(),
-          avatar: String(stu.avatar || 'stu-01'),
+          nickname: nickStr,
+          school_level: lvlStr,
+          class_name: clsStr,
+          avatar: avStr,
           topics: [{
             topic_slug: slug,
             score: Math.max(0, Number(score || 0)),
@@ -3795,18 +3814,41 @@ function startHomeCampaign() {
         correct_count: Math.max(0, Number(topicCorrect[slug] || 0)),
         total_questions: 4
       }));
-      fetch('/api/classroom/submit', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          nickname: String(state.student.nickname || 'CongDanSo').trim(),
-          school_level: String(lvl || state.student.school_level || 'thcs'),
-          class_name: String(state.student.class_name || 'TUDO').trim().toUpperCase(),
-          avatar: String(state.student.avatar || 'stu-01'),
-          topics: topicsPayload,
-          play_time: 180
-        })
-      }).catch(() => {});
+      (async () => {
+        try {
+          const nickStr = String(state.student.nickname || 'CongDanSo').trim();
+          const lvlStr = String(lvl || state.student.school_level || 'thcs');
+          const clsStr = String(state.student.class_name || 'TUDO').trim().toUpperCase();
+          const avStr = String(state.student.avatar || 'stu-01');
+          let stuTok = (typeof getStudentToken === 'function' ? getStudentToken() : '') || '';
+          if (!stuTok) {
+            const lr = await fetch('/api/students/login', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ nickname: nickStr, school_level: lvlStr, class_name: clsStr, avatar: avStr })
+            });
+            const ld = await lr.json().catch(() => null);
+            if (lr.ok && ld?.token) {
+              stuTok = ld.token;
+              if (typeof setStudentToken === 'function') setStudentToken(stuTok);
+            }
+          }
+          const headers = { 'Content-Type': 'application/json' };
+          if (stuTok) headers.Authorization = `Bearer ${stuTok}`;
+          await fetch('/api/classroom/submit', {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+              nickname: nickStr,
+              school_level: lvlStr,
+              class_name: clsStr,
+              avatar: avStr,
+              topics: topicsPayload,
+              play_time: 180
+            })
+          });
+        } catch (_) {}
+      })();
     }
     if (totalCorrect >= 10 && typeof confetti === 'function') {
       confetti({ particleCount: totalCorrect >= 16 ? 110 : 65, spread: 75, origin: { y: 0.6 } });

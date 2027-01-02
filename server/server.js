@@ -21,18 +21,22 @@ if (!JWT_SECRET || JWT_SECRET.length < 16) {
 app.use(helmet({ contentSecurityPolicy: false }));
 const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || '')
   .split(',')
-  .map(s => s.trim())
+  .map(s => s.trim().replace(/\/+$/, ''))
   .filter(Boolean);
+const DEFAULT_PROD_ORIGINS = [
+  'https://tinhtaoonline.onrender.com',
+  String(process.env.RENDER_EXTERNAL_URL || '').trim().replace(/\/+$/, '')
+].filter(Boolean);
 const LAN_ORIGIN_RE = /^https?:\/\/(localhost|127\.0\.0\.1|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3})(:\d+)?$/i;
-const CLOUD_ORIGIN_RE = /^https:\/\/[a-z0-9-]+\.(onrender\.com|up\.railway\.app|vercel\.app|netlify\.app)$/i;
 app.set('trust proxy', 1);
 app.use(cors({
   origin: (origin, cb) => {
     if (!origin) return cb(null, true); // same-origin / curl / server-side
-    if (!ALLOWED_ORIGINS.length) {
-      return cb(null, LAN_ORIGIN_RE.test(origin) || CLOUD_ORIGIN_RE.test(origin));
+    const cleanOrigin = origin.replace(/\/+$/, '');
+    if (ALLOWED_ORIGINS.length) {
+      return cb(null, ALLOWED_ORIGINS.includes(cleanOrigin));
     }
-    return cb(null, ALLOWED_ORIGINS.includes(origin));
+    return cb(null, DEFAULT_PROD_ORIGINS.includes(cleanOrigin) || LAN_ORIGIN_RE.test(cleanOrigin));
   },
   credentials: true
 }));
@@ -82,6 +86,35 @@ const minigameLimiter = rateLimit({
   legacyHeaders: false,
   message: { error: 'Bạn gửi điểm minigame quá nhanh. Vui lòng đợi ít phút rồi thử lại.' }
 });
+
+const communitySubmitLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Bạn gửi bài cộng đồng quá nhanh. Vui lòng đợi ít phút rồi thử lại.' }
+});
+
+const feedbackSubmitLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Bạn gửi phản hồi quá nhanh. Vui lòng đợi ít phút rồi thử lại.' }
+});
+
+function isSafeUrl(rawUrl) {
+  const s = String(rawUrl || '').trim();
+  if (!s || s.length > 1000) return false;
+  if (/[\u0000-\u001F\u007F]/.test(s)) return false;
+  if (/^(javascript|data|vbscript|file):/i.test(s)) return false;
+  if (/^https?:\/\/[^\s<>"]+$/i.test(s)) return true;
+  // Cho phép đường dẫn nội bộ tương đối an toàn (docs/..., assets/..., /docs/..., /assets/...)
+  if (/^\/?(docs|assets)\/[a-zA-Z0-9._/%-]+\.[a-zA-Z0-9]{1,8}(\?[^\s<>"]*)?$/i.test(s) && !s.includes('..')) {
+    return true;
+  }
+  return false;
+}
 
 const COSMETIC_CATALOG = {
   crown: 30,
@@ -157,26 +190,65 @@ function validateNickname(raw) {
   return { error: null, warning, clean };
 }
 
-function requireTeacher(req, res, next) {
+// Bộ nhớ đệm ngắn (30 giây) kiểm tra trạng thái hoạt động thực tế của Giáo viên/Admin (thu hồi ngay khi bị khóa)
+const teacherStatusCache = new Map();
+const TEACHER_STATUS_TTL_MS = 30 * 1000;
+
+function invalidateTeacherStatusCache(teacherId) {
+  if (teacherId !== undefined && teacherId !== null) {
+    teacherStatusCache.delete(Number(teacherId));
+  }
+}
+
+async function getTeacherLiveStatus(teacherId) {
+  const id = Number(teacherId);
+  const now = Date.now();
+  const cached = teacherStatusCache.get(id);
+  if (cached && now - cached.ts < TEACHER_STATUS_TTL_MS) {
+    return cached.row;
+  }
+  const [rows] = await db.query(
+    'SELECT id, role, status, is_active FROM teachers WHERE id = ? LIMIT 1',
+    [id]
+  );
+  const row = rows[0] || null;
+  teacherStatusCache.set(id, { ts: now, row });
+  return row;
+}
+
+async function requireTeacher(req, res, next) {
   const auth = req.headers.authorization || '';
   const match = auth.match(/^Bearer\s+(.+)$/i);
   if (!match) {
     return res.status(401).json({ error: 'Vui lòng đăng nhập tài khoản quản trị / giáo viên để thực hiện thao tác này.' });
   }
+  let payload;
   try {
-    const payload = jwt.verify(match[1], JWT_SECRET);
-    if (!payload || !['teacher', 'admin'].includes(payload.role)) {
-      return res.status(403).json({ error: 'Bạn không có quyền truy cập chức năng quản trị.' });
+    payload = jwt.verify(match[1], JWT_SECRET);
+  } catch (err) {
+    return res.status(401).json({ error: 'Phiên đăng nhập đã hết hạn hoặc không hợp lệ.' });
+  }
+  if (!payload || !['teacher', 'admin'].includes(payload.role)) {
+    return res.status(403).json({ error: 'Bạn không có quyền truy cập chức năng quản trị.' });
+  }
+  try {
+    const live = await getTeacherLiveStatus(payload.sub);
+    if (!live) {
+      return res.status(401).json({ error: 'Tài khoản không còn tồn tại trong hệ thống.' });
     }
+    if (live.is_active === 0 || live.status === 'locked' || live.status === 'pending') {
+      return res.status(403).json({ error: 'Tài khoản đã bị khóa hoặc chưa được phê duyệt. Vui lòng liên hệ Quản trị viên.' });
+    }
+    const effectiveRole = live.role === 'admin' ? 'admin' : 'teacher';
     req.teacher = {
-      id: payload.sub,
+      id: live.id,
       username: payload.username,
-      role: payload.role,
+      role: effectiveRole,
       full_name: payload.full_name || payload.username
     };
     return next();
   } catch (err) {
-    return res.status(401).json({ error: 'Phiên đăng nhập đã hết hạn hoặc không hợp lệ.' });
+    return serverError(res, err, 'AUTH requireTeacher');
   }
 }
 
@@ -322,7 +394,8 @@ app.get('/api/health', async (req, res) => {
     await db.query('SELECT 1');
     res.json({ ok: true, db: 'connected', time: new Date().toISOString() });
   } catch (err) {
-    res.status(503).json({ ok: false, db: 'disconnected', error: err.message });
+    console.error('[GET /api/health]', err.message);
+    res.status(503).json({ ok: false, db: 'disconnected' });
   }
 });
 
@@ -1023,24 +1096,85 @@ app.post('/api/progress', requireStudent, async (req, res) => {
   }
 });
 
-// Nộp kết quả phòng lớp QR đồng bộ nguyên tử 1 lần (tránh trạng thái 0/5 giữa chừng)
+// Nộp kết quả phòng lớp QR / tự học đồng bộ nguyên tử 1 lần (bắt buộc có JWT hợp lệ HOẶC invite_code phòng lớp đang mở)
 app.post('/api/classroom/submit', studentLoginLimiter, async (req, res) => {
   try {
     await ensureProgressArcadeColumns();
-    const { nickname, school_level, class_name, avatar, topics, play_time, total_correct, total_questions, xp } = req.body || {};
+    const { nickname, school_level, class_name, avatar, topics, play_time, total_correct, total_questions, xp, invite_code, student_code } = req.body || {};
 
-    const nickCheck = validateNickname(nickname);
-    if (nickCheck.error) return res.status(400).json({ error: nickCheck.error });
+    // 1. Kiểm tra xác thực: chấp nhận (a) JWT học sinh/giáo viên/admin hợp lệ HOẶC (b) mã phòng QR (invite_code) đang mở
+    let verifiedStudentToken = null;
+    let verifiedTeacherToken = null;
+    const authHeader = req.headers.authorization || '';
+    const bearerMatch = authHeader.match(/^Bearer\s+(.+)$/i);
+    if (bearerMatch) {
+      try {
+        const decoded = jwt.verify(bearerMatch[1], JWT_SECRET);
+        if (decoded && decoded.role === 'student' && Number.isInteger(Number(decoded.sub))) {
+          verifiedStudentToken = decoded;
+        } else if (decoded && ['teacher', 'admin'].includes(decoded.role)) {
+          verifiedTeacherToken = decoded;
+        }
+      } catch (_) {}
+    }
 
-    if (typeof class_name !== 'string' || !class_name.trim()) {
-      return res.status(400).json({ error: 'Tên lớp là bắt buộc.' });
+    let verifiedRoom = null;
+    const cleanInvite = typeof invite_code === 'string' ? invite_code.trim().toUpperCase() : '';
+    if (!verifiedStudentToken && !verifiedTeacherToken) {
+      if (!cleanInvite) {
+        return res.status(401).json({ error: 'Thiếu xác thực phiên học sinh hoặc mã phòng lớp (invite_code).' });
+      }
+      const [roomRows] = await db.query(
+        'SELECT id, class_name, school_level, is_open, student_codes_json FROM classes WHERE UPPER(invite_code) = ? LIMIT 1',
+        [cleanInvite]
+      );
+      if (!roomRows.length) {
+        return res.status(404).json({ error: 'Mã phòng lớp không tồn tại.' });
+      }
+      if (roomRows[0].is_open === 0) {
+        return res.status(403).json({ error: 'Phòng lớp này hiện đã đóng, không thể nộp bài.' });
+      }
+      verifiedRoom = roomRows[0];
+      const roomCodes = parseJsonArray(verifiedRoom.student_codes_json)
+        .map(c => String(c || '').trim().toUpperCase())
+        .filter(Boolean);
+      if (roomCodes.length > 0) {
+        const providedCode = String(student_code || nickname || '').trim().toUpperCase();
+        const codeMatched = roomCodes.some(c => c === providedCode || providedCode.startsWith(c) || c.startsWith(providedCode));
+        if (!codeMatched) {
+          return res.status(403).json({ error: 'Mã học sinh không thuộc danh sách lớp học này.' });
+        }
+      }
     }
-    const cleanClass = class_name.trim().toUpperCase();
-    if (cleanClass.length > 30 || /[<>"'&`]/.test(cleanClass)) {
-      return res.status(400).json({ error: 'Tên lớp không hợp lệ.' });
+
+    // 2. Xác định danh tính học sinh chuẩn (nếu có JWT học sinh thì ràng buộc đúng danh tính trong token)
+    let cleanNick = '';
+    let cleanClass = '';
+    let cleanLevel = 'thcs';
+    if (verifiedStudentToken) {
+      cleanNick = String(verifiedStudentToken.nickname || '').trim();
+      cleanClass = String(verifiedStudentToken.class_name || '').trim().toUpperCase();
+      cleanLevel = VALID_LEVELS.includes(verifiedStudentToken.school_level) ? verifiedStudentToken.school_level : 'thcs';
+    } else {
+      const nickCheck = validateNickname(nickname);
+      if (nickCheck.error) return res.status(400).json({ error: nickCheck.error });
+      cleanNick = nickCheck.clean;
+
+      if (verifiedRoom) {
+        cleanClass = String(verifiedRoom.class_name || cleanInvite).trim().toUpperCase().slice(0, 30);
+        const rLvl = verifiedRoom.school_level === 'sinhvien' ? 'thpt' : verifiedRoom.school_level;
+        cleanLevel = VALID_LEVELS.includes(rLvl) ? rLvl : 'thcs';
+      } else {
+        if (typeof class_name !== 'string' || !class_name.trim()) {
+          return res.status(400).json({ error: 'Tên lớp là bắt buộc.' });
+        }
+        cleanClass = class_name.trim().toUpperCase();
+        if (cleanClass.length > 30 || /[<>"'&`]/.test(cleanClass)) {
+          return res.status(400).json({ error: 'Tên lớp không hợp lệ.' });
+        }
+        cleanLevel = VALID_LEVELS.includes(school_level) ? school_level : 'thcs';
+      }
     }
-    const cleanLevel = VALID_LEVELS.includes(school_level) ? school_level : 'thcs';
-    const cleanNick = nickCheck.clean;
     const av = (typeof avatar === 'string' && avatar.trim().length <= 16) ? avatar.trim() : 'stu-01';
 
     await db.query(
@@ -2053,6 +2187,7 @@ app.put('/api/admin/users/:id', requireAdmin, async (req, res) => {
       );
     }
 
+    invalidateTeacherStatusCache(id);
     await writeAuditLog(req.teacher.username, 'Cập nhật tài khoản', `${existing[0].username} (${role}, ${status})`);
     res.json({ ok: true, id });
   } catch (err) {
@@ -2072,6 +2207,7 @@ app.patch('/api/admin/users/:id/status', requireAdmin, async (req, res) => {
     }
     const isActive = status === 'active' ? 1 : 0;
     await db.query('UPDATE teachers SET status = ?, is_active = ? WHERE id = ?', [status, isActive, id]);
+    invalidateTeacherStatusCache(id);
     const [[u]] = await db.query('SELECT username FROM teachers WHERE id = ?', [id]);
     await writeAuditLog(req.teacher.username, status === 'active' ? 'Duyệt / Mở khóa tài khoản' : 'Khóa tài khoản', u?.username || `ID ${id}`);
     res.json({ ok: true, id, status, is_active: Boolean(isActive) });
@@ -2090,6 +2226,7 @@ app.delete('/api/admin/users/:id', requireAdmin, async (req, res) => {
     const [existing] = await db.query('SELECT username FROM teachers WHERE id = ? LIMIT 1', [id]);
     if (!existing.length) return res.status(404).json({ error: 'Không tìm thấy tài khoản.' });
     await db.query('DELETE FROM teachers WHERE id = ?', [id]);
+    invalidateTeacherStatusCache(id);
     await writeAuditLog(req.teacher.username, 'Xóa tài khoản', existing[0].username);
     res.json({ ok: true, id });
   } catch (err) {
@@ -2182,6 +2319,7 @@ app.post('/api/materials', requireTeacher, async (req, res) => {
     const visible = req.body?.visible_to_students === false ? 0 : 1;
 
     if (!title || !url) return res.status(400).json({ error: 'Vui lòng nhập tiêu đề và đường dẫn tài liệu.' });
+    if (!isSafeUrl(url)) return res.status(400).json({ error: 'Đường dẫn tài liệu không hợp lệ (chỉ chấp nhận https://, http:// hoặc docs/...).' });
 
     const [result] = await db.query(
       'INSERT INTO teaching_materials (title, type, school_level, topic_slug, url, description, visible_to_students, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
@@ -2216,6 +2354,7 @@ app.put('/api/materials/:id', requireTeacher, async (req, res) => {
     const description = String(req.body?.description || '').trim().slice(0, 1500);
     const visible = req.body?.visible_to_students === false ? 0 : 1;
     if (!title || !url) return res.status(400).json({ error: 'Thiếu tiêu đề hoặc đường dẫn tài liệu.' });
+    if (!isSafeUrl(url)) return res.status(400).json({ error: 'Đường dẫn tài liệu không hợp lệ (chỉ chấp nhận https://, http:// hoặc docs/...).' });
     await db.query(
       'UPDATE teaching_materials SET title=?, type=?, school_level=?, topic_slug=?, url=?, description=?, visible_to_students=? WHERE id=?',
       [title, type, schoolLevel, topicSlug, url, description, visible, id]
@@ -2372,6 +2511,9 @@ app.put('/api/settings', requireTeacher, async (req, res) => {
         const maxLen = key.endsWith('_json') ? 12000 : 1000;
         val = val.slice(0, maxLen);
         if (key === 'unlock_mode' && !['free', 'sequential'].includes(val)) val = 'free';
+        if ((key === 'handbook_url' || key === 'lesson_plan_url') && val && !isSafeUrl(val)) {
+          return res.status(400).json({ error: `Đường dẫn cấu hình ${key} không hợp lệ (chỉ chấp nhận https://, http:// hoặc docs/...).` });
+        }
         await db.query(
           'INSERT INTO site_settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)',
           [key, val]
@@ -2428,7 +2570,7 @@ app.get('/api/community/posts', async (req, res) => {
   }
 });
 
-app.post('/api/community/posts', async (req, res) => {
+app.post('/api/community/posts', communitySubmitLimiter, async (req, res) => {
   try {
     const source = req.body?.source === 'studio' ? 'studio' : 'social';
     const authorAlias = String(req.body?.author_alias || 'Công dân số ẩn danh').trim().slice(0, 80);
@@ -2493,7 +2635,7 @@ app.delete('/api/admin/community/posts/:id', requireAdmin, async (req, res) => {
 // ============================================================
 // PHẢN HỒI, GÓP Ý & BÁO CÁO VI PHẠM (ẨN DANH, KHÔNG LƯU PII)
 // ============================================================
-app.post('/api/feedback', async (req, res) => {
+app.post('/api/feedback', feedbackSubmitLimiter, async (req, res) => {
   try {
     const type = ['violation', 'feedback', 'bug'].includes(req.body?.type) ? req.body.type : 'feedback';
     const senderAlias = String(req.body?.sender_alias || 'Ẩn danh').trim().slice(0, 80);
