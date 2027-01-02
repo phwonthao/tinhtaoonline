@@ -665,10 +665,15 @@ textarea:focus-visible {
   backdrop-filter: none !important;
 }
 
-/* Crisp headline hierarchy */
+/* Crisp headline hierarchy (Vietnamese-safe diacritic spacing) */
 h1, h2, h3 {
   color: var(--ink-primary);
-  letter-spacing: -0.022em;
+  letter-spacing: -0.008em;
+  line-height: 1.32;
+}
+.teacher-welcome-banner h1.hero-main-title {
+  line-height: 1.34 !important;
+  letter-spacing: -0.006em !important;
 }
 
 /* Start form on home page: architectural framing */

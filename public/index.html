@@ -159,7 +159,7 @@
           <div class="inline-flex items-center rounded-md bg-white/12 backdrop-blur-sm border border-white/20 px-3 py-1 text-[11px] font-bold tracking-wider uppercase text-blue-50">
             Tỉnh Táo Online · Giáo dục Công dân số
           </div>
-          <h1 class="text-2xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight leading-[1.24] text-white">
+          <h1 class="hero-main-title text-2xl sm:text-3xl lg:text-[40px] font-extrabold text-white">
             Làm Chủ Không Gian Mạng — Kết Nối An Toàn &amp; Văn Minh
           </h1>
           <p class="text-sm sm:text-[15px] text-slate-100/90 leading-relaxed max-w-xl">
@@ -491,9 +491,15 @@
                 <div id="map-xp-bar" class="brand-gradient h-full rounded-full transition-all duration-500" style="width: 6%"></div>
               </div>
             </div>
-            <div class="flex flex-wrap gap-2">
-              <button type="button" id="btn-open-shop" class="rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-extrabold text-amber-800 hover:bg-amber-100">🛍️ Cửa hàng Trang bị</button>
-              <button type="button" id="btn-world-goto-minigame" class="rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-extrabold text-white shadow hover:bg-rose-700">🎮 Chơi Minigame</button>
+            <div class="flex flex-wrap gap-2" data-no-edu-icon="1">
+              <button type="button" id="btn-open-shop" class="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-extrabold text-amber-800 hover:bg-amber-100 transition">
+                <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+                Cửa hàng Trang bị
+              </button>
+              <button type="button" id="btn-world-goto-minigame" class="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-extrabold text-white shadow hover:bg-indigo-700 transition">
+                <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" x2="10" y1="12" y2="12"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="15" x2="15.01" y1="13" y2="13"/><line x1="18" x2="18.01" y1="11" y2="11"/><rect width="20" height="12" x="2" y="6" rx="4"/></svg>
+                Chơi Minigame
+              </button>
             </div>
           </div>
 
@@ -513,13 +519,19 @@
         </div>
 
 <!-- BẢN ĐỒ 5 VÙNG ĐẤT CÔNG DÂN SỐ 3D -->
-      <section id="world-map-regions-section" class="glass-card rounded-3xl p-5 sm:p-6 space-y-5">
+      <section id="world-map-regions-section" class="glass-card rounded-3xl p-5 sm:p-6 space-y-5" data-no-edu-icon="1">
         <div class="flex flex-wrap items-end justify-between gap-2">
           <div>
-            <span class="section-kicker">🗺️ Bản đồ 5 vùng đất</span>
-            <h2 class="mt-1.5 text-xl sm:text-2xl font-black tracking-tight text-slate-900">5 Chủ Đề Công Dân Số Cốt Lõi</h2>
+            <span class="section-kicker inline-flex items-center gap-1.5">
+              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" x2="9" y1="3" y2="18"/><line x1="15" x2="15" y1="6" y2="21"/></svg>
+              Bản đồ 5 vùng đất
+            </span>
+            <h2 class="mt-1.5 text-xl sm:text-2xl font-black text-slate-900">5 Chủ Đề Công Dân Số Cốt Lõi</h2>
           </div>
-          <span class="inline-flex items-center gap-1.5 rounded-xl bg-blue-50 border border-blue-200 px-3.5 py-2 text-xs font-extrabold text-blue-700">🎮 5 Vùng · 20 Thử thách tương tác</span>
+          <span class="inline-flex items-center gap-1.5 rounded-xl bg-blue-50 border border-blue-200 px-3.5 py-2 text-xs font-extrabold text-blue-700">
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            5 Vùng · 20 Thử thách tương tác
+          </span>
         </div>
 
         <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">

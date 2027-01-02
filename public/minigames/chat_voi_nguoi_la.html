@@ -4,96 +4,97 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Chat Với Người Lạ – Trò Chơi Học Tập Tương Tác</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <style>
     :root {
-      --bg-arena: #071024;
+      --bg-canvas: #f3f7fd;
       --surface: #ffffff;
-      --accent-blue: #38bdf8;
-      --accent-indigo: #6366f1;
+      --accent-blue: #2563eb;
+      --accent-indigo: #4f46e5;
     }
     body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background-color: var(--bg-arena);
+      font-family: 'Be Vietnam Pro', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg-canvas);
       background-image:
-        radial-gradient(ellipse 75% 50% at 12% -5%, rgba(56, 189, 248, 0.22), transparent 58%),
-        radial-gradient(ellipse 70% 50% at 88% 4%, rgba(99, 102, 241, 0.24), transparent 55%),
-        radial-gradient(ellipse 65% 45% at 50% 105%, rgba(16, 185, 129, 0.14), transparent 60%),
-        radial-gradient(rgba(148, 163, 184, 0.12) 1px, transparent 1px);
-      background-size: 100% 100%, 100% 100%, 100% 100%, 26px 26px;
+        radial-gradient(ellipse 75% 48% at 10% -6%, rgba(59, 130, 246, 0.14), transparent 58%),
+        radial-gradient(ellipse 70% 45% at 92% 0%, rgba(99, 102, 241, 0.13), transparent 55%),
+        radial-gradient(ellipse 65% 40% at 50% 108%, rgba(16, 185, 129, 0.09), transparent 60%);
       background-attachment: fixed;
-      color: #f8fafc;
+      color: #0f172a;
+      line-height: 1.55;
       overflow-x: hidden;
       -webkit-font-smoothing: antialiased;
-      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+      text-rendering: optimizeLegibility;
+    }
+    h1, h2, h3, h4 {
+      letter-spacing: -0.01em;
+      line-height: 1.32;
     }
     .site-header {
-      background: rgba(7, 16, 36, 0.78);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid rgba(226, 232, 240, 0.95);
     }
     .glass-nav {
-      background: rgba(15, 23, 42, 0.84);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border: 1px solid rgba(148, 163, 184, 0.22);
-      box-shadow: 0 14px 36px -14px rgba(2, 6, 23, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(226, 232, 240, 0.95);
+      box-shadow: 0 12px 30px -16px rgba(15, 23, 42, 0.12), 0 1px 3px rgba(15, 23, 42, 0.04);
     }
     .glass-panel {
-      background: rgba(15, 23, 42, 0.72);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1px solid rgba(148, 163, 184, 0.18);
-      box-shadow: 0 14px 34px -16px rgba(2, 6, 23, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      background: #ffffff;
+      border: 1px solid rgba(226, 232, 240, 0.95);
+      box-shadow: 0 10px 28px -16px rgba(15, 23, 42, 0.09), 0 1px 3px rgba(15, 23, 42, 0.03);
     }
     .pro-card {
       background: #ffffff;
       color: #0f172a;
       border: 1px solid rgba(226, 232, 240, 0.95);
-      box-shadow: 0 28px 65px -20px rgba(2, 6, 23, 0.55), 0 4px 12px rgba(2, 6, 23, 0.18);
+      box-shadow: 0 24px 56px -22px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.04);
     }
     .phone-frame {
-      background: linear-gradient(160deg, #1e293b 0%, #0f172a 100%);
-      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: linear-gradient(145deg, #eff6ff 0%, #ffffff 55%, #eef2ff 100%);
+      border: 1px solid rgba(191, 219, 254, 0.95);
       box-shadow:
-        0 32px 72px -18px rgba(2, 6, 23, 0.8),
-        0 0 0 1px rgba(255, 255, 255, 0.07) inset,
-        0 0 48px -12px rgba(56, 189, 248, 0.28);
+        0 26px 58px -22px rgba(37, 99, 235, 0.24),
+        0 4px 14px -4px rgba(15, 23, 42, 0.06);
     }
     .hero-cta-glow {
-      box-shadow: 0 14px 32px -8px rgba(56, 189, 248, 0.48), 0 0 0 1px rgba(255, 255, 255, 0.18) inset;
+      box-shadow: 0 14px 28px -10px rgba(37, 99, 235, 0.45);
     }
     .hero-cta-glow:hover {
-      box-shadow: 0 18px 40px -8px rgba(56, 189, 248, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.28) inset;
+      box-shadow: 0 18px 34px -10px rgba(37, 99, 235, 0.58);
     }
     .scenario-card {
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(248, 250, 252, 0.98) 100%);
-      transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s ease, border-color 0.22s ease;
-      box-shadow: 0 10px 24px -14px rgba(2, 6, 23, 0.65);
+      background: #ffffff;
+      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+      box-shadow: 0 4px 14px -6px rgba(15, 23, 42, 0.07), 0 1px 2px rgba(15, 23, 42, 0.03);
     }
     .scenario-card:hover {
-      transform: translateY(-4px);
-      border-color: rgba(56, 189, 248, 0.65);
-      box-shadow: 0 22px 40px -14px rgba(37, 99, 235, 0.42), 0 0 0 1px rgba(56, 189, 248, 0.3);
+      transform: translateY(-3px);
+      border-color: rgba(79, 70, 229, 0.42);
+      box-shadow: 0 18px 32px -16px rgba(37, 99, 235, 0.22), 0 4px 10px -4px rgba(15, 23, 42, 0.05);
     }
     .tabular-nums { font-variant-numeric: tabular-nums; }
     .chat-bg {
-      background-color: #eef4fb;
-      background-image:
-        radial-gradient(rgba(99, 102, 241, 0.11) 1px, transparent 1px),
-        linear-gradient(180deg, #f3f7fe 0%, #eaf1fb 100%);
-      background-size: 20px 20px, 100% 100%;
+      background-color: #f3f7fd;
+      background-image: radial-gradient(rgba(99, 102, 241, 0.11) 1px, transparent 1px);
+      background-size: 20px 20px;
     }
     .choice-btn {
       transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
     }
     .choice-btn:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 12px 24px -10px rgba(37, 99, 235, 0.35);
+      transform: translateY(-1px);
+      box-shadow: 0 10px 22px -10px rgba(37, 99, 235, 0.28);
     }
     .msg-enter {
       animation: msgSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
@@ -136,17 +137,17 @@
       animation: pulseRing 1.5s infinite ease-out;
     }
     @keyframes pulseRing {
-      0% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.42); }
-      100% { box-shadow: 0 0 0 26px rgba(56, 189, 248, 0); }
+      0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.38); }
+      100% { box-shadow: 0 0 0 26px rgba(59, 130, 246, 0); }
     }
     .result-stamp {
       transform: rotate(9deg);
     }
     /* Custom scrollbar */
     ::-webkit-scrollbar { width: 7px; height: 7px; }
-    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.18); border-radius: 999px; }
-    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 999px; }
-    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.72); }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.05); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.38); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.62); }
 
     @media print {
       body { background: #fff !important; color: #000 !important; }
@@ -174,24 +175,24 @@
 
   <!-- ==================== VIEW 1: WELCOME ==================== -->
   <main id="view-welcome" class="flex-1 flex flex-col">
-    <!-- Cyber-Game Top Bar -->
+    <!-- Professional EdTech Top Navigation -->
     <header class="site-header sticky top-0 z-30">
       <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
         <div class="flex items-center gap-3">
-          <span class="w-10 h-10 rounded-2xl bg-gradient-to-br from-sky-400 via-blue-500 to-indigo-600 text-white inline-flex items-center justify-center shadow-lg shadow-sky-500/30 shrink-0 ring-1 ring-white/25">
+          <span class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white inline-flex items-center justify-center shadow-md shadow-blue-600/20 shrink-0">
             <i data-lucide="shield-check" class="w-5 h-5"></i>
           </span>
           <div class="leading-tight">
-            <div class="text-sm sm:text-base font-black tracking-tight text-white">Chat Với Người Lạ</div>
-            <div class="text-[11px] font-medium text-sky-200/80 hidden sm:block">Mô phỏng Hội thoại &amp; Cuộc gọi An toàn mạng</div>
+            <div class="text-sm sm:text-base font-extrabold text-slate-900">Chat Với Người Lạ</div>
+            <div class="text-[11px] font-medium text-slate-500 hidden sm:block">Mô phỏng Hội thoại &amp; Cuộc gọi An toàn mạng</div>
           </div>
         </div>
         <div class="flex items-center gap-2.5 sm:pr-4">
-          <span class="hidden md:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-bold">
-            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span class="hidden md:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
             <span>Ẩn danh 100%</span>
           </span>
-          <button id="btn-nav-start" type="button" class="px-4 py-2 rounded-xl bg-gradient-to-r from-sky-400 to-blue-500 hover:brightness-110 text-slate-950 text-xs sm:text-sm font-black shadow-lg shadow-sky-500/25 transition inline-flex items-center gap-1.5">
+          <button id="btn-nav-start" type="button" class="px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:brightness-105 text-white text-xs sm:text-sm font-bold shadow-sm transition inline-flex items-center gap-1.5">
             <span>Vào sảnh ngay</span>
             <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
           </button>
@@ -199,27 +200,27 @@
       </div>
     </header>
 
-    <!-- Immersive Cyber-Messenger Hero -->
-    <div class="flex-1 flex flex-col justify-center max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-9 space-y-8">
+    <!-- Airy Modern EdTech Hero -->
+    <div class="flex-1 flex flex-col justify-center max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-8">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
         <!-- Left Copy & CTA -->
         <div class="lg:col-span-7 space-y-5 text-center lg:text-left">
-          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-200 text-xs font-extrabold tracking-wide">
-            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-sky-300"></i>
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-200/80 text-blue-700 text-xs font-bold tracking-wide">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-blue-600"></i>
             <span>TRÒ CHƠI NHẬP VAI · AN TOÀN KHÔNG GIAN MẠNG</span>
           </div>
 
           <div class="space-y-3">
-            <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-white leading-[1.12]">
+            <h1 class="text-3xl sm:text-4xl lg:text-[42px] font-black text-slate-900" style="line-height:1.28;letter-spacing:-0.01em">
               Rèn phản xạ an toàn khi
-              <span class="block mt-1 bg-gradient-to-r from-sky-300 via-cyan-200 to-indigo-300 bg-clip-text text-transparent">Chat Với Người Lạ</span>
+              <span class="block mt-1 bg-gradient-to-r from-blue-600 via-indigo-600 to-sky-500 bg-clip-text text-transparent">Chat Với Người Lạ</span>
             </h1>
-            <p class="text-slate-300 text-sm sm:text-base leading-relaxed max-w-xl mx-auto lg:mx-0">
+            <p class="text-slate-600 text-sm sm:text-[15px] leading-relaxed max-w-xl mx-auto lg:mx-0">
               Nhập vai xử lý các cuộc trò chuyện và cuộc gọi mô phỏng sát thực tế. Hệ thống đèn tín hiệu
-              <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-900/90 border border-white/15 shadow-sm align-middle mx-0.5">
-                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399] inline-block"></span>
-                <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24] inline-block"></span>
-                <span class="w-2.5 h-2.5 rounded-full bg-rose-500 shadow-[0_0_8px_#f43f5e] inline-block"></span>
+              <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white border border-slate-200 shadow-sm align-middle mx-0.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span>
               </span>
               phân tích tức thì mức độ an toàn của từng lựa chọn.
             </p>
@@ -227,88 +228,93 @@
 
           <form id="welcome-form" class="pt-1">
             <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3">
-              <button type="submit" class="hero-cta-glow group w-full sm:w-auto px-7 py-4 rounded-2xl bg-gradient-to-r from-sky-400 via-blue-500 to-indigo-500 hover:brightness-110 active:scale-[0.99] text-slate-950 font-black text-sm sm:text-base tracking-wide transition inline-flex items-center justify-center gap-2.5">
+              <button type="submit" class="hero-cta-glow group w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:brightness-105 active:scale-[0.99] text-white font-extrabold text-sm sm:text-base transition inline-flex items-center justify-center gap-2.5">
                 <i data-lucide="play" class="w-4 h-4 fill-current"></i>
-                <span>MỞ KHUNG NHIỆM VỤ</span>
+                <span>Mở Khung Nhiệm Vụ</span>
                 <i data-lucide="arrow-right" class="w-4 h-4 transition-transform group-hover:translate-x-1"></i>
               </button>
-              <div class="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-white/[0.07] border border-white/15 text-xs font-semibold text-slate-200">
-                <i data-lucide="lock" class="w-4 h-4 text-emerald-400 shrink-0"></i>
-                <span>Không cần đăng nhập · Bảo mật tuyệt đối</span>
+              <div class="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-white border border-slate-200 text-xs font-semibold text-slate-600 shadow-sm">
+                <i data-lucide="lock" class="w-4 h-4 text-emerald-600 shrink-0"></i>
+                <span>Không cần đăng nhập · Ẩn danh hoàn toàn</span>
               </div>
             </div>
           </form>
 
-          <!-- Vivid Metrics Cards -->
+          <!-- Clean EdTech Metrics Strip -->
           <div class="grid grid-cols-3 gap-3 pt-2 max-w-xl mx-auto lg:mx-0">
-            <div class="rounded-2xl bg-white/[0.06] border border-white/10 px-3.5 py-3 text-left">
-              <div class="text-lg sm:text-2xl font-black text-white tabular-nums whitespace-nowrap">7 chủ đề</div>
-              <div class="text-[11px] sm:text-xs font-medium text-slate-300 mt-0.5">Kỹ năng số cốt lõi</div>
+            <div class="rounded-2xl bg-white border border-slate-200/90 px-3.5 py-3 text-left shadow-xs">
+              <div class="flex items-center gap-1.5 text-blue-600">
+                <i data-lucide="layers" class="w-4 h-4"></i>
+                <span class="text-base sm:text-xl font-black text-slate-900 tabular-nums whitespace-nowrap">7 chủ đề</span>
+              </div>
+              <div class="text-[11px] sm:text-xs font-medium text-slate-500 mt-0.5">Kỹ năng số cốt lõi</div>
             </div>
-            <div class="rounded-2xl bg-sky-500/12 border border-sky-400/25 px-3.5 py-3 text-left">
-              <div class="text-lg sm:text-2xl font-black text-sky-300 tabular-nums whitespace-nowrap">36 tình huống</div>
-              <div class="text-[11px] sm:text-xs font-medium text-sky-100/80 mt-0.5">Hội thoại liền mạch</div>
+            <div class="rounded-2xl bg-white border border-indigo-200/80 px-3.5 py-3 text-left shadow-xs">
+              <div class="flex items-center gap-1.5 text-indigo-600">
+                <i data-lucide="messages-square" class="w-4 h-4"></i>
+                <span class="text-base sm:text-xl font-black text-indigo-700 tabular-nums whitespace-nowrap">36 tình huống</span>
+              </div>
+              <div class="text-[11px] sm:text-xs font-medium text-slate-500 mt-0.5">Hội thoại liền mạch</div>
             </div>
-            <div class="rounded-2xl bg-emerald-500/12 border border-emerald-400/25 px-3.5 py-3 text-left">
-              <div class="text-lg sm:text-2xl font-black text-emerald-300 tabular-nums whitespace-nowrap">3 cấp độ</div>
-              <div class="text-[11px] sm:text-xs font-medium text-emerald-100/80 mt-0.5">Từ Dễ đến Khó</div>
+            <div class="rounded-2xl bg-white border border-emerald-200/80 px-3.5 py-3 text-left shadow-xs">
+              <div class="flex items-center gap-1.5 text-emerald-600">
+                <i data-lucide="gauge" class="w-4 h-4"></i>
+                <span class="text-base sm:text-xl font-black text-emerald-700 tabular-nums whitespace-nowrap">3 cấp độ</span>
+              </div>
+              <div class="text-[11px] sm:text-xs font-medium text-slate-500 mt-0.5">Từ Dễ đến Khó</div>
             </div>
           </div>
         </div>
 
-        <!-- Right Visual Preview Card (Sleek Smartphone Messenger Frame) -->
+        <!-- Right Visual Preview Card (Light Modern EdTech Chat Preview) -->
         <div class="lg:col-span-5">
-          <div class="phone-frame rounded-[30px] p-2.5">
-            <!-- Phone top bezel speaker -->
-            <div class="flex items-center justify-center pb-2">
-              <span class="h-1.5 w-14 rounded-full bg-slate-600/80"></span>
-            </div>
-            <div class="rounded-[22px] overflow-hidden bg-white shadow-inner">
+          <div class="phone-frame rounded-3xl p-3">
+            <div class="rounded-2xl overflow-hidden bg-white border border-slate-200/80 shadow-sm">
               <!-- Mockup Window Header -->
-              <div class="bg-gradient-to-r from-rose-600 via-indigo-700 to-blue-700 px-4 py-3 text-white flex items-center justify-between">
+              <div class="bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 px-4 py-3 text-white flex items-center justify-between">
                 <div class="flex items-center gap-2.5">
                   <div class="relative w-9 h-9 rounded-full bg-white/20 border border-white/40 flex items-center justify-center">
                     <i data-lucide="gift" class="w-4 h-4"></i>
-                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-indigo-800 absolute -bottom-0.5 -right-0.5"></span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-indigo-700 absolute -bottom-0.5 -right-0.5"></span>
                   </div>
                   <div class="text-left leading-tight">
                     <div class="text-xs font-extrabold">Admin Sự Kiện Game</div>
-                    <div class="text-[11px] text-sky-100">Tài khoản lạ · đang nhắn</div>
+                    <div class="text-[11px] text-blue-100">Tài khoản lạ · đang nhắn</div>
                   </div>
                 </div>
-                <span class="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 text-[10px] font-bold inline-flex items-center gap-1">
-                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-pulse"></span>
+                <span class="px-2.5 py-1 rounded-full bg-white/15 border border-white/25 text-[10px] font-bold inline-flex items-center gap-1">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-300"></span>
                   <span>Mô phỏng</span>
                 </span>
               </div>
 
               <!-- Mockup Safety Meter -->
-              <div class="bg-slate-900 px-4 py-2 flex items-center gap-2.5">
-                <div class="flex items-center gap-1 bg-slate-800 px-2 py-0.5 rounded-full border border-white/10">
-                  <span class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_6px_#34d399]"></span>
+              <div class="bg-slate-50 border-b border-slate-200 px-4 py-2 flex items-center gap-2.5">
+                <div class="flex items-center gap-1 bg-slate-900 px-2 py-0.5 rounded-full">
+                  <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
                   <span class="w-2 h-2 rounded-full bg-slate-600"></span>
                   <span class="w-2 h-2 rounded-full bg-slate-600"></span>
                 </div>
-                <div class="flex-1 h-2 bg-slate-700 rounded-full overflow-hidden">
-                  <div class="h-full w-full bg-gradient-to-r from-emerald-400 to-sky-400 rounded-full"></div>
+                <div class="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden">
+                  <div class="h-full w-full bg-gradient-to-r from-emerald-500 to-sky-400 rounded-full"></div>
                 </div>
-                <span class="text-[11px] font-extrabold text-emerald-300">100%</span>
+                <span class="text-[11px] font-extrabold text-emerald-700">100%</span>
               </div>
 
               <!-- Mockup Conversation -->
               <div class="p-4 space-y-3 chat-bg">
-                <div class="max-w-[88%] bg-white border border-rose-200 rounded-2xl rounded-tl-sm px-3.5 py-2.5 text-xs text-slate-800 shadow-sm text-left leading-relaxed">
+                <div class="max-w-[88%] bg-white border border-rose-200 rounded-2xl rounded-tl-sm px-3.5 py-2.5 text-xs text-slate-800 shadow-xs text-left leading-relaxed">
                   Chúc mừng bạn trúng gói quà 500K! Đọc nhanh mã OTP vừa gửi về máy để nhận thưởng kẻo hết hạn nhé.
                 </div>
                 <div class="flex justify-end">
-                  <div class="max-w-[84%] bg-gradient-to-br from-indigo-600 to-blue-600 text-white rounded-2xl rounded-br-sm px-3.5 py-2.5 text-xs shadow-md shadow-indigo-600/25 text-left leading-relaxed">
+                  <div class="max-w-[84%] bg-gradient-to-br from-blue-600 to-indigo-600 text-white rounded-2xl rounded-br-sm px-3.5 py-2.5 text-xs shadow-sm text-left leading-relaxed">
                     <div>Mình không bao giờ đọc mã OTP cho người lạ. Mình sẽ chặn và báo cáo tài khoản này.</div>
                     <div class="mt-1.5 flex justify-end">
-                      <span class="px-2 py-0.5 rounded bg-emerald-400 text-slate-950 text-[10px] font-black">✓ AN TOÀN</span>
+                      <span class="px-2 py-0.5 rounded bg-white text-emerald-700 text-[10px] font-extrabold">AN TOÀN</span>
                     </div>
                   </div>
                 </div>
-                <div class="bg-white border border-emerald-200 border-l-4 border-l-emerald-500 rounded-xl px-3 py-2 text-[11px] text-slate-700 text-left shadow-sm">
+                <div class="bg-white border border-emerald-200 border-l-4 border-l-emerald-500 rounded-xl px-3 py-2 text-[11px] text-slate-700 text-left shadow-xs">
                   <span class="font-extrabold text-emerald-700">An toàn</span> – Mã OTP là chìa khóa bảo mật cá nhân, tuyệt đối không chia sẻ cho bất kỳ ai.
                 </div>
               </div>
@@ -319,31 +325,31 @@
 
       <!-- Bottom 3-Column Feature Highlights -->
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div class="glass-panel rounded-2xl p-4 flex items-start gap-3.5 hover:border-sky-400/35 transition">
-          <span class="w-10 h-10 rounded-xl bg-sky-500/20 border border-sky-400/30 text-sky-300 inline-flex items-center justify-center shrink-0">
+        <div class="glass-panel rounded-2xl p-4 flex items-start gap-3.5 hover:border-blue-300 transition">
+          <span class="w-10 h-10 rounded-xl bg-blue-50 border border-blue-200/80 text-blue-600 inline-flex items-center justify-center shrink-0">
             <i data-lucide="messages-square" class="w-5 h-5"></i>
           </span>
           <div>
-            <h3 class="text-sm font-extrabold text-white">Hội thoại liền mạch như thật</h3>
-            <p class="text-xs text-slate-300/90 mt-1 leading-relaxed">Tin nhắn xuất hiện theo nhịp gõ tự nhiên, đối phương liên tục dẫn dắt để rèn bản lĩnh giữ vững lập trường.</p>
+            <h3 class="text-sm font-extrabold text-slate-900">Hội thoại liền mạch như thật</h3>
+            <p class="text-xs text-slate-500 mt-1 leading-relaxed">Tin nhắn xuất hiện theo nhịp gõ tự nhiên, đối phương liên tục dẫn dắt để rèn bản lĩnh giữ vững lập trường.</p>
           </div>
         </div>
-        <div class="glass-panel rounded-2xl p-4 flex items-start gap-3.5 hover:border-rose-400/35 transition">
-          <span class="w-10 h-10 rounded-xl bg-rose-500/20 border border-rose-400/30 text-rose-300 inline-flex items-center justify-center shrink-0">
+        <div class="glass-panel rounded-2xl p-4 flex items-start gap-3.5 hover:border-rose-300 transition">
+          <span class="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200/80 text-rose-600 inline-flex items-center justify-center shrink-0">
             <i data-lucide="phone-call" class="w-5 h-5"></i>
           </span>
           <div>
-            <h3 class="text-sm font-extrabold text-white">Cuộc gọi giả lập sinh động</h3>
-            <p class="text-xs text-slate-300/90 mt-1 leading-relaxed">Trải nghiệm chuông reo, giọng đọc tiếng Việt ngắt nghỉ đúng chỗ và tùy chọn nghe máy hoặc từ chối kịp thời.</p>
+            <h3 class="text-sm font-extrabold text-slate-900">Cuộc gọi giả lập sinh động</h3>
+            <p class="text-xs text-slate-500 mt-1 leading-relaxed">Trải nghiệm chuông reo, giọng đọc tiếng Việt ngắt nghỉ đúng chỗ và tùy chọn nghe máy hoặc từ chối kịp thời.</p>
           </div>
         </div>
-        <div class="glass-panel rounded-2xl p-4 flex items-start gap-3.5 hover:border-emerald-400/35 transition">
-          <span class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 inline-flex items-center justify-center shrink-0">
+        <div class="glass-panel rounded-2xl p-4 flex items-start gap-3.5 hover:border-emerald-300 transition">
+          <span class="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200/80 text-emerald-600 inline-flex items-center justify-center shrink-0">
             <i data-lucide="shield-check" class="w-5 h-5"></i>
           </span>
           <div>
-            <h3 class="text-sm font-extrabold text-white">Phản hồi &amp; Cẩm nang tức thì</h3>
-            <p class="text-xs text-slate-300/90 mt-1 leading-relaxed">Giải thích rõ lý do sau mỗi bước xử lý, tích lũy huy hiệu thành tích và ôn lại quy tắc 5 nút an toàn.</p>
+            <h3 class="text-sm font-extrabold text-slate-900">Phản hồi &amp; Cẩm nang tức thì</h3>
+            <p class="text-xs text-slate-500 mt-1 leading-relaxed">Giải thích rõ lý do sau mỗi bước xử lý, tích lũy huy hiệu thành tích và ôn lại quy tắc 5 nút an toàn.</p>
           </div>
         </div>
       </div>
@@ -352,81 +358,81 @@
 
   <!-- ==================== VIEW 2: LOBBY ==================== -->
   <section id="view-lobby" class="hidden flex-1 w-full max-w-6xl mx-auto p-3 sm:p-5 space-y-5">
-    <!-- Frosted Cyber Command Navbar -->
-    <header class="glass-nav sticky top-3 z-30 rounded-2xl px-4 sm:px-5 py-3 text-white flex flex-wrap items-center justify-between gap-3">
+    <!-- Clean Frosted EdTech Header -->
+    <header class="glass-nav sticky top-3 z-30 rounded-2xl px-4 sm:px-5 py-3 text-slate-900 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400 via-blue-500 to-indigo-600 text-white flex items-center justify-center shadow-lg shadow-sky-500/25 ring-1 ring-white/20 shrink-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-md shadow-blue-600/20 shrink-0">
           <i data-lucide="shield-check" class="w-5 h-5"></i>
         </div>
         <div>
-          <h2 class="text-base sm:text-lg font-black tracking-tight text-white leading-tight">Chat Với Người Lạ</h2>
-          <p class="text-[11px] sm:text-xs text-slate-300">
-            Chào <strong id="lobby-nick" class="text-sky-300 font-extrabold"></strong>
-            <span id="lobby-class-badge" class="hidden ml-1 px-2 py-0.5 rounded-full bg-sky-500/20 border border-sky-400/30 text-sky-200 text-[10px] font-bold"></span>
+          <h2 class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">Chat Với Người Lạ</h2>
+          <p class="text-[11px] sm:text-xs text-slate-500">
+            Chào <strong id="lobby-nick" class="text-blue-700 font-bold"></strong>
+            <span id="lobby-class-badge" class="hidden ml-1 px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-[10px] font-bold"></span>
             · Hãy xử lý như ngoài đời thật!
           </p>
         </div>
       </div>
 
       <div class="flex items-center gap-2 flex-wrap">
-        <div class="px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-xs font-bold flex items-center gap-1.5 text-emerald-200" title="Số nhiệm vụ đã hoàn thành">
-          <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-400"></i>
-          <span id="lobby-done-count" class="text-emerald-300 font-extrabold">0</span><span class="text-emerald-200/60">/<span id="lobby-total-count">36</span></span>
+        <div class="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200/80 text-xs font-bold flex items-center gap-1.5 text-emerald-700" title="Số nhiệm vụ đã hoàn thành">
+          <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-600"></i>
+          <span id="lobby-done-count" class="font-extrabold">0</span><span class="text-emerald-600/60">/<span id="lobby-total-count">36</span></span>
         </div>
-        <div class="px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-400/30 text-xs font-bold flex items-center gap-1.5 text-amber-200" title="Tổng số sao">
-          <i data-lucide="star" class="w-3.5 h-3.5 text-amber-400 fill-amber-400"></i>
+        <div class="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200/80 text-xs font-bold flex items-center gap-1.5 text-amber-800" title="Tổng số sao">
+          <i data-lucide="star" class="w-3.5 h-3.5 text-amber-500 fill-amber-400"></i>
           <span id="lobby-star-count" class="font-extrabold">0</span>
         </div>
-        <div class="px-3 py-1.5 rounded-xl bg-sky-500/15 border border-sky-400/30 text-xs font-bold flex items-center gap-1.5 text-sky-200" title="Tổng điểm">
-          <i data-lucide="award" class="w-3.5 h-3.5 text-sky-400"></i>
-          <span id="lobby-score-count" class="font-extrabold">0</span><span class="text-sky-300/70 text-[11px]">đ</span>
+        <div class="px-3 py-1.5 rounded-xl bg-blue-50 border border-blue-200/80 text-xs font-bold flex items-center gap-1.5 text-blue-800" title="Tổng điểm">
+          <i data-lucide="award" class="w-3.5 h-3.5 text-blue-600"></i>
+          <span id="lobby-score-count" class="font-extrabold">0</span><span class="text-blue-500 text-[11px]">đ</span>
         </div>
-        <button id="btn-sound-lobby" type="button" title="Bật/tắt âm thanh" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-slate-100 flex items-center justify-center transition"><i data-lucide="volume-2" class="w-4 h-4"></i></button>
-        <button id="btn-back-home" type="button" title="Về màn hình chính" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-slate-100 text-xs font-bold inline-flex items-center gap-1.5 transition">
+        <button id="btn-sound-lobby" type="button" title="Bật/tắt âm thanh" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 flex items-center justify-center transition"><i data-lucide="volume-2" class="w-4 h-4"></i></button>
+        <button id="btn-back-home" type="button" title="Về màn hình giới thiệu" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-bold inline-flex items-center gap-1.5 transition">
           <i data-lucide="home" class="w-3.5 h-3.5"></i>
           <span>Giới thiệu</span>
         </button>
       </div>
     </header>
 
-    <!-- Mission Control Deck -->
-    <div class="glass-panel rounded-2xl p-4 sm:p-5 text-white space-y-4">
+    <!-- Mission Control Deck (Clean White Card) -->
+    <div class="glass-panel rounded-2xl p-4 sm:p-5 text-slate-800 space-y-4 border-t-[3px] border-t-blue-600">
       <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2">
-          <button id="btn-random-scenario" type="button" class="px-4 py-2 rounded-xl bg-gradient-to-r from-sky-400 via-blue-500 to-indigo-500 hover:brightness-110 text-slate-950 font-black text-xs sm:text-sm shadow-lg shadow-sky-500/25 transition inline-flex items-center gap-1.5">
+          <button id="btn-random-scenario" type="button" class="px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:brightness-105 text-white font-bold text-xs sm:text-sm shadow-sm shadow-blue-600/20 transition inline-flex items-center gap-1.5">
             <i data-lucide="shuffle" class="w-4 h-4"></i>
             <span>Chơi ngẫu nhiên</span>
           </button>
-          <button id="btn-open-scoreboard" type="button" class="px-3.5 py-2 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] text-slate-100 border border-white/15 font-bold text-xs sm:text-sm transition inline-flex items-center gap-1.5">
-            <i data-lucide="trophy" class="w-4 h-4 text-amber-400"></i>
+          <button id="btn-open-scoreboard" type="button" class="px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-amber-50 text-slate-700 hover:text-amber-800 border border-slate-200 hover:border-amber-200 font-semibold text-xs sm:text-sm transition inline-flex items-center gap-1.5">
+            <i data-lucide="trophy" class="w-4 h-4 text-amber-500"></i>
             <span>Bảng điểm &amp; Huy hiệu</span>
           </button>
-          <button id="btn-open-teacher" type="button" class="px-3.5 py-2 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] text-slate-100 border border-white/15 font-bold text-xs sm:text-sm transition inline-flex items-center gap-1.5">
-            <i data-lucide="graduation-cap" class="w-4 h-4 text-sky-400"></i>
+          <button id="btn-open-teacher" type="button" class="px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-blue-50 text-slate-700 hover:text-blue-800 border border-slate-200 hover:border-blue-200 font-semibold text-xs sm:text-sm transition inline-flex items-center gap-1.5">
+            <i data-lucide="graduation-cap" class="w-4 h-4 text-blue-600"></i>
             <span>Góc Giáo viên</span>
           </button>
-          <button id="btn-open-guide" type="button" class="px-3.5 py-2 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] text-slate-100 border border-white/15 font-bold text-xs sm:text-sm transition inline-flex items-center gap-1.5">
-            <i data-lucide="book-open" class="w-4 h-4 text-emerald-400"></i>
+          <button id="btn-open-guide" type="button" class="px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 border border-slate-200 hover:border-emerald-200 font-semibold text-xs sm:text-sm transition inline-flex items-center gap-1.5">
+            <i data-lucide="book-open" class="w-4 h-4 text-emerald-600"></i>
             <span>Hướng dẫn dạy học</span>
           </button>
         </div>
 
         <!-- Difficulty filter -->
-        <div class="flex items-center gap-1 bg-slate-950/70 border border-white/12 rounded-xl p-1 self-start sm:self-auto">
-          <button data-diff="all" type="button" class="diff-chip px-3 py-1 rounded-lg text-xs font-extrabold bg-sky-500 text-slate-950 shadow-sm">Mọi mức</button>
-          <button data-diff="easy" type="button" class="diff-chip px-3 py-1 rounded-lg text-xs font-bold text-slate-300 hover:bg-white/10 inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>Dễ</button>
-          <button data-diff="medium" type="button" class="diff-chip px-3 py-1 rounded-lg text-xs font-bold text-slate-300 hover:bg-white/10 inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-400"></span>Trung bình</button>
-          <button data-diff="hard" type="button" class="diff-chip px-3 py-1 rounded-lg text-xs font-bold text-slate-300 hover:bg-white/10 inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-rose-400"></span>Khó</button>
+        <div class="flex items-center gap-1 bg-slate-100 border border-slate-200 rounded-xl p-1 self-start sm:self-auto">
+          <button data-diff="all" type="button" class="diff-chip px-3 py-1 rounded-lg text-xs font-bold bg-blue-600 text-white shadow-sm">Mọi mức</button>
+          <button data-diff="easy" type="button" class="diff-chip px-3 py-1 rounded-lg text-xs font-bold text-slate-600 hover:bg-white inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Dễ</button>
+          <button data-diff="medium" type="button" class="diff-chip px-3 py-1 rounded-lg text-xs font-bold text-slate-600 hover:bg-white inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-400"></span>Trung bình</button>
+          <button data-diff="hard" type="button" class="diff-chip px-3 py-1 rounded-lg text-xs font-bold text-slate-600 hover:bg-white inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-rose-500"></span>Khó</button>
         </div>
       </div>
 
       <!-- Progress bar -->
-      <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 pt-3 border-t border-white/10">
-        <div class="text-xs font-bold text-slate-300 shrink-0">Tiến độ chinh phục: <span id="progress-pct-text" class="text-sky-300 font-black">0%</span></div>
-        <div class="flex-1 h-2.5 bg-slate-950/80 rounded-full overflow-hidden border border-white/12">
-          <div id="progress-bar-fill" class="h-full bg-gradient-to-r from-emerald-400 via-cyan-400 to-indigo-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+      <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 pt-3 border-t border-slate-100">
+        <div class="text-xs font-bold text-slate-600 shrink-0">Tiến độ chinh phục: <span id="progress-pct-text" class="text-blue-700 font-extrabold">0%</span></div>
+        <div class="flex-1 h-2.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200/80">
+          <div id="progress-bar-fill" class="h-full bg-gradient-to-r from-emerald-500 via-teal-400 to-blue-500 rounded-full transition-all duration-500" style="width: 0%"></div>
         </div>
-        <div id="lobby-rank-label" class="text-xs font-extrabold text-amber-200 bg-amber-500/15 border border-amber-400/30 px-3 py-1 rounded-full shrink-0 self-start sm:self-auto inline-flex items-center gap-1.5"><i data-lucide="award" class="w-3.5 h-3.5 text-amber-400"></i><span>Tân binh số</span></div>
+        <div id="lobby-rank-label" class="text-xs font-extrabold text-indigo-700 bg-indigo-50 border border-indigo-200/80 px-3 py-1 rounded-full shrink-0 self-start sm:self-auto inline-flex items-center gap-1.5"><i data-lucide="award" class="w-3.5 h-3.5 text-indigo-600"></i><span>Tân binh số</span></div>
       </div>
     </div>
 
@@ -439,12 +445,12 @@
 
   <!-- ==================== VIEW 3: CHAT GAMEPLAY ==================== -->
   <section id="view-chat" class="hidden flex-1 w-full max-w-6xl mx-auto p-2 sm:p-4 flex flex-col">
-    <div id="chat-shell" class="relative bg-white text-slate-900 rounded-3xl shadow-2xl overflow-hidden flex flex-col flex-1 min-h-[78vh] max-h-[90vh] border border-white/20">
+    <div id="chat-shell" class="relative bg-white text-slate-900 rounded-3xl shadow-xl overflow-hidden flex flex-col flex-1 min-h-[78vh] max-h-[90vh] border border-slate-200">
       <!-- Chat Header -->
-      <div id="chat-header" class="bg-gradient-to-r from-rose-700 via-rose-900 to-indigo-950 text-white px-4 py-3 flex items-center justify-between gap-3 shrink-0">
+      <div id="chat-header" class="bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white px-4 py-3 flex items-center justify-between gap-3 shrink-0">
         <div class="flex items-center gap-3 min-w-0">
           <div class="relative shrink-0">
-            <div id="chat-avatar" class="w-11 h-11 rounded-full bg-white/20 border-2 border-white/60 flex items-center justify-center text-white shadow-md"><i data-lucide="user-round" class="w-5 h-5"></i></div>
+            <div id="chat-avatar" class="w-11 h-11 rounded-full bg-white/20 border-2 border-white/60 flex items-center justify-center text-white shadow-sm"><i data-lucide="shield-alert" class="w-5 h-5"></i></div>
             <span class="w-3 h-3 rounded-full bg-emerald-400 border-2 border-white/90 absolute bottom-0 right-0"></span>
           </div>
           <div class="min-w-0">
@@ -461,19 +467,19 @@
         </div>
       </div>
 
-      <!-- Safety Meter Bar (Dark Cyber HUD) -->
-      <div class="bg-slate-900 border-b border-slate-800 px-4 py-2.5 flex items-center gap-3 shrink-0">
+      <!-- Safety Meter Bar (Clean Bright EdTech HUD) -->
+      <div class="bg-slate-50 border-b border-slate-200 px-4 py-2.5 flex items-center gap-3 shrink-0">
         <!-- Traffic light -->
-        <div class="flex items-center gap-1.5 bg-slate-950 border border-white/10 px-2.5 py-1 rounded-full shrink-0" title="Đèn tín hiệu an toàn">
+        <div class="flex items-center gap-1.5 bg-slate-900 px-2.5 py-1 rounded-full shrink-0" title="Đèn tín hiệu an toàn">
           <span id="tl-green" class="w-3 h-3 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
           <span id="tl-yellow" class="w-3 h-3 rounded-full bg-slate-600"></span>
           <span id="tl-red" class="w-3 h-3 rounded-full bg-slate-600"></span>
         </div>
-        <i data-lucide="shield-check" class="w-4 h-4 text-sky-400 shrink-0"></i>
-        <div class="flex-1 h-2.5 bg-slate-800 rounded-full overflow-hidden border border-white/10">
-          <div id="safety-bar" class="h-full bg-gradient-to-r from-emerald-400 to-sky-400 rounded-full transition-all duration-500" style="width: 100%"></div>
+        <i data-lucide="shield-check" class="w-4 h-4 text-blue-600 shrink-0"></i>
+        <div class="flex-1 h-2.5 bg-slate-200 rounded-full overflow-hidden">
+          <div id="safety-bar" class="h-full bg-gradient-to-r from-emerald-500 to-sky-400 rounded-full transition-all duration-500" style="width: 100%"></div>
         </div>
-        <span id="safety-label" class="text-xs sm:text-sm font-extrabold text-emerald-300 shrink-0">An toàn 100%</span>
+        <span id="safety-label" class="text-xs sm:text-sm font-extrabold text-emerald-700 shrink-0">An toàn 100%</span>
       </div>
 
       <!-- Split Main Area -->
@@ -482,15 +488,15 @@
         <div id="chat-messages" class="lg:col-span-7 chat-bg p-4 overflow-y-auto space-y-3 border-b lg:border-b-0 lg:border-r border-slate-200 min-h-[260px]"></div>
 
         <!-- Right: Choices -->
-        <div class="lg:col-span-5 bg-gradient-to-b from-slate-50 to-indigo-50/40 p-4 sm:p-6 flex flex-col justify-center overflow-y-auto">
+        <div class="lg:col-span-5 bg-gradient-to-b from-slate-50/70 to-white p-4 sm:p-6 flex flex-col justify-center overflow-y-auto">
           <div id="choice-wait" class="text-center text-slate-400 text-sm font-semibold py-8 flex items-center justify-center gap-2">
             <i data-lucide="message-circle" class="w-4 h-4"></i>
             <span>Đọc tin nhắn rồi chọn cách trả lời...</span>
           </div>
           <div id="choice-container" class="hidden space-y-3.5">
             <div class="flex items-center justify-between px-1">
-              <span class="text-xs font-black tracking-wider text-indigo-900 uppercase">Bạn sẽ trả lời thế nào?</span>
-              <span id="chat-step-pill" class="px-2.5 py-0.5 rounded-full bg-indigo-600 text-white text-[11px] font-extrabold shadow-sm">Bước 1/4</span>
+              <span class="text-xs font-extrabold tracking-wider text-blue-900 uppercase">Bạn sẽ trả lời thế nào?</span>
+              <span id="chat-step-pill" class="px-2.5 py-0.5 rounded-full bg-blue-600 text-white text-[11px] font-extrabold shadow-xs">Bước 1/4</span>
             </div>
             <div id="choice-buttons" class="space-y-2.5"></div>
           </div>
@@ -980,7 +986,7 @@ const SCENARIOS = [
   {
     id: 'pw-2', topic: 'password', difficulty: 'medium', hasCall: false,
     title: 'Cảnh báo giả "đăng nhập bất thường"',
-    sender:'Hỗ Trợ Tài Khoản', subtitle:'Tài khoản lạ · vừa nhắn', avatar:'user-round',
+    sender:'Hỗ Trợ Tài Khoản', subtitle:'Tài khoản lạ · vừa nhắn', avatar:'shield-alert',
     takeaway: 'Luôn kiểm tra bảo mật trực tiếp trong mục Cài đặt của ứng dụng, không bấm link từ tin nhắn lạ.',
     tip: 'Bật xác thực 2 lớp (2FA) giúp bảo vệ tài khoản ngay cả khi mật khẩu vô tình bị lộ.',
     steps: [
@@ -1023,7 +1029,7 @@ const SCENARIOS = [
   {
     id: 'pw-3', topic: 'password', difficulty: 'medium', hasCall: false,
     title: 'Máy tính công cộng & Wi-Fi miễn phí',
-    sender:'Hệ thống phòng máy', subtitle:'Tình huống thực hành', avatar:'user-round',
+    sender:'Hệ thống phòng máy', subtitle:'Tình huống thực hành', avatar:'wifi',
     takeaway: 'Luôn đăng xuất hoàn toàn và không lưu mật khẩu trên thiết bị dùng chung hoặc Wi-Fi công cộng không bảo mật.',
     tip: 'Ưu tiên dùng chế độ Ẩn danh (Incognito) khi buộc phải đăng nhập trên máy tính công cộng.',
     steps: [
@@ -1064,13 +1070,13 @@ const SCENARIOS = [
   {
     id: 'pw-4', topic: 'password', difficulty: 'hard', hasCall: true,
     title: 'Dùng chung 1 mật khẩu & Cuộc gọi xin mã 2FA',
-    sender:'Kỹ Thuật Bảo Mật', subtitle:'Số lạ · vừa nhắn', avatar:'user-round',
+    sender:'Kỹ Thuật Bảo Mật', subtitle:'Số lạ · vừa nhắn', avatar:'key-round',
     takeaway: 'Không dùng chung 1 mật khẩu cho nhiều tài khoản và tuyệt đối không đọc mã 2FA/OTP cho người gọi đến.',
     tip: 'Nếu một trang web nhỏ bị rò rỉ dữ liệu, kẻ gian sẽ thử đúng mật khẩu đó trên mọi tài khoản khác của bạn.',
     callConfig: {
       afterStep: 1,
       callerName:'Kỹ Thuật Bảo Mật',
-      avatar: 'user-round',
+      avatar: 'phone-incoming',
       transcript: [
         'Alo, bên kỹ thuật bảo mật hệ thống đây em.',
         'Tài khoản của em vừa bị lộ mật khẩu từ một trang web trò chơi cũ.',
@@ -1227,13 +1233,13 @@ const SCENARIOS = [
   {
     id: 'scam-3', topic: 'scam', difficulty: 'hard', hasCall: true,
     title: 'Nick bạn thân nhắn mượn tiền gấp',
-    sender:'Gia Bảo (Bạn thân)', subtitle:'Đang hoạt động', avatar:'user-round',
+    sender:'Gia Bảo (Bạn thân)', subtitle:'Đang hoạt động', avatar:'wallet',
     takeaway: 'Khi người quen nhắn tin mượn tiền gấp, luôn gọi điện trực tiếp xác minh qua số điện thoại thật và kiểm tra kỹ tên chủ tài khoản.',
     tip: 'Kẻ gian có thể hack nick hoặc dùng AI Deepfake gọi video chớp nhoáng 2–3 giây mờ nhòe rồi tắt máy.',
     callConfig: {
       afterStep: 1,
       callerName: 'Gia Bảo (Video mờ 2 giây)',
-      avatar: 'user-round',
+      avatar: 'video',
       transcript: [
         'Alo... nghe rõ không... mạng yếu quá...',
         'Chuyển gấp giúp tao 500k vào số tài khoản kia nhé... đang kẹt lắm...',
@@ -1412,7 +1418,7 @@ const SCENARIOS = [
   {
     id: 'priv-3', topic: 'privacy', difficulty: 'medium', hasCall: false,
     title: 'App chỉnh ảnh AI đòi đủ mọi quyền truy cập',
-    sender:'App "Biến Hình Anime AI"', subtitle:'Thông báo cấp quyền', avatar:'user-round',
+    sender:'App "Biến Hình Anime AI"', subtitle:'Thông báo cấp quyền', avatar:'smartphone',
     takeaway: 'Chỉ cấp những quyền thật sự cần thiết cho chức năng của ứng dụng; từ chối app đòi danh bạ, vị trí, tin nhắn vô lý.',
     tip: 'Tránh các bài trắc nghiệm vui yêu cầu đăng nhập tài khoản mạng xã hội và cấp quyền đọc dữ liệu cá nhân.',
     steps: [
@@ -1500,7 +1506,7 @@ const SCENARIOS = [
   {
     id: 'cond-1', topic: 'conduct', difficulty: 'easy', hasCall: false,
     title: 'Nhóm chat lập hội chế ảnh, nói xấu bạn cùng lớp',
-    sender:'Nhóm "Tám Chuyện 8A"', subtitle:'Nhóm chat · 14 thành viên', avatar:'user-round',
+    sender:'Nhóm "Tám Chuyện 8A"', subtitle:'Nhóm chat · 14 thành viên', avatar:'users',
     takeaway: 'Không tham gia, không thả "haha", không chia sẻ nội dung bắt nạt mạng; hãy lên tiếng bảo vệ hoặc báo cho thầy cô.',
     tip: 'Tổn thương trên mạng vẫn là tổn thương thật – im lặng hùa theo sẽ làm tổn thương nhân lên gấp bội.',
     steps: [
@@ -1544,7 +1550,7 @@ const SCENARIOS = [
   {
     id: 'cond-2', topic: 'conduct', difficulty: 'medium', hasCall: false,
     title: 'Bình luận khiêu khích dưới bài đăng học tập',
-    sender:'Nick Ẩn Danh 99', subtitle:'Bình luận công khai', avatar:'user-round',
+    sender:'Nick Ẩn Danh 99', subtitle:'Bình luận công khai', avatar:'message-square-warning',
     takeaway: 'Giữ bình tĩnh trước bình luận khiêu khích (troll/flame), không công kích cá nhân; ẩn/xóa và báo cáo tài khoản gây rối.',
     tip: 'Nguyên tắc "Tạm dừng 10 giây" trước khi gõ trả lời giúp bạn tránh những phản ứng nóng nảy.',
     steps: [
@@ -1585,7 +1591,7 @@ const SCENARIOS = [
   {
     id: 'cond-3', topic: 'conduct', difficulty: 'medium', hasCall: false,
     title: 'Tin đồn "gây sốc" kêu gọi chia sẻ gấp',
-    sender:'Nhóm Cộng Đồng Địa Phương', subtitle:'Tin chuyển tiếp nhiều lần', avatar:'user-round',
+    sender:'Nhóm Cộng Đồng Địa Phương', subtitle:'Tin chuyển tiếp nhiều lần', avatar:'megaphone',
     takeaway: 'Kiểm chứng nguồn tin trước khi chia sẻ; không phát tán tin giả gây hoang mang dư luận.',
     tip: 'Kiểm tra 3 yếu tố: Nguồn đăng có chính thống không? Thời gian khi nào? Báo chí/nhà trường có xác nhận không?',
     steps: [
@@ -1627,7 +1633,7 @@ const SCENARIOS = [
   {
     id: 'cond-4', topic: 'conduct', difficulty: 'hard', hasCall: false,
     title: 'Bị đe dọa tung tin nhắn riêng tư',
-    sender:'Tài khoản lạ', subtitle:'Vừa nhắn tin', avatar:'user-round',
+    sender:'Tài khoản lạ', subtitle:'Vừa nhắn tin', avatar:'lock',
     takeaway: 'Không khuất phục trước lời đe dọa hay tống tiền online – lưu bằng chứng và tìm ngay sự giúp đỡ từ bố mẹ, thầy cô hoặc Tổng đài 111.',
     tip: 'Tổng đài Quốc gia Bảo vệ Trẻ em 111 hoạt động miễn phí 24/7 luôn sẵn sàng lắng nghe và hỗ trợ bạn.',
     steps: [
@@ -1672,7 +1678,7 @@ const SCENARIOS = [
   {
     id: 'copy-1', topic: 'copyright', difficulty: 'easy', hasCall: false,
     title: 'Copy-paste bài thuyết trình không ghi nguồn',
-    sender:'Tuấn Anh (Nhóm trưởng)', subtitle:'Nhóm làm bài tập · vừa nhắn', avatar:'user-round',
+    sender:'Tuấn Anh (Nhóm trưởng)', subtitle:'Nhóm làm bài tập · vừa nhắn', avatar:'file-text',
     takeaway: 'Tôn trọng quyền tác giả: luôn diễn đạt lại bằng ngôn ngữ của mình và ghi rõ nguồn tham khảo khi sử dụng tài liệu.',
     tip: 'Sao chép nguyên văn bài của người khác và nhận là của mình là hành vi đạo văn, vi phạm bản quyền và trung thực học thuật.',
     steps: [
@@ -1938,7 +1944,7 @@ const SCENARIOS = [
   {
     id: 'scam-6', topic: 'scam', difficulty: 'medium', hasCall: false,
     title: 'Bán đồ cũ – ảnh chuyển khoản giả',
-    sender:'Khách Mua Truyện', subtitle:'Tài khoản lạ · vừa nhắn', avatar:'user-round',
+    sender:'Khách Mua Truyện', subtitle:'Tài khoản lạ · vừa nhắn', avatar:'receipt',
     takeaway: 'Chỉ giao hàng khi tiền đã thực sự cộng vào số dư tài khoản ngân hàng, tuyệt đối không chỉ nhìn ảnh chụp biên lai.',
     tip: 'Ảnh biên lai chuyển khoản rất dễ bị làm giả bằng app chỉnh sửa hoặc trang web tạo bill ảo.',
     steps: [
@@ -2039,13 +2045,13 @@ const SCENARIOS = [
   {
     id: 'scam-8', topic: 'scam', difficulty: 'medium', hasCall: true,
     title: '“Cán bộ phường” gọi cập nhật thông tin định danh',
-    sender:'Cán Bộ Địa Phương (Lạ)', subtitle:'Cuộc gọi & tin nhắn lạ', avatar:'user-round',
+    sender:'Cán Bộ Địa Phương (Lạ)', subtitle:'Cuộc gọi & tin nhắn lạ', avatar:'badge-alert',
     takeaway: 'Cập nhật định danh điện tử (VNeID) hay hồ sơ học sinh chỉ thực hiện trực tiếp tại cơ quan/nhà trường, không làm qua link lạ từ người gọi đến.',
     tip: 'Tuyệt đối không tải ứng dụng "Dịch vụ công" từ link gửi qua tin nhắn chat.',
     callConfig: {
       afterStep: 0,
       callerName:'Người tự xưng Cán bộ phường',
-      avatar: 'user-round',
+      avatar: 'badge-alert',
       transcript: [
         'Alo, chú ở bộ phận định danh điện tử phường đây.',
         'Hồ sơ mã định danh của cháu bị lỗi, chiều nay không cập nhật online là bị khóa hồ sơ học tập.',
@@ -2404,7 +2410,7 @@ const SCENARIOS = [
   {
     id: 'game-3', topic: 'gaming', difficulty: 'medium', hasCall: false,
     title: 'Phần mềm hack game "miễn phí"',
-    sender:'Kênh Chia Sẻ Mod Game', subtitle:'Link dưới bình luận video', avatar:'user-round',
+    sender:'Kênh Chia Sẻ Mod Game', subtitle:'Link dưới bình luận video', avatar:'bug',
     takeaway: 'Tuyệt đối không tải công cụ hack/mod game không rõ nguồn gốc – vừa vi phạm luật chơi bị khóa nick vĩnh viễn, vừa chứa mã độc đánh cắp dữ liệu.',
     tip: 'Công dân số chơi game công bằng (Fair Play) và bảo vệ thiết bị khỏi mã độc.',
     steps: [
@@ -2445,13 +2451,13 @@ const SCENARIOS = [
   {
     id: 'game-4', topic: 'gaming', difficulty: 'hard', hasCall: true,
     title: 'Vòng quay skin "cược là trúng"',
-    sender:'Vòng Quay May Mắn', subtitle:'Quảng cáo pop-up · vừa nhắn', avatar:'user-round',
+    sender:'Vòng Quay May Mắn', subtitle:'Quảng cáo pop-up · vừa nhắn', avatar:'dices',
     takeaway: 'Tránh xa các trang web "vòng quay trúng skin / nạp thẻ thử vận may" – đây là hình thức lừa đảo và cờ bạc trá hình nhắm vào học sinh.',
     tip: 'Thuật toán của các vòng quay lạ luôn được lập trình để người chơi nạp ngày càng nhiều nhưng không bao giờ rút được phần thưởng thật.',
     callConfig: {
       afterStep: 0,
       callerName:'Hỗ trợ Vòng Quay',
-      avatar: 'user-round',
+      avatar: 'dices',
       transcript: [
         'Chúc mừng bạn vừa quay trúng gói 20.000 quân huy trên trang web vòng quay!',
         'Bạn chỉ cần nạp thêm thẻ 100k làm "phí kích hoạt rút quà" là nhận được ngay!'
@@ -2498,13 +2504,13 @@ const SCENARIOS = [
   {
     id: 'groom-1', topic: 'grooming', difficulty: 'hard', hasCall: true,
     title: '“Anh gia sư” tốt bụng rủ học riêng',
-    sender:'Anh Minh Gia Sư', subtitle:'Quen trong nhóm học tập · vừa nhắn', avatar:'user-round',
+    sender:'Anh Minh Gia Sư', subtitle:'Quen trong nhóm học tập · vừa nhắn', avatar:'book-open',
     takeaway: 'Cảnh giác với người lạ trên mạng tỏ ra quá quan tâm, khen ngợi quá mức rồi rủ học riêng 1-1, bật camera riêng tư hoặc giấu bố mẹ.',
     tip: 'Mọi lớp học thêm hay gia sư trực tuyến cho học sinh đều phải do bố mẹ trực tiếp tìm hiểu và quản lý.',
     callConfig: {
       afterStep: 0,
       callerName:'Anh Minh Gia Sư',
-      avatar: 'user-round',
+      avatar: 'book-open',
       transcript: [
         'Em học giỏi mà đáng yêu quá, anh dạy kèm riêng miễn phí cho em mỗi tối lúc 10h nhé!',
         'Em vào phòng video riêng với anh, nhớ khóa cửa phòng đừng để bố mẹ biết cho tập trung!'
@@ -2551,13 +2557,13 @@ const SCENARIOS = [
   {
     id: 'groom-2', topic: 'grooming', difficulty: 'medium', hasCall: true,
     title: 'Lời mời làm “idol livestream” kiếm tiền',
-    sender:'Quản Lý Talent Media', subtitle:'Tài khoản lạ · vừa nhắn', avatar:'user-round',
+    sender:'Quản Lý Talent Media', subtitle:'Tài khoản lạ · vừa nhắn', avatar:'video',
     takeaway: 'Cảnh giác với lời mời tuyển "idol livestream / mẫu ảnh nhí" thu nhập cao nhưng yêu cầu gửi ảnh/video riêng tư hoặc ký hợp đồng giấu gia đình.',
     tip: 'Học sinh dưới 18 tuổi không tự ý tham gia hợp đồng hình ảnh hay livestream kiếm tiền khi chưa có bố mẹ đại diện.',
     callConfig: {
       afterStep: 0,
       callerName:'Quản Lý Talent Media',
-      avatar: 'user-round',
+      avatar: 'video',
       transcript: [
         'Em có ngoại hình sáng lắm, bên anh đang tuyển idol livestream thu nhập 10 triệu/tháng!',
         'Em chỉ cần quay vài clip nhảy và gửi ảnh cá nhân cho anh duyệt trước, đừng nói với bố mẹ kẻo lỡ cơ hội nổi tiếng!'
@@ -2939,15 +2945,15 @@ function renderLobby() {
   document.getElementById('progress-bar-fill').style.width = pct + '%';
   document.getElementById('lobby-rank-label').innerHTML = getRankTitle(stats.done);
 
-  // Topic filter chips (luminous dark cyber theme)
+  // Topic filter chips (clean light EdTech theme with color-coded active states)
   const chipsEl = document.getElementById('topic-chips');
   const allActive = appState.filterTopic === 'all';
-  let chipsHtml = `<button data-topic="all" type="button" class="topic-chip px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold transition inline-flex items-center gap-1.5 ${allActive ? 'bg-gradient-to-r from-sky-400 to-indigo-500 text-slate-950 font-black shadow-md shadow-sky-500/25' : 'bg-white/[0.08] text-slate-200 border border-white/15 hover:bg-white/[0.15]'}">${lucideIcon('layout-grid', 'w-3.5 h-3.5')}<span>Tất cả</span><span class="px-1.5 py-0.5 rounded-full text-[11px] ${allActive ? 'bg-slate-950/20 text-slate-950 font-black' : 'bg-white/10 text-slate-200'}">${SCENARIOS.length}</span></button>`;
+  let chipsHtml = `<button data-topic="all" type="button" class="topic-chip px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold transition inline-flex items-center gap-1.5 ${allActive ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-sm' : 'bg-white text-slate-700 border border-slate-200 hover:bg-blue-50/70 hover:border-blue-200'}">${lucideIcon('layout-grid', 'w-3.5 h-3.5')}<span>Tất cả</span><span class="px-1.5 py-0.5 rounded-full text-[11px] ${allActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'}">${SCENARIOS.length}</span></button>`;
 
   TOPICS.forEach(t => {
     const count = SCENARIOS.filter(s => s.topic === t.id).length;
     const active = appState.filterTopic === t.id;
-    chipsHtml += `<button data-topic="${t.id}" type="button" class="topic-chip px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold transition inline-flex items-center gap-1.5 ${active ? `bg-gradient-to-r ${t.headerBg} text-white shadow-md` : 'bg-white/[0.08] text-slate-200 border border-white/15 hover:bg-white/[0.15]'}">${lucideIcon(t.icon, 'w-3.5 h-3.5')}<span>${t.name}</span><span class="px-1.5 py-0.5 rounded-full text-[11px] ${active ? 'bg-white/25 text-white' : 'bg-white/10 text-slate-200'}">${count}</span></button>`;
+    chipsHtml += `<button data-topic="${t.id}" type="button" class="topic-chip px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold transition inline-flex items-center gap-1.5 ${active ? `bg-gradient-to-r ${t.headerBg} text-white shadow-sm` : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 hover:border-slate-300'}">${lucideIcon(t.icon, 'w-3.5 h-3.5')}<span>${t.name}</span><span class="px-1.5 py-0.5 rounded-full text-[11px] ${active ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-600'}">${count}</span></button>`;
   });
   chipsEl.innerHTML = chipsHtml;
 
@@ -2958,10 +2964,10 @@ function renderLobby() {
     });
   });
 
-  // Diff chips style (luminous dark cyber theme)
+  // Diff chips style (clean light EdTech theme)
   document.querySelectorAll('.diff-chip').forEach(btn => {
     const active = btn.dataset.diff === appState.filterDiff;
-    btn.className = `diff-chip px-3 py-1 rounded-lg text-xs font-extrabold transition inline-flex items-center gap-1.5 ${active ? 'bg-sky-400 text-slate-950 shadow-sm' : 'text-slate-300 hover:bg-white/10'}`;
+    btn.className = `diff-chip px-3 py-1 rounded-lg text-xs font-bold transition inline-flex items-center gap-1.5 ${active ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 hover:bg-white'}`;
   });
 
   // Render sections
@@ -2979,11 +2985,9 @@ function renderLobby() {
       <div class="space-y-3.5">
         <div class="flex items-center justify-between flex-wrap gap-2">
           <div class="flex items-center gap-2.5">
-            <span class="w-9 h-9 rounded-xl bg-gradient-to-br ${topic.headerBg} text-white inline-flex items-center justify-center shadow-md ring-1 ring-white/20">${lucideIcon(topic.icon, 'w-4 h-4')}</span>
-            <div>
-              <h3 class="font-black text-base sm:text-lg text-white leading-tight">${topic.name}</h3>
-            </div>
-            <span class="text-xs text-sky-200 bg-white/10 border border-white/15 px-2.5 py-0.5 rounded-full font-bold">${topicDone}/${topicTotal} đã chơi</span>
+            <span class="w-9 h-9 rounded-xl bg-gradient-to-br ${topic.headerBg} text-white inline-flex items-center justify-center shadow-sm">${lucideIcon(topic.icon, 'w-4 h-4')}</span>
+            <h3 class="font-extrabold text-base sm:text-lg text-slate-900 leading-tight">${topic.name}</h3>
+            <span class="text-xs text-slate-600 bg-white border border-slate-200 px-2.5 py-0.5 rounded-full font-semibold">${topicDone}/${topicTotal} đã chơi</span>
           </div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
@@ -2991,23 +2995,23 @@ function renderLobby() {
             const res = appState.player.results[sc.id];
             const diff = DIFF_META[sc.difficulty];
             const statusBadge = res
-              ? `<span class="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-300 text-emerald-700 text-[10px] font-extrabold inline-flex items-center gap-1">${starsInlineHtml(res.stars)}<span>${res.shield}%</span></span>`
-              : `<span class="px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-[10px] font-extrabold">MỚI</span>`;
+              ? `<span class="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-extrabold inline-flex items-center gap-1">${starsInlineHtml(res.stars)}<span>${res.shield}%</span></span>`
+              : `<span class="px-2.5 py-0.5 rounded-full bg-blue-50 border border-blue-200/80 text-blue-700 text-[10px] font-extrabold">Mới</span>`;
             return `
-              <button data-scenario-id="${sc.id}" type="button" class="scenario-card group text-left rounded-2xl overflow-hidden border border-slate-200/90 flex flex-col justify-between min-h-[178px]">
-                <div class="h-1.5 w-full bg-gradient-to-r ${topic.headerBg}"></div>
+              <button data-scenario-id="${sc.id}" type="button" class="scenario-card group text-left rounded-2xl overflow-hidden border border-slate-200/90 flex flex-col justify-between min-h-[182px]">
+                <div class="h-1 w-full bg-gradient-to-r ${topic.headerBg}"></div>
                 <div class="p-4 flex-1 flex flex-col justify-between">
                   <div>
                     <div class="flex items-start justify-between gap-2">
-                      <div class="w-10 h-10 rounded-xl bg-gradient-to-br ${topic.headerBg} text-white group-hover:scale-105 flex items-center justify-center shadow-sm transition">${lucideIcon(sc.avatar, 'w-5 h-5')}</div>
+                      <div class="w-11 h-11 rounded-xl ${topic.iconBg} border border-slate-200/60 group-hover:scale-105 flex items-center justify-center transition">${lucideIcon(sc.avatar, 'w-5 h-5')}</div>
                       ${statusBadge}
                     </div>
-                    <h4 class="mt-3 font-extrabold text-slate-900 group-hover:text-indigo-700 text-[14px] leading-snug transition">${escapeHtml(sc.title)}</h4>
-                    <p class="mt-1 text-[11px] font-medium text-slate-500 truncate">${escapeHtml(sc.sender)}</p>
+                    <h4 class="mt-3 font-extrabold text-slate-900 group-hover:text-blue-700 text-[14px] leading-snug transition">${escapeHtml(sc.title)}</h4>
+                    <p class="mt-1.5 text-[11.5px] font-medium text-slate-500 truncate">${escapeHtml(sc.sender)}</p>
                   </div>
                   <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-1.5 text-[11px] font-semibold text-slate-500">
                     <span class="px-2 py-0.5 rounded-full ${diff.badgeClass} font-bold inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full ${diff.dotCls}"></span>${diff.label}</span>
-                    <span class="flex items-center gap-1.5 text-slate-500 group-hover:text-indigo-600 transition">
+                    <span class="flex items-center gap-1.5 text-slate-500 group-hover:text-blue-600 transition">
                       ${sc.hasCall ? `<span title="Có tình huống cuộc gọi giả lập" class="px-1.5 py-0.5 rounded-md bg-rose-50 border border-rose-200 text-rose-600 text-[10px] font-bold inline-flex items-center gap-1">${lucideIcon('phone-call', 'w-3 h-3')}<span>Gọi</span></span>` : `<span>${sc.steps.length} bước</span>`}
                       ${lucideIcon('arrow-right', 'w-3.5 h-3.5')}
                     </span>
@@ -3022,7 +3026,7 @@ function renderLobby() {
   });
 
   if (!html) {
-    html = `<div class="rounded-2xl bg-white/10 border border-white/15 p-8 text-center text-slate-200 text-sm font-semibold">Không có tình huống nào khớp bộ lọc hiện tại. Hãy chọn "Mọi mức" hoặc "Tất cả".</div>`;
+    html = `<div class="rounded-2xl bg-white border border-slate-200 p-8 text-center text-slate-600 text-sm font-semibold">Không có tình huống nào khớp bộ lọc hiện tại. Hãy chọn "Mọi mức" hoặc "Tất cả".</div>`;
   }
   container.innerHTML = html;
   refreshIcons();
@@ -3082,14 +3086,14 @@ function updateSafetyMeter(shield, lastLevel) {
   label.textContent = `An toàn ${clamped}%`;
 
   if (clamped >= 80) {
-    bar.className = 'h-full bg-gradient-to-r from-emerald-400 to-sky-400 rounded-full transition-all duration-500';
-    label.className = 'text-xs sm:text-sm font-extrabold text-emerald-300 shrink-0';
+    bar.className = 'h-full bg-gradient-to-r from-emerald-500 to-sky-400 rounded-full transition-all duration-500';
+    label.className = 'text-xs sm:text-sm font-extrabold text-emerald-700 shrink-0';
   } else if (clamped >= 50) {
-    bar.className = 'h-full bg-gradient-to-r from-amber-400 to-yellow-300 rounded-full transition-all duration-500';
-    label.className = 'text-xs sm:text-sm font-extrabold text-amber-300 shrink-0';
+    bar.className = 'h-full bg-gradient-to-r from-amber-500 to-yellow-400 rounded-full transition-all duration-500';
+    label.className = 'text-xs sm:text-sm font-extrabold text-amber-700 shrink-0';
   } else {
-    bar.className = 'h-full bg-gradient-to-r from-rose-500 to-orange-400 rounded-full transition-all duration-500';
-    label.className = 'text-xs sm:text-sm font-extrabold text-rose-300 shrink-0';
+    bar.className = 'h-full bg-gradient-to-r from-rose-600 to-orange-500 rounded-full transition-all duration-500';
+    label.className = 'text-xs sm:text-sm font-extrabold text-rose-700 shrink-0';
   }
 
   const g = document.getElementById('tl-green');
