@@ -2452,6 +2452,149 @@ app.delete('/api/admin/feedback/:id', requireTeacher, async (req, res) => {
 });
 
 // ============================================================
+// ============================================================
+// SAO LƯU & KHÔI PHỤC DỮ LIỆU 1 CHẠM (BACKUP / RESTORE JSON)
+// ============================================================
+const BACKUP_ALLOWED_SETTINGS = [
+  'banned_keywords', 'site_author', 'site_email', 'site_phone', 'site_hotline', 'site_org',
+  'handbook_url', 'handbook_note', 'lesson_plan_url',
+  'media_library_json', 'certificate_templates_json',
+  'google_client_id', 'teacher_email_whitelist', 'gemini_model'
+];
+
+app.get('/api/admin/backup', requireAdmin, async (req, res) => {
+  try {
+    const [settingRows] = await db.query('SELECT setting_key, setting_value FROM site_settings');
+    const settings = {};
+    settingRows.forEach(r => {
+      if (BACKUP_ALLOWED_SETTINGS.includes(r.setting_key)) {
+        settings[r.setting_key] = r.setting_value;
+      }
+    });
+    const [questions] = await db.query(
+      'SELECT topic_slug, school_level, difficulty, question_text, option_a, option_b, option_c, option_d, correct_index, explanation, hint FROM questions ORDER BY id ASC'
+    );
+    const [topics] = await db.query('SELECT slug, title, land_name, description, sort_order FROM topics ORDER BY sort_order ASC');
+    let topicControls = [];
+    try {
+      const [tcRows] = await db.query('SELECT topic_slug, is_locked, deadline FROM topic_controls');
+      topicControls = tcRows;
+    } catch (_) {}
+    let materials = [];
+    try {
+      const [matRows] = await db.query('SELECT title, category, school_level, topic_slug, url, description FROM materials ORDER BY id ASC');
+      materials = matRows;
+    } catch (_) {}
+
+    const snapshot = {
+      meta: {
+        app: 'tinhtaoonline',
+        version: '2.0',
+        exported_at: new Date().toISOString(),
+        exported_by: req.teacher?.username || 'admin',
+        note: 'Bản sao lưu tự động hệ thống Tỉnh Táo Online (không bao gồm khóa bí mật GEMINI_API_KEY hay mật khẩu).'
+      },
+      settings,
+      topics,
+      topic_controls: topicControls,
+      questions,
+      materials
+    };
+
+    await writeAuditLog(req.teacher?.username || 'admin', 'Sao lưu dữ liệu hệ thống (JSON)', `${questions.length} câu hỏi, ${Object.keys(settings).length} cấu hình`);
+    res.json(snapshot);
+  } catch (err) {
+    return serverError(res, err, 'GET /api/admin/backup');
+  }
+});
+
+app.post('/api/admin/restore', requireAdmin, async (req, res) => {
+  try {
+    const payload = req.body || {};
+    const snapshot = payload.snapshot || payload;
+    const mode = payload.mode === 'replace' ? 'replace' : 'merge';
+    if (!snapshot || typeof snapshot !== 'object' || snapshot.meta?.app !== 'tinhtaoonline') {
+      return res.status(400).json({ error: 'File sao lưu không hợp lệ (không đúng định dạng Tỉnh Táo Online JSON).' });
+    }
+
+    let restoredSettings = 0;
+    if (snapshot.settings && typeof snapshot.settings === 'object') {
+      for (const [k, v] of Object.entries(snapshot.settings)) {
+        if (!BACKUP_ALLOWED_SETTINGS.includes(k)) continue;
+        const strVal = typeof v === 'string' ? v : JSON.stringify(v);
+        await db.query(
+          'INSERT INTO site_settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)',
+          [k, strVal]
+        );
+        restoredSettings++;
+      }
+    }
+
+    let restoredTopics = 0;
+    if (Array.isArray(snapshot.topics)) {
+      for (const t of snapshot.topics) {
+        if (!t || !VALID_TOPICS.includes(t.slug)) continue;
+        await db.query(
+          'UPDATE topics SET title = ?, land_name = ?, description = ? WHERE slug = ?',
+          [String(t.title || '').slice(0, 150), String(t.land_name || '').slice(0, 150), String(t.description || '').slice(0, 500), t.slug]
+        );
+        restoredTopics++;
+      }
+    }
+
+    let restoredQuestions = 0;
+    let skippedQuestions = 0;
+    if (Array.isArray(snapshot.questions) && snapshot.questions.length) {
+      if (mode === 'replace') {
+        await db.query('DELETE FROM questions');
+      }
+      const [existingQs] = await db.query('SELECT school_level, topic_slug, question_text FROM questions');
+      const existingSet = new Set(existingQs.map(q => `${q.school_level}||${q.topic_slug}||${String(q.question_text || '').trim().toLowerCase()}`));
+
+      for (const q of snapshot.questions) {
+        if (!q || !VALID_TOPICS.includes(q.topic_slug) || !VALID_LEVELS.includes(q.school_level)) continue;
+        const qText = String(q.question_text || '').trim();
+        if (!qText || !q.option_a || !q.option_b || !q.option_c) continue;
+        const sig = `${q.school_level}||${q.topic_slug}||${qText.toLowerCase()}`;
+        if (existingSet.has(sig)) {
+          skippedQuestions++;
+          continue;
+        }
+        const diff = ['Biết', 'Hiểu', 'Vận dụng'].includes(q.difficulty) ? q.difficulty : 'Hiểu';
+        const cIdx = Math.min(3, Math.max(0, Number(q.correct_index) || 0));
+        await db.query(
+          `INSERT INTO questions (topic_slug, school_level, difficulty, question_text, option_a, option_b, option_c, option_d, correct_index, explanation, hint)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            q.topic_slug, q.school_level, diff, qText,
+            String(q.option_a || ''), String(q.option_b || ''), String(q.option_c || ''), String(q.option_d || ''),
+            cIdx, String(q.explanation || ''), String(q.hint || '')
+          ]
+        );
+        existingSet.add(sig);
+        restoredQuestions++;
+      }
+    }
+
+    await writeAuditLog(
+      req.teacher?.username || 'admin',
+      'Khôi phục dữ liệu từ sao lưu JSON',
+      `Chế độ ${mode}: +${restoredSettings} cấu hình, +${restoredQuestions} câu hỏi (bỏ qua ${skippedQuestions} trùng)`
+    );
+
+    res.json({
+      ok: true,
+      mode,
+      restored_settings: restoredSettings,
+      restored_topics: restoredTopics,
+      restored_questions: restoredQuestions,
+      skipped_questions: skippedQuestions
+    });
+  } catch (err) {
+    return serverError(res, err, 'POST /api/admin/restore');
+  }
+});
+
 // CHUÔNG THÔNG BÁO QUẢN TRỊ (/api/admin/notifications)
 // ============================================================
 app.get('/api/admin/notifications', requireTeacher, async (req, res) => {

@@ -169,6 +169,9 @@
     if (document.fullscreenElement) document.exitFullscreen?.();
     else wrap.requestFullscreen?.().catch(() => {});
   });
+  document.getElementById('btn-minigame-exit-fs')?.addEventListener('click', () => {
+    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+  });
   document.getElementById('btn-open-shop')?.addEventListener('click', () => {
     const panel = document.getElementById('rpg-shop-panel');
     if (!panel) return;

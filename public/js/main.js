@@ -1907,13 +1907,19 @@ function mapSchoolLevelToGameLevel() {
 }
 
 function closeMapAdventureGame() {
+  if (document.fullscreenElement) {
+    document.exitFullscreen?.().catch(() => {});
+  }
+  document.body.classList.remove('has-quiz-fs');
   const quizView = document.getElementById('quiz-view');
   const worldView = document.getElementById('world-map-view');
   if (quizView) {
+    quizView.classList.remove('quiz-fs-overlay');
     quizView.innerHTML = '';
     quizView.classList.add('hidden');
   }
   if (worldView) worldView.classList.remove('hidden');
+  if (typeof renderWorldMap === 'function') renderWorldMap();
 }
 window.closeMapAdventureGame = closeMapAdventureGame;
 
@@ -2010,19 +2016,53 @@ if (!window.__MAP_GAME_MSG_BOUND__) {
       const nextSlug = MAP_REGION_ID_TO_SLUG[Number(data.nextRegionId)];
       if (nextSlug) launchMapRegionIframe(nextSlug);
     } else if (data.type === 'MAP_GAME_COMPLETE') {
-      if (data.passed && state.student) {
-        const bonusXp = Math.max(10, Number(data.score || 0));
-        state.student.xp = Number(state.student.xp || 0) + bonusXp;
+      const slug = MAP_REGION_ID_TO_SLUG[Number(data.regionId)] || '';
+      const rawScore = Math.max(0, Math.min(40, Number(data.score || 0)));
+      const scaledScore = Math.round((rawScore / 40) * 65);
+      const correctCount = Math.max(0, Math.min(4, Math.round((rawScore / 40) * 4)));
+      if (slug) {
+        state.progressMap[slug] = {
+          topic_slug: slug,
+          best_score: Math.max(scaledScore, Number(state.progressMap[slug]?.best_score || 0)),
+          completed: data.passed ? 1 : (state.progressMap[slug]?.completed || 0)
+        };
+      }
+      if (state.student) {
+        if (data.passed) {
+          const bonusXp = Math.max(10, rawScore);
+          state.student.xp = Number(state.student.xp || 0) + bonusXp;
+        }
         try { localStorage.setItem('dca_student', JSON.stringify(state.student)); } catch (_) {}
         const hXp = document.getElementById('header-xp');
-        if (hXp) hXp.textContent = `${state.student.xp} XP`;
+        if (hXp) hXp.textContent = `${state.student.xp || 0} XP`;
         const mXp = document.getElementById('map-xp');
-        if (mXp) mXp.textContent = `${state.student.xp} XP`;
+        if (mXp) mXp.textContent = `${state.student.xp || 0} XP`;
+        if (state.useServer && state.student.id && slug) {
+          apiFetch('/api/progress', {
+            method: 'POST',
+            body: JSON.stringify({
+              student_id: state.student.id,
+              topic_slug: slug,
+              score: scaledScore,
+              correct_count: correctCount,
+              total_questions: 4
+            })
+          }).then(res => {
+            if (res && typeof res.xp !== 'undefined') {
+              state.student.xp = res.xp;
+              state.student.badges = res.badges || state.student.badges;
+              if (hXp) hXp.textContent = `${state.student.xp} XP`;
+              if (mXp) mXp.textContent = `${state.student.xp} XP`;
+            }
+          }).catch(() => {});
+        } else if (typeof syncOfflineTeacherResults === 'function') {
+          syncOfflineTeacherResults();
+        }
       }
       if (typeof showToast === 'function') {
         showToast(data.passed
-          ? `Hoàn thành ${data.regionName || 'vùng chơi'} (${data.score}/40 điểm · ${data.stars} sao)!`
-          : `Bạn đạt ${data.score}/40 điểm ở ${data.regionName || 'vùng chơi'}. Thử lại để đạt từ 24 điểm nhé!`);
+          ? `Hoàn thành ${data.regionName || 'vùng chơi'} (${rawScore}/40 điểm · ${data.stars} sao)! Kết quả đã đồng bộ lên hệ thống.`
+          : `Bạn đạt ${rawScore}/40 điểm ở ${data.regionName || 'vùng chơi'}. Thử lại để đạt từ 24 điểm nhé!`);
       }
     }
   });
@@ -3274,6 +3314,9 @@ function startHomeCampaign() {
 
     document.getElementById('hq-back').addEventListener('click', () => {
       stopHqSpeech();
+      if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+      view.classList.remove('quiz-fs-overlay');
+      document.body.classList.remove('has-quiz-fs');
       view.classList.add('hidden');
       landing.classList.remove('hidden');
     });

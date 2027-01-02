@@ -677,7 +677,7 @@
 
       <!-- Bottom Navigation Bar (chỉ hiện ở bước 1 & 2 để tránh trùng nút Gửi ở bước 3) -->
       ${!state.submittedSuccess && state.step < 3 ? `
-        <div class="sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-2 rounded-3xl border border-slate-200 bg-white/95 px-4 py-3 shadow-xl backdrop-blur-md">
+        <div class="cs-sticky-bar sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-2 rounded-3xl border border-slate-200 bg-white/95 px-4 py-3 shadow-xl backdrop-blur-md">
           <div class="flex items-center gap-2">
             <button type="button" id="cs-nav-back" ${state.step === 1 ? 'disabled' : ''} class="rounded-full border border-slate-200 bg-white px-5 py-2.5 text-xs font-extrabold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition">← Trở lại</button>
             <button type="button" id="cs-nav-preview" class="rounded-full border border-slate-200 bg-white px-5 py-2.5 text-xs font-extrabold text-slate-700 hover:bg-indigo-50 hover:text-indigo-800 transition">Xem trước</button>

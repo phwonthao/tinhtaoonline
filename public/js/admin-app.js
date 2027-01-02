@@ -38,8 +38,8 @@
     { sec: 'community', icon: '🛡️', label: 'Kiểm duyệt Cộng đồng & Từ khóa', keys: 'kiem duyet mang xa hoi goc sang tao bai dang duyet an bo loc tu khoa cam' },
     { sec: 'library', icon: '🎨', label: 'Thư viện 3D & Giấy khen 5 mức', keys: 'thu vien anh 5 vung avatar 3d giay khen 5 muc xuat sac gioi kha trung binh kem' },
     { sec: 'users', icon: '👥', label: 'Tài khoản & Phân quyền', keys: 'tai khoan giao vien admin google phan quyen duyet khoa hoc sinh an danh pii' },
-    { sec: 'classes', icon: '🏫', label: 'Lớp học QR, Đổi MK, Google & AI Gemini', keys: 'lop hoc phong qr ma hoc sinh ho so doi mat khau google_client_id oauth gemini api key chatbot ai' },
-    { sec: 'stats', icon: '📊', label: 'Thống kê hệ thống & Biểu đồ Chart.js', keys: 'thong ke luot choi ty le dung sai 5 muc xep loai bao cao ket qua hoc sinh csv bieu do chart png' },
+    { sec: 'classes', icon: '🏫', label: 'Lớp học QR, Đổi MK, Google, AI & Sao lưu JSON', keys: 'lop hoc phong qr ma hoc sinh ho so doi mat khau google_client_id oauth gemini api key chatbot ai sao luu khoi phuc backup restore json' },
+    { sec: 'stats', icon: '📊', label: 'Thống kê, Cảnh báo sớm & Báo cáo PDF/Word', keys: 'thong ke luot choi ty le dung sai 5 muc xep loai bao cao ket qua hoc sinh csv bieu do chart png canh bao som early warning word pdf doc do an' },
     { sec: 'feedback', icon: '📜', label: 'Phản hồi, Báo cáo & Audit Log', keys: 'phan hoi gop y bao cao vi pham nhat ky audit log thao tac quan tri' }
   ];
 
@@ -1110,6 +1110,41 @@
             </div>
             <div class="sm:col-span-2"><button type="submit" class="adm-btn-primary">💾 Lưu cấu hình Google OAuth</button></div>
           </form>
+        </div>
+
+        <!-- SAO LƯU & KHÔI PHỤC DỮ LIỆU 1 CHẠM (BACKUP / RESTORE JSON) -->
+        <div class="adm-card p-5 space-y-4 lg:col-span-2 border-l-4 border-l-indigo-600">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <div class="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 text-[10.5px] font-extrabold text-indigo-700">BẢO VỆ DỮ LIỆU HỆ THỐNG</div>
+              <h3 class="mt-1 text-sm font-black text-slate-900">💾 Sao lưu &amp; Khôi phục Dữ liệu 1 Chạm (Backup / Restore JSON)</h3>
+              <p class="text-xs text-slate-500">Tải toàn bộ cấu hình (từ khóa cấm, thông tin chân trang, 5 mẫu Giấy khen, thư viện 3D, Cẩm nang) và ngân hàng câu hỏi thành 1 tệp JSON dự phòng để khôi phục bất cứ lúc nào.</p>
+            </div>
+            <button type="button" id="btn-backup-json" class="adm-btn-primary shrink-0">⬇️ Tải file Sao lưu (.json)</button>
+          </div>
+          <div class="flex flex-wrap gap-1.5 text-[11px] font-bold">
+            <span class="adm-badge bg-blue-50 text-blue-700">📝 ${state.questions.length} câu hỏi</span>
+            <span class="adm-badge bg-amber-50 text-amber-800">🏆 5 mẫu Giấy khen</span>
+            <span class="adm-badge bg-rose-50 text-rose-700">🛡️ Bộ lọc từ khóa cấm</span>
+            <span class="adm-badge bg-emerald-50 text-emerald-700">🎨 Thư viện 3D &amp; Chân trang 111</span>
+          </div>
+          <div class="rounded-2xl border border-slate-200 bg-slate-50/80 p-3.5 flex flex-wrap items-center gap-3 text-xs">
+            <div class="flex-1 min-w-[220px]">
+              <label for="restore-json-file" class="block text-[11px] font-extrabold text-slate-700 mb-1">Chọn file sao lưu Tỉnh Táo Online (.json) để khôi phục:</label>
+              <input id="restore-json-file" type="file" accept=".json,application/json" class="adm-input !py-1.5 !text-xs bg-white" />
+            </div>
+            <div class="min-w-[190px]">
+              <label for="restore-json-mode" class="block text-[11px] font-extrabold text-slate-700 mb-1">Chế độ khôi phục câu hỏi:</label>
+              <select id="restore-json-mode" class="adm-input !py-1.5 !text-xs">
+                <option value="merge">Bổ sung câu hỏi mới (An toàn)</option>
+                <option value="replace">Ghi đè toàn bộ ngân hàng câu hỏi</option>
+              </select>
+            </div>
+            <div class="self-end">
+              <button type="button" id="btn-restore-json" class="adm-btn-soft !bg-indigo-600 !text-white !border-indigo-600 hover:opacity-95">⬆️ Khôi phục dữ liệu</button>
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-500">🔒 Vì lý do bảo mật, tệp sao lưu <strong>không xuất</strong> khóa bí mật <code>GEMINI_API_KEY</code> và mật khẩu tài khoản Admin.</p>
         </div>` : ''}
       </div>`;
   }
@@ -1149,6 +1184,254 @@
     toast(`Đã xuất báo cáo CSV (${rows.length} học sinh).`);
   }
 
+  const TOPIC_REVIEWS = {
+    password: 'Ôn tập KHBD Chủ đề 1 (Mật khẩu & 2FA), Cẩm nang Phần 01 (tr.8) và thực hành Máy đo độ mạnh Mật khẩu.',
+    scam: 'Ôn tập KHBD Chủ đề 2 (Lừa đảo OTP/Link giả), Cẩm nang Phần 02 (tr.18) và thực hành Máy soi Tin nhắn Lừa đảo.',
+    privacy: 'Ôn tập KHBD Chủ đề 3 (Bảo vệ dữ liệu cá nhân), Cẩm nang Phần 03 (tr.28) và bài tập kiểm tra quyền riêng tư.',
+    netiquette: 'Ôn tập KHBD Chủ đề 4 (Ứng xử văn minh & Tổng đài 111), Cẩm nang Phần 04 (tr.38) và tình huống thảo luận nhóm.',
+    copyright: 'Ôn tập KHBD Chủ đề 5 (Bản quyền số & Trích dẫn nguồn), Cẩm nang Phần 05 (tr.49) và thực hành ghi nguồn CC.'
+  };
+
+  function buildEarlyWarningData(ta) {
+    return TOPICS.map(t => {
+      const acc = ta[t.slug] || { correct: 0, wrong: 0, total: 0, accuracy_pct: 0 };
+      const total = Number(acc.total || 0);
+      const wrong = Number(acc.wrong || 0);
+      const wrongPct = total > 0 ? Math.round((wrong / total) * 100) : 0;
+      const severity = total === 0 ? 'empty' : (wrongPct >= 40 ? 'high' : (wrongPct >= 25 ? 'medium' : 'good'));
+      return { ...t, total, correct: Number(acc.correct || 0), wrong, accuracyPct: Number(acc.accuracy_pct || 0), wrongPct, severity, advice: TOPIC_REVIEWS[t.slug] || '' };
+    }).sort((a, b) => {
+      const rank = { high: 0, medium: 1, good: 2, empty: 3 };
+      if (rank[a.severity] !== rank[b.severity]) return rank[a.severity] - rank[b.severity];
+      return b.wrongPct - a.wrongPct;
+    });
+  }
+
+  function buildSchoolReportHtml() {
+    const rows = getFilteredStudents();
+    const an = state.analytics || {};
+    const ta = an.topic_accuracy || {};
+    const tc = an.topic_completion || {};
+    const rd = an.rating_distribution || { 'Xuất sắc': 0, 'Giỏi': 0, 'Khá': 0, 'Trung bình': 0, 'Kém': 0, 'Chưa làm bài': 0 };
+    const topWrong = an.top_wrong_questions || [];
+    const warnings = buildEarlyWarningData(ta);
+    const totalStu = rows.length;
+    const totalPlays = Number(an.total_plays || 0);
+    const avgXp = totalStu ? Math.round(rows.reduce((sum, r) => sum + Number(r.xp || 0), 0) / totalStu) : 0;
+    const activeWarnings = warnings.filter(w => w.total > 0);
+    const weakest = activeWarnings[0] || null;
+    const strongest = activeWarnings.length ? [...activeWarnings].sort((a, b) => b.accuracyPct - a.accuracyPct)[0] : null;
+    const scopeLbl = `${state.statLevel === 'ALL' ? 'Cả 3 cấp (Tiểu học, THCS, THPT)' : (LEVEL_MAP[state.statLevel] || state.statLevel)} · ${state.statClass === 'ALL' ? 'Toàn hệ thống' : 'Lớp ' + state.statClass}`;
+    const todayStr = new Date().toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    const authorName = state.settings.site_author || 'Nguyễn Thị Phương Thảo';
+    const highRiskCount = warnings.filter(w => w.severity === 'high').length;
+
+    const autoComment = activeWarnings.length
+      ? `Qua tổng hợp dữ liệu thực nghiệm từ <b>${totalStu}</b> học sinh ẩn danh với <b>${totalPlays}</b> lượt thực hành trên hệ thống Tỉnh Táo Online:
+         chủ đề học sinh nắm vững nhất là <b>${esc(strongest.label)}</b> (đạt tỷ lệ đúng <b>${strongest.accuracyPct}%</b>).
+         Ngược lại, kỹ năng cần tăng cường ôn tập ưu tiên là <b>${esc(weakest.label)}</b> (tỷ lệ trả lời sai <b>${weakest.wrongPct}%</b>).
+         ${highRiskCount > 0 ? `Hệ thống cảnh báo sớm ghi nhận <b>${highRiskCount} chủ đề</b> có tỷ lệ sai từ 40% trở lên cần giáo viên tổ chức tiết củng cố bằng Kế hoạch bài dạy và Phòng Thí nghiệm Số.` : 'Nhìn chung tỷ lệ nắm kiến thức của học sinh ở mức tích cực, không có chủ đề vượt ngưỡng rủi ro cao (≥ 40% sai).'}`
+      : `Hiện có <b>${totalStu}</b> hồ sơ học sinh ẩn danh trong phạm vi báo cáo. Chưa có đủ lượt trả lời tình huống để hệ thống đánh giá chi tiết tỷ lệ đúng/sai từng chủ đề.`;
+
+    const tierRows = ['Xuất sắc', 'Giỏi', 'Khá', 'Trung bình', 'Kém', 'Chưa làm bài'].map(k => {
+      const cnt = Number(rd[k] || 0);
+      const pct = totalStu ? Math.round((cnt / totalStu) * 100) : 0;
+      return `<tr><td style="padding:7px 10px;border:1px solid #cbd5e1;font-weight:700;">${k}</td><td style="padding:7px 10px;border:1px solid #cbd5e1;text-align:center;font-weight:700;">${cnt}</td><td style="padding:7px 10px;border:1px solid #cbd5e1;text-align:center;">${pct}%</td></tr>`;
+    }).join('');
+
+    const topicRows = TOPICS.map(t => {
+      const acc = ta[t.slug] || { correct: 0, wrong: 0, total: 0, accuracy_pct: 0 };
+      const comp = tc[t.slug] || { completion_pct: 0 };
+      const wPct = acc.total > 0 ? Math.round((acc.wrong / acc.total) * 100) : 0;
+      const stLbl = acc.total === 0 ? 'Chưa có dữ liệu' : (wPct >= 40 ? 'Cảnh báo cao (Cần ôn gấp)' : (wPct >= 25 ? 'Cần lưu ý' : 'Đạt tốt'));
+      return `<tr>
+        <td style="padding:7px 10px;border:1px solid #cbd5e1;font-weight:700;">${t.short}. ${esc(t.label)}</td>
+        <td style="padding:7px 10px;border:1px solid #cbd5e1;text-align:center;">${acc.correct} / ${acc.total}</td>
+        <td style="padding:7px 10px;border:1px solid #cbd5e1;text-align:center;font-weight:700;color:#047857;">${acc.accuracy_pct}%</td>
+        <td style="padding:7px 10px;border:1px solid #cbd5e1;text-align:center;font-weight:700;color:#be123c;">${wPct}%</td>
+        <td style="padding:7px 10px;border:1px solid #cbd5e1;text-align:center;">${comp.completion_pct}%</td>
+        <td style="padding:7px 10px;border:1px solid #cbd5e1;">${stLbl}</td>
+      </tr>`;
+    }).join('');
+
+    const stuRowsHtml = rows.slice(0, 40).map((s, i) => {
+      const sc = s.scores || {};
+      return `<tr>
+        <td style="padding:6px 8px;border:1px solid #cbd5e1;text-align:center;">${i + 1}</td>
+        <td style="padding:6px 8px;border:1px solid #cbd5e1;font-weight:700;">${esc(s.nickname)}</td>
+        <td style="padding:6px 8px;border:1px solid #cbd5e1;text-align:center;">${esc(LEVEL_MAP[s.school_level] || s.school_level)} · ${esc(s.class_name)}</td>
+        <td style="padding:6px 8px;border:1px solid #cbd5e1;text-align:center;">${sc.password || 0}</td>
+        <td style="padding:6px 8px;border:1px solid #cbd5e1;text-align:center;">${sc.scam || 0}</td>
+        <td style="padding:6px 8px;border:1px solid #cbd5e1;text-align:center;">${sc.privacy || 0}</td>
+        <td style="padding:6px 8px;border:1px solid #cbd5e1;text-align:center;">${sc.netiquette || 0}</td>
+        <td style="padding:6px 8px;border:1px solid #cbd5e1;text-align:center;">${sc.copyright || 0}</td>
+        <td style="padding:6px 8px;border:1px solid #cbd5e1;text-align:center;font-weight:700;">${esc(s.rating || 'Chưa làm bài')}</td>
+        <td style="padding:6px 8px;border:1px solid #cbd5e1;text-align:right;font-weight:700;">${s.xp || 0} XP</td>
+      </tr>`;
+    }).join('');
+
+    return `
+      <div id="school-report-doc" style="font-family:'Times New Roman',Georgia,serif;color:#0f172a;line-height:1.55;font-size:13.5px;">
+        <table style="width:100%;border-collapse:collapse;margin-bottom:14px;">
+          <tr>
+            <td style="width:45%;text-align:center;vertical-align:top;">
+              <div style="font-weight:700;text-transform:uppercase;font-size:12.5px;">HỆ THỐNG GIÁO DỤC CÔNG DÂN SỐ</div>
+              <div style="font-weight:900;text-transform:uppercase;font-size:13.5px;color:#1e3a8a;">TỈNH TÁO ONLINE</div>
+              <div style="width:110px;border-bottom:1.5px solid #0f172a;margin:4px auto 0;"></div>
+            </td>
+            <td style="width:55%;text-align:center;vertical-align:top;">
+              <div style="font-weight:700;text-transform:uppercase;font-size:12.5px;">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+              <div style="font-weight:700;font-size:13px;">Độc lập - Tự do - Hạnh phúc</div>
+              <div style="width:150px;border-bottom:1.5px solid #0f172a;margin:4px auto 6px;"></div>
+              <div style="font-style:italic;font-size:12px;">Ngày xuất báo cáo: ${todayStr}</div>
+            </td>
+          </tr>
+        </table>
+
+        <div style="text-align:center;margin:14px 0 18px;">
+          <h2 style="margin:0;font-size:18px;font-weight:900;text-transform:uppercase;color:#0f172a;">BÁO CÁO TỔNG HỢP KẾT QUẢ THỰC NGHIỆM</h2>
+          <div style="font-weight:700;font-size:14px;color:#1e3a8a;margin-top:3px;">Nền tảng Trò chơi Học tập Tương tác về Công dân số &amp; An toàn trên Không gian mạng</div>
+          <div style="font-size:12.5px;color:#475569;margin-top:4px;">Phạm vi thống kê: <b>${esc(scopeLbl)}</b> · Tác giả đồ án: <b>${esc(authorName)}</b></div>
+        </div>
+
+        <h3 style="font-size:14px;font-weight:800;margin:14px 0 6px;color:#1e3a8a;">I. TỔNG QUAN SỐ LIỆU THỰC NGHIỆM</h3>
+        <table style="width:100%;border-collapse:collapse;margin-bottom:12px;">
+          <tr>
+            <td style="width:25%;padding:10px;border:1px solid #cbd5e1;text-align:center;background:#f8fafc;">
+              <div style="font-size:11.5px;color:#475569;">Học sinh tham gia (Ẩn danh)</div>
+              <div style="font-size:20px;font-weight:900;color:#1d4ed8;">${totalStu}</div>
+            </td>
+            <td style="width:25%;padding:10px;border:1px solid #cbd5e1;text-align:center;background:#f8fafc;">
+              <div style="font-size:11.5px;color:#475569;">Tổng lượt chơi ghi nhận</div>
+              <div style="font-size:20px;font-weight:900;color:#6d28d9;">${totalPlays}</div>
+            </td>
+            <td style="width:25%;padding:10px;border:1px solid #cbd5e1;text-align:center;background:#f8fafc;">
+              <div style="font-size:11.5px;color:#475569;">Điểm XP trung bình</div>
+              <div style="font-size:20px;font-weight:900;color:#b45309;">${avgXp} XP</div>
+            </td>
+            <td style="width:25%;padding:10px;border:1px solid #cbd5e1;text-align:center;background:#f8fafc;">
+              <div style="font-size:11.5px;color:#475569;">Ngân hàng tình huống</div>
+              <div style="font-size:20px;font-weight:900;color:#047857;">${state.questions.length} câu</div>
+            </td>
+          </tr>
+        </table>
+
+        <h3 style="font-size:14px;font-weight:800;margin:14px 0 6px;color:#1e3a8a;">II. PHÂN BỔ 5 MỨC XẾP LOẠI HỌC SINH</h3>
+        <table style="width:100%;border-collapse:collapse;margin-bottom:12px;">
+          <thead>
+            <tr style="background:#eff6ff;">
+              <th style="padding:7px 10px;border:1px solid #cbd5e1;text-align:left;">Mức xếp loại</th>
+              <th style="padding:7px 10px;border:1px solid #cbd5e1;text-align:center;">Số lượng học sinh</th>
+              <th style="padding:7px 10px;border:1px solid #cbd5e1;text-align:center;">Tỷ lệ (%)</th>
+            </tr>
+          </thead>
+          <tbody>${tierRows}</tbody>
+        </table>
+
+        <h3 style="font-size:14px;font-weight:800;margin:14px 0 6px;color:#1e3a8a;">III. TỶ LỆ ĐÚNG / SAI THEO 5 CHỦ ĐỀ CÔNG DÂN SỐ</h3>
+        <table style="width:100%;border-collapse:collapse;margin-bottom:12px;">
+          <thead>
+            <tr style="background:#eff6ff;">
+              <th style="padding:7px 10px;border:1px solid #cbd5e1;text-align:left;">Chủ đề</th>
+              <th style="padding:7px 10px;border:1px solid #cbd5e1;text-align:center;">Số câu đúng / Tổng</th>
+              <th style="padding:7px 10px;border:1px solid #cbd5e1;text-align:center;">Tỷ lệ Đúng</th>
+              <th style="padding:7px 10px;border:1px solid #cbd5e1;text-align:center;">Tỷ lệ Sai</th>
+              <th style="padding:7px 10px;border:1px solid #cbd5e1;text-align:center;">Hoàn thành</th>
+              <th style="padding:7px 10px;border:1px solid #cbd5e1;text-align:left;">Đánh giá sớm</th>
+            </tr>
+          </thead>
+          <tbody>${topicRows}</tbody>
+        </table>
+
+        <h3 style="font-size:14px;font-weight:800;margin:14px 0 6px;color:#1e3a8a;">IV. NHẬN XÉT CHUYÊN MÔN &amp; ĐỀ XUẤT SƯ PHẠM</h3>
+        <div style="border:1px solid #bfdbfe;background:#f8fafc;padding:11px 14px;border-radius:8px;margin-bottom:10px;">
+          <p style="margin:0 0 8px;text-align:justify;">${autoComment}</p>
+          ${warnings.filter(w => w.severity === 'high' || w.severity === 'medium').length ? `
+            <div style="font-weight:700;margin-bottom:4px;">Khuyến nghị ôn tập trọng tâm:</div>
+            <ul style="margin:0;padding-left:18px;">
+              ${warnings.filter(w => w.severity === 'high' || w.severity === 'medium').map(w => `<li><b>${esc(w.label)} (${w.wrongPct}% sai):</b> ${esc(w.advice)}</li>`).join('')}
+            </ul>` : ''}
+          ${topWrong.length ? `
+            <div style="font-weight:700;margin-top:8px;margin-bottom:4px;">Top tình huống học sinh dễ nhầm lẫn nhất:</div>
+            <ol style="margin:0;padding-left:18px;">
+              ${topWrong.slice(0, 5).map(w => `<li>${esc(w.question_text)} <i>(${w.wrong_pct}% sai)</i></li>`).join('')}
+            </ol>` : ''}
+        </div>
+
+        <h3 style="font-size:14px;font-weight:800;margin:14px 0 6px;color:#1e3a8a;">V. BẢNG KẾT QUẢ HỌC SINH ẨN DANH (${rows.length > 40 ? '40/' + rows.length + ' HS tiêu biểu' : rows.length + ' HS'})</h3>
+        <p style="margin:0 0 6px;font-size:12px;font-style:italic;color:#475569;">Cam kết quyền riêng tư: Hệ thống chỉ lưu biệt danh, mã lớp và điểm số — tuyệt đối không lưu họ tên thật, SĐT, email hay CCCD của học sinh.</p>
+        <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:18px;">
+          <thead>
+            <tr style="background:#eff6ff;">
+              <th style="padding:6px 8px;border:1px solid #cbd5e1;text-align:center;">STT</th>
+              <th style="padding:6px 8px;border:1px solid #cbd5e1;text-align:left;">Biệt danh</th>
+              <th style="padding:6px 8px;border:1px solid #cbd5e1;text-align:center;">Cấp / Lớp</th>
+              <th style="padding:6px 8px;border:1px solid #cbd5e1;text-align:center;">V1</th>
+              <th style="padding:6px 8px;border:1px solid #cbd5e1;text-align:center;">V2</th>
+              <th style="padding:6px 8px;border:1px solid #cbd5e1;text-align:center;">V3</th>
+              <th style="padding:6px 8px;border:1px solid #cbd5e1;text-align:center;">V4</th>
+              <th style="padding:6px 8px;border:1px solid #cbd5e1;text-align:center;">V5</th>
+              <th style="padding:6px 8px;border:1px solid #cbd5e1;text-align:center;">Xếp loại</th>
+              <th style="padding:6px 8px;border:1px solid #cbd5e1;text-align:right;">Tổng XP</th>
+            </tr>
+          </thead>
+          <tbody>${stuRowsHtml || '<tr><td colspan="10" style="padding:10px;border:1px solid #cbd5e1;text-align:center;">Chưa có dữ liệu học sinh trong bộ lọc này.</td></tr>'}</tbody>
+        </table>
+
+        <table style="width:100%;border-collapse:collapse;margin-top:20px;text-align:center;">
+          <tr>
+            <td style="width:50%;padding:8px;">
+              <div style="font-weight:700;">XÁC NHẬN CỦA NHÀ TRƯỜNG / GIẢNG VIÊN</div>
+              <div style="font-style:italic;font-size:12px;">(Ký và ghi rõ họ tên)</div>
+              <div style="height:56px;"></div>
+            </td>
+            <td style="width:50%;padding:8px;">
+              <div style="font-weight:700;">NGƯỜI LẬP BÁO CÁO</div>
+              <div style="font-style:italic;font-size:12px;">(Ký và ghi rõ họ tên)</div>
+              <div style="height:44px;"></div>
+              <div style="font-weight:700;">${esc(state.user?.full_name || authorName)}</div>
+            </td>
+          </tr>
+        </table>
+      </div>`;
+  }
+
+  function openComprehensiveReportModal() {
+    const docHtml = buildSchoolReportHtml();
+    const ov = openModal('📄 Báo cáo Tổng hợp Đồ án & Nhà trường (Chuẩn In PDF / Word)', `
+      <div class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-indigo-100 bg-indigo-50/70 p-3 text-xs">
+          <span class="font-bold text-indigo-900">Báo cáo tổng hợp tự động theo bộ lọc hiện tại — sẵn sàng in PDF nộp trường hoặc tải file Word (.doc) đưa vào Đồ án 2.</span>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="btn-rpt-print-pdf" class="adm-btn-soft !bg-white !text-slate-900">🖨️ In / Lưu PDF</button>
+            <button type="button" id="btn-rpt-dl-word" class="adm-btn-primary">📘 Tải file Word (.doc)</button>
+          </div>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7 shadow-inner">
+          ${docHtml}
+        </div>
+      </div>`, 'max-w-4xl');
+
+    ov?.querySelector('#btn-rpt-print-pdf')?.addEventListener('click', () => {
+      const w = window.open('', '_blank', 'width=960,height=780');
+      if (!w) return toast('Trình duyệt đã chặn cửa sổ in. Hãy cho phép Pop-up và thử lại.', 'error');
+      w.document.write(`<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>Báo cáo Tổng hợp - Tỉnh Táo Online</title><style>@page{size:A4;margin:16mm;}body{margin:0;padding:12px;background:#fff;}</style></head><body>${docHtml}</body></html>`);
+      w.document.close();
+      w.focus();
+      setTimeout(() => { w.print(); }, 260);
+    });
+
+    ov?.querySelector('#btn-rpt-dl-word')?.addEventListener('click', () => {
+      const wordHtml = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="UTF-8"><title>Bao cao Tong hop Tinh Tao Online</title><style>@page{size:A4;margin:2cm 2cm 2cm 2.5cm;}body{font-family:'Times New Roman',serif;font-size:13pt;}</style></head><body>${docHtml}</body></html>`;
+      const blob = new Blob(['\uFEFF' + wordHtml], { type: 'application/msword;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `Bao-cao-Tong-hop-Tinh-Tao-Online-${new Date().toISOString().slice(0, 10)}.doc`;
+      a.click();
+      toast('Đã tải xuống Báo cáo Tổng hợp định dạng Word (.doc)! Bạn có thể mở trực tiếp bằng Microsoft Word.');
+    });
+  }
+
   function renderStatsSection() {
     const classes = getUniqueClasses();
     const rows = getFilteredStudents();
@@ -1157,6 +1440,7 @@
     const ta = an.topic_accuracy || {};
     const rd = an.rating_distribution || { 'Xuất sắc': 0, 'Giỏi': 0, 'Khá': 0, 'Trung bình': 0, 'Kém': 0, 'Chưa làm bài': 0 };
     const topWrong = an.top_wrong_questions || [];
+    const warnings = buildEarlyWarningData(ta);
     const totalPlays = Number(an.total_plays || 0);
     const totalStu = rows.length;
     const avgXp = totalStu ? Math.round(rows.reduce((sum, r) => sum + Number(r.xp || 0), 0) / totalStu) : 0;
@@ -1176,8 +1460,8 @@
           ${classes.map(c => `<option value="${esc(c)}" ${state.statClass === c ? 'selected' : ''}>Lớp ${esc(c)}</option>`).join('')}
         </select>
         <input id="res-search" type="search" value="${esc(state.resSearch)}" placeholder="Tìm biệt danh HS..." class="adm-input !w-44" />
-        <div class="ml-auto flex gap-2">
-          <button type="button" onclick="window.print()" class="adm-btn-soft">🖨️ In báo cáo</button>
+        <div class="ml-auto flex flex-wrap gap-2">
+          <button type="button" id="btn-school-report" class="adm-btn-soft !border-indigo-200 !bg-indigo-50 !text-indigo-800 hover:!bg-indigo-100">📄 Báo cáo Tổng hợp (PDF / Word)</button>
           <button type="button" id="btn-res-csv" class="adm-btn-primary">📥 Xuất Excel (CSV)</button>
         </div>
       </div>
@@ -1203,6 +1487,49 @@
           <div class="text-xs font-bold text-slate-500">Phòng lớp QR đang mở</div>
           <div class="mt-1.5 text-3xl font-black text-emerald-600">${state.classes.filter(c => c.is_open !== false).length} / ${state.classes.length}</div>
           <div class="text-[11px] text-slate-400">Cập nhật trực tiếp từ MySQL</div>
+        </div>
+      </div>
+
+      <!-- CẢNH BÁO SỚM KỸ NĂNG YẾU THEO THỜI GIAN THỰC (EARLY WARNING DASHBOARD) -->
+      <div class="adm-card p-5 space-y-3.5 border-l-4 border-l-rose-500">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="adm-badge bg-rose-100 text-rose-700">EARLY WARNING · THỜI GIAN THỰC</span>
+              <span class="text-[11px] font-bold text-slate-500">Ngưỡng cảnh báo: ≥ 40% sai (Cao) · 25–39% (Lưu ý)</span>
+            </div>
+            <h3 class="mt-1 text-sm font-black text-slate-900">🚨 Cảnh báo Sớm Kỹ năng Yếu &amp; Gợi ý Giáo án Ôn tập</h3>
+          </div>
+        </div>
+        <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
+          ${warnings.map(w => {
+            const boxCls = w.severity === 'high' ? 'border-rose-300 bg-rose-50/75'
+              : w.severity === 'medium' ? 'border-amber-300 bg-amber-50/75'
+              : w.severity === 'good' ? 'border-emerald-200 bg-emerald-50/60'
+              : 'border-slate-200 bg-slate-50/70';
+            const pillCls = w.severity === 'high' ? 'bg-rose-600 text-white'
+              : w.severity === 'medium' ? 'bg-amber-500 text-white'
+              : w.severity === 'good' ? 'bg-emerald-600 text-white'
+              : 'bg-slate-200 text-slate-600';
+            const pillTxt = w.severity === 'high' ? `Nguy cơ cao · ${w.wrongPct}% sai`
+              : w.severity === 'medium' ? `Cần lưu ý · ${w.wrongPct}% sai`
+              : w.severity === 'good' ? `Đạt tốt · ${w.accuracyPct}% đúng`
+              : 'Chưa có lượt trả lời';
+            return `
+              <div class="rounded-2xl border p-3.5 flex flex-col justify-between gap-2.5 ${boxCls}">
+                <div class="space-y-1.5">
+                  <div class="flex items-center justify-between gap-1.5">
+                    <span class="text-xs font-black text-slate-900">${w.short} · ${esc(w.label)}</span>
+                  </div>
+                  <span class="inline-flex rounded-full px-2.5 py-0.5 text-[10.5px] font-extrabold ${pillCls}">${pillTxt}</span>
+                  <p class="text-[11px] text-slate-700 leading-relaxed pt-0.5">${esc(w.advice)}</p>
+                </div>
+                <div class="flex flex-wrap gap-1.5 pt-2 border-t border-slate-200/70 no-print">
+                  <button type="button" data-ew-handbook class="rounded-lg bg-white border border-slate-200 px-2 py-1 text-[10.5px] font-extrabold text-indigo-700 hover:bg-indigo-50">📚 Giáo án</button>
+                  <button type="button" data-ew-topic="${esc(w.slug)}" class="rounded-lg bg-white border border-slate-200 px-2 py-1 text-[10.5px] font-extrabold text-slate-700 hover:bg-slate-100">📝 Xem câu hỏi</button>
+                </div>
+              </div>`;
+          }).join('')}
         </div>
       </div>
 
@@ -1903,8 +2230,51 @@
       }
     });
 
-    // Stats & Results + Chart.js
+    // Backup & Restore JSON 1-click
+    $('#btn-backup-json')?.addEventListener('click', async () => {
+      const r = await api('/api/admin/backup');
+      if (!r.ok || !r.data) return toast(r.data?.error || 'Không thể tải bản sao lưu (chỉ Admin được phép).', 'error');
+      const blob = new Blob([JSON.stringify(r.data, null, 2)], { type: 'application/json;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `tinhtaoonline-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      toast(`Đã tải xuống bản sao lưu JSON (${(r.data.questions || []).length} câu hỏi & cấu hình hệ thống)!`);
+    });
+    $('#btn-restore-json')?.addEventListener('click', async () => {
+      const fileInp = $('#restore-json-file');
+      const f = fileInp?.files?.[0];
+      if (!f) return toast('Vui lòng chọn tệp sao lưu (.json) trước khi khôi phục.', 'error');
+      let parsed = null;
+      try {
+        parsed = JSON.parse(await f.text());
+      } catch (_) {
+        return toast('Tệp không đúng định dạng JSON hợp lệ.', 'error');
+      }
+      if (!parsed || parsed.meta?.app !== 'tinhtaoonline') {
+        return toast('Tệp JSON này không phải bản sao lưu của hệ thống Tỉnh Táo Online.', 'error');
+      }
+      const mode = $('#restore-json-mode')?.value || 'merge';
+      const modeMsg = mode === 'replace'
+        ? `CẢNH BÁO: Ghi đè toàn bộ ngân hàng câu hỏi bằng ${(parsed.questions || []).length} câu hỏi và cấu hình từ bản sao lưu này?`
+        : `Khôi phục cấu hình hệ thống và bổ sung các câu hỏi mới từ bản sao lưu (${(parsed.questions || []).length} câu hỏi)?`;
+      if (!(await admConfirm('Xác nhận Khôi phục Dữ liệu?', modeMsg, 'Tiến hành khôi phục'))) return;
+      const r = await api('/api/admin/restore', { method: 'POST', body: JSON.stringify({ snapshot: parsed, mode }) });
+      if (!r.ok) return toast(r.data?.error || 'Khôi phục dữ liệu thất bại.', 'error');
+      toast(`Khôi phục thành công! +${r.data.restored_settings} cấu hình, +${r.data.restored_questions} câu hỏi mới (bỏ qua ${r.data.skipped_questions} câu trùng).`);
+      if (fileInp) fileInp.value = '';
+      await loadAllData();
+      renderSection();
+    });
+
+    // Stats & Results + Chart.js + Early Warning + School Report
     if (state.section === 'stats') renderStatsCharts();
+    $('#btn-school-report')?.addEventListener('click', openComprehensiveReportModal);
+    $$('[data-ew-handbook]').forEach(btn => btn.addEventListener('click', () => switchSection('handbook')));
+    $$('[data-ew-topic]').forEach(btn => btn.addEventListener('click', () => {
+      state.qTopic = btn.dataset.ewTopic || 'ALL';
+      switchSection('questions');
+    }));
     $('#stat-level')?.addEventListener('change', async (e) => { state.statLevel = e.target.value; await refreshAnalyticsOnly(); renderSection(); });
     $('#stat-class')?.addEventListener('change', async (e) => { state.statClass = e.target.value; await refreshAnalyticsOnly(); renderSection(); });
     $('#res-search')?.addEventListener('input', (e) => { state.resSearch = e.target.value; renderSection(); $('#res-search')?.focus(); });

@@ -5972,6 +5972,80 @@ body.app-dark #section-5-buttons .rounded-2xl p {
 #tab-studio {
   padding-bottom: 5.5rem;
 }
+/* Prevent duplicate student pill in topbar (#nav-login-btn is the unified visible account pill) */
+#header-player {
+  display: none !important;
+}
+/* Keep Creative Studio bottom bar "Tiếp ->" clear of floating Táo Bot 3D button */
+@media (min-width: 640px) {
+  .cs-sticky-bar {
+    padding-right: 196px !important;
+  }
+}
+
+/* Minigame Player & True 100vw x 100dvh Fullscreen */
+.minigame-frame-el {
+  width: 100%;
+  height: min(82vh, 760px);
+  min-height: 560px;
+  display: block;
+}
+@media (max-width: 639px) {
+  .minigame-frame-el {
+    height: calc(100dvh - 150px);
+    min-height: 520px;
+  }
+}
+.mg-exit-fs-btn {
+  display: none;
+  position: fixed;
+  top: 14px;
+  right: 14px;
+  z-index: 9999;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(15, 23, 42, 0.82);
+  backdrop-filter: blur(8px);
+  color: #ffffff;
+  padding: 8px 14px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42);
+  transition: background-color 0.16s ease, transform 0.16s ease;
+}
+.mg-exit-fs-btn:hover {
+  background: rgba(225, 29, 72, 0.92);
+  transform: translateY(-1px);
+}
+#minigame-frame-wrap:fullscreen,
+#minigame-frame-wrap:-webkit-full-screen {
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: #06133a !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+#minigame-frame-wrap:fullscreen #minigame-frame,
+#minigame-frame-wrap:-webkit-full-screen #minigame-frame {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 100% !important;
+  flex: 1 1 auto !important;
+}
+#minigame-frame-wrap:fullscreen .mg-exit-fs-btn,
+#minigame-frame-wrap:-webkit-full-screen .mg-exit-fs-btn {
+  display: inline-flex !important;
+}
 
 /* Unified Center-Screen Notification Modal (Student & Teacher Portals) */
 .app-toast-overlay {
