@@ -2905,7 +2905,7 @@ app.post('/api/admin/restore', requireAdmin, async (req, res) => {
       for (const [k, v] of Object.entries(snapshot.settings)) {
         if (!BACKUP_ALLOWED_SETTINGS.includes(k)) continue;
         let strVal = typeof v === 'string' ? v : JSON.stringify(v);
-        if (k === 'gemini_model' && /^gemini-3\./i.test(strVal)) strVal = 'gemini-2.5-flash-lite';
+        if (k === 'gemini_model' && /^gemini-3\.5/i.test(strVal)) strVal = 'gemini-3.1-flash-lite';
         await db.query(
           'INSERT INTO site_settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)',
           [k, strVal]
@@ -3320,8 +3320,8 @@ async function ensureExtendedSchema() {
     // Tự động sửa tên model Gemini cũ không hợp lệ (gemini-3.5-flash-lite / gemini-3.0-flash -> gemini-2.5-flash-lite)
     try {
       const [[gmRow]] = await db.query("SELECT setting_value FROM site_settings WHERE setting_key = 'gemini_model' LIMIT 1");
-      if (gmRow && gmRow.setting_value && /^gemini-3\./i.test(String(gmRow.setting_value).trim())) {
-        await db.query("UPDATE site_settings SET setting_value = 'gemini-2.5-flash-lite' WHERE setting_key = 'gemini_model'");
+      if (gmRow && gmRow.setting_value && /^gemini-3\.5/i.test(String(gmRow.setting_value).trim())) {
+        await db.query("UPDATE site_settings SET setting_value = 'gemini-3.1-flash-lite' WHERE setting_key = 'gemini_model'");
       }
     } catch (_) {}
 
