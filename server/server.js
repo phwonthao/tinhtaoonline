@@ -103,6 +103,14 @@ const feedbackSubmitLimiter = rateLimit({
   message: { error: 'Bạn gửi phản hồi quá nhanh. Vui lòng đợi ít phút rồi thử lại.' }
 });
 
+const gradeAnswerLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Bạn thao tác trả lời/kiểm tra quá nhanh. Vui lòng đợi 1 phút rồi thử lại.' }
+});
+
 function isSafeUrl(rawUrl) {
   const s = String(rawUrl || '').trim();
   if (!s || s.length > 1000) return false;
@@ -818,7 +826,7 @@ app.post('/api/questions', requireTeacher, async (req, res) => {
   }
 });
 
-app.put('/api/questions/:id', requireTeacher, async (req, res) => {
+app.put('/api/questions/:id', requireAdmin, async (req, res) => {
   try {
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) {
@@ -847,7 +855,7 @@ app.put('/api/questions/:id', requireTeacher, async (req, res) => {
   }
 });
 
-app.delete('/api/questions/:id', requireTeacher, async (req, res) => {
+app.delete('/api/questions/:id', requireAdmin, async (req, res) => {
   try {
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) {
@@ -944,7 +952,7 @@ app.delete('/api/students/me', requireStudent, async (req, res) => {
 });
 
 // Ghi log từng lần trả lời câu hỏi của học sinh
-app.post('/api/answers', requireStudent, async (req, res) => {
+app.post('/api/answers', requireStudent, gradeAnswerLimiter, async (req, res) => {
   try {
     const studentId = req.student.id;
     const questionId = Number(req.body?.question_id);
@@ -1278,7 +1286,7 @@ app.post('/api/minigame/complete', requireStudent, minigameLimiter, async (req, 
 });
 
 // Hoàn thành 1 nhiệm vụ 2D RPG (Không cộng trùng XP/Coins nếu chơi lại)
-app.post('/api/rpg/mission-complete', requireStudent, async (req, res) => {
+app.post('/api/rpg/mission-complete', requireStudent, gradeAnswerLimiter, async (req, res) => {
   try {
     const studentId = req.student.id;
     const region_slug = req.body?.region_slug;
@@ -1698,7 +1706,9 @@ app.get('/api/classes', async (req, res) => {
       return {
         ...safeRow,
         is_open: r.is_open !== 0,
-        student_codes: codes,
+        student_codes: canSeeAnswers ? codes : [],
+        student_codes_count: codes.length,
+        requires_student_code: codes.length > 0,
         custom_questions: canSeeAnswers ? rawQuestions : sanitizeCustomQuestionsPublic(rawQuestions),
         custom_questions_count: rawQuestions.length
       };
@@ -1708,8 +1718,29 @@ app.get('/api/classes', async (req, res) => {
   }
 });
 
+// Xác thực Mã học sinh ẩn danh của phòng lớp QR ngay trên máy chủ (không lộ danh sách mã công khai)
+app.post('/api/classes/verify-student-code', gradeAnswerLimiter, async (req, res) => {
+  try {
+    const inviteCode = String(req.body?.invite_code || '').trim().toUpperCase();
+    const studentCode = String(req.body?.student_code || '').trim().toUpperCase();
+    if (!inviteCode || !studentCode || studentCode.length > 30) {
+      return res.status(400).json({ ok: false, valid: false, error: 'Thiếu mã phòng hoặc mã học sinh hợp lệ.' });
+    }
+    const [rows] = await db.query('SELECT student_codes_json, is_open FROM classes WHERE UPPER(invite_code) = ? LIMIT 1', [inviteCode]);
+    if (!rows.length) return res.status(404).json({ ok: false, valid: false, error: 'Không tìm thấy phòng lớp.' });
+    if (rows[0].is_open === 0) return res.status(403).json({ ok: false, valid: false, error: 'Phòng lớp hiện đang đóng.' });
+    const officialCodes = parseJsonArray(rows[0].student_codes_json).map(c => String(c || '').trim().toUpperCase()).filter(Boolean);
+    if (officialCodes.length > 0 && !officialCodes.includes(studentCode)) {
+      return res.status(403).json({ ok: false, valid: false, error: 'Mã học sinh không thuộc danh sách lớp này. Hãy kiểm tra lại mã thầy/cô đã phát!' });
+    }
+    res.json({ ok: true, valid: true, student_code: studentCode });
+  } catch (err) {
+    return serverError(res, err, 'POST /api/classes/verify-student-code');
+  }
+});
+
 // Chấm điểm câu hỏi riêng của lớp ngay trên máy chủ (tránh lộ đáp án correct_index xuống trình duyệt)
-app.post('/api/classes/grade-answer', async (req, res) => {
+app.post('/api/classes/grade-answer', gradeAnswerLimiter, async (req, res) => {
   try {
     const inviteCode = String(req.body?.invite_code || '').trim().toUpperCase();
     const questionId = String(req.body?.question_id || '').trim();
@@ -2066,7 +2097,10 @@ app.delete('/api/teacher/assignments/:id', requireTeacher, async (req, res) => {
 // ============================================================
 app.get('/api/teacher/audit-logs', requireTeacher, async (req, res) => {
   try {
-    const [rows] = await db.query('SELECT id, teacher_username, action, detail, created_at FROM admin_audit_logs ORDER BY created_at DESC LIMIT 80');
+    const isAdm = req.teacher.role === 'admin';
+    const [rows] = isAdm
+      ? await db.query('SELECT id, teacher_username, action, detail, created_at FROM admin_audit_logs ORDER BY created_at DESC LIMIT 80')
+      : await db.query('SELECT id, teacher_username, action, detail, created_at FROM admin_audit_logs WHERE teacher_username = ? ORDER BY created_at DESC LIMIT 80', [req.teacher.username]);
     res.json(rows.map(r => ({
       id: r.id,
       user: r.teacher_username,
@@ -2079,10 +2113,12 @@ app.get('/api/teacher/audit-logs', requireTeacher, async (req, res) => {
   }
 });
 
-app.post('/api/teacher/audit-logs', requireTeacher, async (req, res) => {
+app.post('/api/teacher/audit-logs', requireTeacher, gradeAnswerLimiter, async (req, res) => {
   try {
-    const { action, detail } = req.body || {};
-    await writeAuditLog(req.teacher?.username, action, detail);
+    const cleanAction = String(req.body?.action || '').trim().slice(0, 120);
+    const cleanDetail = String(req.body?.detail || '').trim().slice(0, 300);
+    if (cleanAction.length < 2) return res.status(400).json({ error: 'Hành động nhật ký không hợp lệ.' });
+    await writeAuditLog(req.teacher?.username, cleanAction, cleanDetail);
     res.status(201).json({ ok: true });
   } catch (err) {
     return serverError(res, err, 'POST /api/teacher/audit-logs');
@@ -2275,7 +2311,7 @@ app.get('/api/topic-controls', async (req, res) => {
   }
 });
 
-app.put('/api/topic-controls/:slug', requireTeacher, async (req, res) => {
+app.put('/api/topic-controls/:slug', requireAdmin, async (req, res) => {
   try {
     const slug = String(req.params.slug || '').trim();
     if (!VALID_TOPICS.includes(slug)) return res.status(400).json({ error: 'Chủ đề không hợp lệ.' });
@@ -2346,6 +2382,11 @@ app.put('/api/materials/:id', requireTeacher, async (req, res) => {
   try {
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'ID tài liệu không hợp lệ.' });
+    const [[existing]] = await db.query('SELECT id, created_by FROM teaching_materials WHERE id = ? LIMIT 1', [id]);
+    if (!existing) return res.status(404).json({ error: 'Không tìm thấy học liệu cần cập nhật.' });
+    if (!canManageOwnedByUsername(req, existing.created_by)) {
+      return res.status(403).json({ error: 'Bạn chỉ có thể chỉnh sửa học liệu do chính mình tải lên (hoặc cần quyền Admin).' });
+    }
     const title = String(req.body?.title || '').trim().slice(0, 200);
     const type = String(req.body?.type || 'giaon').trim().slice(0, 30);
     const schoolLevel = String(req.body?.school_level || 'ALL').trim().slice(0, 20);
@@ -2370,8 +2411,13 @@ app.delete('/api/materials/:id', requireTeacher, async (req, res) => {
   try {
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'ID tài liệu không hợp lệ.' });
+    const [[existing]] = await db.query('SELECT id, title, created_by FROM teaching_materials WHERE id = ? LIMIT 1', [id]);
+    if (!existing) return res.status(404).json({ error: 'Không tìm thấy học liệu cần xóa.' });
+    if (!canManageOwnedByUsername(req, existing.created_by)) {
+      return res.status(403).json({ error: 'Bạn chỉ có thể xóa học liệu do chính mình tải lên (hoặc cần quyền Admin).' });
+    }
     await db.query('DELETE FROM teaching_materials WHERE id = ?', [id]);
-    await writeAuditLog(req.teacher.username, 'Xóa tài liệu dạy học', `ID ${id}`);
+    await writeAuditLog(req.teacher.username, 'Xóa tài liệu dạy học', existing.title || `ID ${id}`);
     res.json({ ok: true, id });
   } catch (err) {
     return serverError(res, err, 'DELETE /api/materials/:id');

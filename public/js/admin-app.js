@@ -100,6 +100,7 @@
     settings: {},
     communityPosts: [],
     feedbackList: [],
+    botRequests: [],
     auditLogs: [],
     notifications: { total_unread: 0, items: [] },
     // Filters
@@ -416,7 +417,8 @@
       api('/api/community/posts?all=1'),
       api('/api/admin/feedback'),
       api('/api/teacher/audit-logs'),
-      api('/api/admin/notifications')
+      api('/api/admin/notifications'),
+      api('/api/chatbot/requests')
     ];
     if (isAdmin()) reqs.push(api('/api/admin/users'));
 
@@ -435,7 +437,8 @@
     if (Array.isArray(val(9))) state.feedbackList = val(9);
     if (Array.isArray(val(10))) state.auditLogs = val(10);
     if (val(11)) state.notifications = val(11);
-    if (isAdmin() && Array.isArray(val(12))) state.users = val(12);
+    if (val(12) && Array.isArray(val(12).requests)) state.botRequests = val(12).requests;
+    if (isAdmin() && Array.isArray(val(13))) state.users = val(13);
 
     renderNotificationBell();
   }
@@ -548,10 +551,12 @@
                   <div class="mt-1 text-[11px] font-semibold text-slate-500">${esc(t.title || t.label)}</div>
                 </div>
                 <div class="space-y-1.5">
-                  <input type="date" data-tc-date="${esc(t.slug)}" value="${esc(cfg.deadline || '')}" title="Hạn hoàn thành" class="adm-input !py-1 !text-[11px]" />
+                  <input type="date" data-tc-date="${esc(t.slug)}" value="${esc(cfg.deadline || '')}" title="Hạn hoàn thành" class="adm-input !py-1 !text-[11px]" ${isAdmin() ? '' : 'disabled'} />
                   <div class="flex items-center justify-between gap-1">
-                    <button type="button" data-tc-toggle="${esc(t.slug)}" class="rounded-lg px-2.5 py-1 text-[11px] font-extrabold text-white ${cfg.locked ? 'bg-emerald-600' : 'bg-rose-600'}">${cfg.locked ? '🔓 Mở' : '🔒 Khóa'}</button>
-                    <button type="button" data-edit-topic="${esc(t.slug)}" class="text-[11px] font-extrabold text-blue-600 hover:underline">✏️ Sửa</button>
+                    ${isAdmin() ? `
+                      <button type="button" data-tc-toggle="${esc(t.slug)}" class="rounded-lg px-2.5 py-1 text-[11px] font-extrabold text-white ${cfg.locked ? 'bg-emerald-600' : 'bg-rose-600'}">${cfg.locked ? '🔓 Mở' : '🔒 Khóa'}</button>
+                      <button type="button" data-edit-topic="${esc(t.slug)}" class="text-[11px] font-extrabold text-blue-600 hover:underline">✏️ Sửa</button>
+                    ` : `<span class="text-[10.5px] font-bold ${cfg.locked ? 'text-rose-600' : 'text-emerald-700'}">${cfg.locked ? 'Đang khóa' : 'Đang mở'}</span>`}
                   </div>
                 </div>
               </div>`;
@@ -605,10 +610,11 @@
               <span class="adm-badge bg-blue-50 text-blue-700">${esc(LEVEL_MAP[q.school_level] || q.school_level)}</span>
               <span class="adm-badge bg-amber-50 text-amber-800">${esc(q.difficulty)}</span>
             </div>
+            ${isAdmin() ? `
             <div class="flex gap-1.5 shrink-0">
               <button type="button" data-q-edit="${q.id}" class="adm-btn-soft !py-1 !px-2.5 text-[11px]">✏️ Sửa</button>
               <button type="button" data-q-del="${q.id}" class="rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 px-2.5 py-1 text-[11px] font-bold text-rose-700">🗑️ Xóa</button>
-            </div>
+            </div>` : ''}
           </div>
           <p class="text-sm font-extrabold text-slate-900">${esc(q.question_text)}</p>
           <div class="grid gap-1.5 sm:grid-cols-2 text-xs">
@@ -657,7 +663,7 @@
               </div>
             </div>
             <div class="flex flex-wrap gap-2 pt-3 border-t border-slate-100">
-              <button type="submit" class="adm-btn-primary">💾 Lưu cập nhật Cẩm nang</button>
+              ${isAdmin() ? '<button type="submit" class="adm-btn-primary">💾 Lưu cập nhật Cẩm nang</button>' : '<span class="adm-badge bg-slate-100 text-slate-600">Chỉ Admin được sửa cấu hình này</span>'}
               <a href="/${esc((s.handbook_url || 'docs/Cam-nang-Cong-dan-so-62-trang-Chi-tiet.pdf').replace(/^\/+/, ''))}" target="_blank" class="adm-btn-soft">👁️ Mở xem PDF 62 trang</a>
             </div>
           </form>
@@ -672,15 +678,15 @@
           <form id="footer-config-form" class="flex-1 flex flex-col justify-between gap-3 text-xs">
             <div class="space-y-3">
               <div class="grid gap-3 sm:grid-cols-2">
-                <div><label class="font-bold block mb-1">Tác giả Đồ án 2</label><input id="fc-author" class="adm-input" value="${esc(s.site_author || 'Nguyễn Thị Phương Thảo')}" /></div>
-                <div><label class="font-bold block mb-1">Email liên hệ</label><input id="fc-email" class="adm-input" value="${esc(s.site_email || 'ntphuontthao@gmail.com')}" /></div>
-                <div><label class="font-bold block mb-1">Số điện thoại liên hệ</label><input id="fc-phone" class="adm-input" value="${esc(s.site_phone || '081261****')}" /></div>
-                <div><label class="font-bold block mb-1">Đường dây nóng khẩn cấp</label><input id="fc-hotline" class="adm-input" value="${esc(s.site_hotline || 'Tổng đài 111')}" /></div>
+                <div><label class="font-bold block mb-1">Tác giả Đồ án 2</label><input id="fc-author" class="adm-input" value="${esc(s.site_author || 'Nguyễn Thị Phương Thảo')}" ${isAdmin() ? '' : 'disabled'} /></div>
+                <div><label class="font-bold block mb-1">Email liên hệ</label><input id="fc-email" class="adm-input" value="${esc(s.site_email || 'ntphuontthao@gmail.com')}" ${isAdmin() ? '' : 'disabled'} /></div>
+                <div><label class="font-bold block mb-1">Số điện thoại liên hệ</label><input id="fc-phone" class="adm-input" value="${esc(s.site_phone || '081261****')}" ${isAdmin() ? '' : 'disabled'} /></div>
+                <div><label class="font-bold block mb-1">Đường dây nóng khẩn cấp</label><input id="fc-hotline" class="adm-input" value="${esc(s.site_hotline || 'Tổng đài 111')}" ${isAdmin() ? '' : 'disabled'} /></div>
               </div>
-              <div><label class="font-bold block mb-1">Đơn vị / Ghi chú chân trang</label><input id="fc-org" class="adm-input" value="${esc(s.site_org || 'Đồ án 2 · Nền tảng Giáo dục Công dân số')}" /></div>
+              <div><label class="font-bold block mb-1">Đơn vị / Ghi chú chân trang</label><input id="fc-org" class="adm-input" value="${esc(s.site_org || 'Đồ án 2 · Nền tảng Giáo dục Công dân số')}" ${isAdmin() ? '' : 'disabled'} /></div>
             </div>
             <div class="pt-3 border-t border-slate-100">
-              <button type="submit" class="adm-btn-primary">💾 Lưu thông tin chân trang</button>
+              ${isAdmin() ? '<button type="submit" class="adm-btn-primary">💾 Lưu thông tin chân trang</button>' : '<span class="adm-badge bg-slate-100 text-slate-600">Chỉ Admin được sửa thông tin chân trang</span>'}
             </div>
           </form>
         </div>
@@ -798,10 +804,11 @@
         <div class="flex flex-wrap gap-1.5">
           ${kwList.map(kw => `<span class="adm-badge bg-rose-100 text-rose-800">⚠️ ${esc(kw)}</span>`).join('')}
         </div>
+        ${isAdmin() ? `
         <form id="kw-form" class="flex flex-wrap gap-2">
           <input id="kw-input" class="adm-input flex-1 min-w-[240px]" value="${esc(state.settings.banned_keywords || '')}" placeholder="Nhập các từ khóa phân cách bằng dấu phẩy (VD: hack nick, lừa đảo...)" />
           <button type="submit" class="adm-btn-primary">💾 Lưu bộ lọc từ khóa</button>
-        </form>
+        </form>` : '<div class="text-[11px] font-bold text-slate-500">Chế độ chỉ xem · Chỉ Admin được cập nhật bộ lọc từ khóa cấm.</div>'}
       </div>
 
       <!-- Lọc & Kiểm duyệt bài đăng (Gọn gàng, tối ưu không gian 2 cột) -->
@@ -908,7 +915,7 @@
             <h3 class="text-sm font-black text-slate-900">🖼️ Thư viện Ảnh 5 Vùng đất 3D &amp; Mascot/Avatar 3D</h3>
             <p class="text-xs text-slate-500">Quản lý hình ảnh hiển thị cho 5 vùng đất bản đồ và các nhân vật 3D trên hệ thống.</p>
           </div>
-          <button type="button" id="btn-save-media" class="adm-btn-primary">💾 Lưu cấu hình Thư viện</button>
+          ${isAdmin() ? '<button type="button" id="btn-save-media" class="adm-btn-primary">💾 Lưu cấu hình Thư viện</button>' : '<span class="adm-badge bg-slate-100 text-slate-600">Chỉ Admin được lưu</span>'}
         </div>
         <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           ${(media.regions || []).map((r, i) => `
@@ -957,7 +964,7 @@
           </div>
           <div class="flex gap-2">
             <button type="button" onclick="window.print()" class="adm-btn-soft no-print">🖨️ In mẫu đang xem</button>
-            <button type="button" id="btn-save-certs" class="adm-btn-primary no-print">💾 Lưu 5 mẫu Giấy khen</button>
+            ${isAdmin() ? '<button type="button" id="btn-save-certs" class="adm-btn-primary no-print">💾 Lưu 5 mẫu Giấy khen</button>' : '<span class="adm-badge bg-slate-100 text-slate-600 no-print">Chỉ Admin được lưu</span>'}
           </div>
         </div>
 
@@ -1804,6 +1811,46 @@
             ${renderAuditLogsHtml(logs)}
           </div>
         </div>
+      </div>
+
+      <!-- Yêu cầu Tư vấn Giáo viên & Phụ huynh từ Táo Bot 3D -->
+      <div class="adm-card p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-black text-slate-900">🤖 Yêu cầu Tư vấn &amp; Hỗ trợ từ Táo Bot 3D (${state.botRequests.length})</h3>
+            <p class="text-xs text-slate-500">Tổng hợp yêu cầu liên hệ của giáo viên và phụ huynh gửi qua Chatbot Táo Bot 3D (không thu thập SĐT học sinh).</p>
+          </div>
+          <button type="button" id="btn-bot-req-csv" class="adm-btn-soft !py-1.5 !px-3 text-xs">📥 Xuất CSV tư vấn</button>
+        </div>
+        ${state.botRequests.length ? `
+          <div class="grid gap-3 md:grid-cols-2">
+            ${state.botRequests.map(reqItem => {
+              const stCls = reqItem.status === 'resolved' ? 'bg-emerald-100 text-emerald-700'
+                : reqItem.status === 'contacted' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-700';
+              const stTxt = reqItem.status === 'resolved' ? 'Đã xử lý'
+                : reqItem.status === 'contacted' ? 'Đã liên hệ' : 'Mới';
+              return `
+                <div class="rounded-2xl border border-slate-200 p-3.5 space-y-2 text-xs">
+                  <div class="flex flex-wrap items-center justify-between gap-1.5">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="adm-badge ${stCls}">${stTxt}</span>
+                      <span class="font-extrabold text-slate-900">${esc(reqItem.fullName)}</span>
+                      <span class="font-mono text-[11px] font-bold text-blue-700">${esc(reqItem.phone)}</span>
+                    </div>
+                    <span class="text-[10px] text-slate-400">${reqItem.createdAt ? new Date(reqItem.createdAt).toLocaleString('vi-VN') : ''}</span>
+                  </div>
+                  <p class="text-slate-700 leading-relaxed">${esc(reqItem.content)}</p>
+                  <div class="flex items-center justify-end gap-2 pt-1.5 border-t border-slate-100">
+                    <select data-bot-req-st="${reqItem.id}" class="adm-input !w-auto !py-1 !text-xs">
+                      <option value="new" ${reqItem.status === 'new' ? 'selected' : ''}>Mới</option>
+                      <option value="contacted" ${reqItem.status === 'contacted' ? 'selected' : ''}>Đã liên hệ</option>
+                      <option value="resolved" ${reqItem.status === 'resolved' ? 'selected' : ''}>Đã xử lý</option>
+                    </select>
+                    <button type="button" data-bot-req-save="${reqItem.id}" class="adm-btn-primary !py-1 !px-2.5 text-[11px]">Cập nhật</button>
+                  </div>
+                </div>`;
+            }).join('')}
+          </div>` : '<p class="py-6 text-center text-xs text-slate-400">Chưa có yêu cầu tư vấn nào từ Táo Bot 3D.</p>'}
       </div>`;
   }
 
@@ -2330,20 +2377,26 @@
       await loadAllData(); renderSection();
     });
     $('#btn-test-gemini')?.addEventListener('click', async () => {
+      const btn = $('#btn-test-gemini');
       const out = $('#gm-test-out');
+      if (btn) btn.disabled = true;
       out.className = 'rounded-xl bg-blue-50 border border-blue-200 text-blue-800 px-3 py-2 text-[11.5px] font-bold';
       out.textContent = 'Đang kiểm tra kết nối tới Google Gemini AI...';
       out.classList.remove('hidden');
-      const r = await api('/api/admin/test-gemini', {
-        method: 'POST',
-        body: JSON.stringify({ gemini_api_key: $('#gm-key').value.trim(), gemini_model: $('#gm-model').value })
-      });
-      if (r.ok && r.data?.ok) {
-        out.className = 'rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 px-3 py-2 text-[11.5px] font-bold';
-        out.textContent = `Kết nối thành công (${r.data.model}): "${r.data.reply}"`;
-      } else {
-        out.className = 'rounded-xl bg-rose-50 border border-rose-200 text-rose-700 px-3 py-2 text-[11.5px] font-bold';
-        out.textContent = `${r.data?.error || 'Kết nối thất bại. Kiểm tra lại GEMINI_API_KEY.'}`;
+      try {
+        const r = await api('/api/admin/test-gemini', {
+          method: 'POST',
+          body: JSON.stringify({ gemini_api_key: $('#gm-key').value.trim(), gemini_model: $('#gm-model').value })
+        });
+        if (r.ok && r.data?.ok) {
+          out.className = 'rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 px-3 py-2 text-[11.5px] font-bold';
+          out.textContent = `Kết nối thành công (${r.data.model}): "${r.data.reply}"`;
+        } else {
+          out.className = 'rounded-xl bg-rose-50 border border-rose-200 text-rose-700 px-3 py-2 text-[11.5px] font-bold';
+          out.textContent = `${r.data?.error || 'Kết nối thất bại. Kiểm tra lại GEMINI_API_KEY.'}`;
+        }
+      } finally {
+        if (btn) btn.disabled = false;
       }
     });
 
@@ -2437,6 +2490,31 @@
       if (wrap) wrap.innerHTML = renderAuditLogsHtml(logs);
       const cntEl = $('#audit-count-lbl');
       if (cntEl) cntEl.textContent = String(logs.length);
+    });
+    $$('[data-bot-req-save]').forEach(btn => btn.addEventListener('click', async () => {
+      const id = btn.dataset.botReqSave;
+      const status = $(`[data-bot-req-st="${id}"]`)?.value || 'contacted';
+      const r = await api(`/api/chatbot/requests/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) });
+      if (!r.ok) return toast(r.data?.error || 'Lỗi cập nhật trạng thái tư vấn.', 'error');
+      toast('Đã cập nhật trạng thái yêu cầu tư vấn!');
+      await loadAllData();
+      renderSection();
+    }));
+    $('#btn-bot-req-csv')?.addEventListener('click', async () => {
+      try {
+        const resp = await fetch('/api/chatbot/requests/export.csv', {
+          headers: { Authorization: `Bearer ${getToken()}` }
+        });
+        if (!resp.ok) return toast('Không thể tải tệp CSV tư vấn.', 'error');
+        const blob = await resp.blob();
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `yeu-cau-tu-van-tao-bot-${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+        toast('Đã tải xuống danh sách yêu cầu tư vấn (.csv)!');
+      } catch (_) {
+        toast('Lỗi tải xuống CSV tư vấn.', 'error');
+      }
     });
   }
 

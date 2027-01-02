@@ -367,6 +367,19 @@ INSERT INTO feedback_reports (type, sender_alias, target_ref, content, status)
 SELECT 'violation', 'CáoXanh7A', 'Bài đăng cộng đồng #2', 'Báo cáo thử nghiệm kiểm duyệt nội dung và bộ lọc từ khóa trên Mạng xã hội giả lập.', 'new'
 WHERE NOT EXISTS (SELECT 1 FROM feedback_reports WHERE target_ref = 'Bài đăng cộng đồng #2');
 
+-- 17. Bảng Yêu cầu Tư vấn / Hỗ trợ Giáo viên & Phụ huynh từ Táo Bot 3D
+CREATE TABLE IF NOT EXISTS chatbot_support_requests (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  full_name VARCHAR(120) NOT NULL,
+  phone VARCHAR(24) NOT NULL,
+  content TEXT NOT NULL,
+  consent TINYINT(1) NOT NULL DEFAULT 1,
+  status ENUM('new', 'contacted', 'resolved') NOT NULL DEFAULT 'new',
+  role VARCHAR(24) DEFAULT 'teacher',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Migration cho database cũ đã tạo trước đó (chạy thủ công 1 lần nếu chưa có cột):
 -- ALTER TABLE progress
 --   ADD COLUMN hints_used INT NOT NULL DEFAULT 0,

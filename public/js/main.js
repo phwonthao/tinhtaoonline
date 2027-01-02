@@ -2008,6 +2008,7 @@ window.launchMapRegionIframe = launchMapRegionIframe;
 if (!window.__MAP_GAME_MSG_BOUND__) {
   window.__MAP_GAME_MSG_BOUND__ = true;
   window.addEventListener('message', (ev) => {
+    if (ev && ev.origin && ev.origin !== window.location.origin && location.protocol !== 'file:') return;
     const data = ev && ev.data;
     if (!data || typeof data !== 'object') return;
     if (data.type === 'MAP_GAME_BACK') {

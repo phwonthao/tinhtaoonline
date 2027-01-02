@@ -202,6 +202,7 @@
 
   // Đồng bộ kết quả hoàn thành Bản đồ 5 vùng lên MySQL (/api/progress)
   window.addEventListener('message', async (ev) => {
+    if (ev && ev.origin && ev.origin !== window.location.origin && location.protocol !== 'file:') return;
     const data = ev && ev.data;
     if (!data || data.type !== 'MAP_GAME_COMPLETE') return;
     const regionMap = { 1: 'password', 2: 'scam', 3: 'privacy', 4: 'netiquette', 5: 'copyright' };

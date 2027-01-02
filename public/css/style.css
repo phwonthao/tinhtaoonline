@@ -6454,6 +6454,17 @@ body.app-dark .app-toast-close:hover {
     animation: none !important;
   }
 }
+
+/* B5: Khoảng trống cuối trang tránh nút nổi Táo Bot 3D che nút chân trang / cột phải */
+.app-scroll-wrap footer,
+#app-main-content footer,
+body > .app-shell footer,
+footer.mt-auto {
+  padding-bottom: 84px !important;
+}
+#tab-articles aside {
+  padding-bottom: 64px;
+}
 .social-react-opt.is-active::before {
   content: "";
   position: absolute;

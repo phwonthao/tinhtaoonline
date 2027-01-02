@@ -291,11 +291,20 @@
     return { ok: true, request: localItem };
   }
 
+  function getTeacherAuthHeaders(extra) {
+    let tok = '';
+    try { tok = localStorage.getItem('dca_teacher_token') || sessionStorage.getItem('dca_teacher_token') || ''; } catch (_) {}
+    const h = Object.assign({}, extra || {});
+    if (tok) h.Authorization = `Bearer ${tok}`;
+    return { token: tok, headers: h };
+  }
+
   async function fetchAllRequests() {
     let serverList = null;
-    if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+    const { token, headers } = getTeacherAuthHeaders();
+    if (token && (window.location.protocol === 'http:' || window.location.protocol === 'https:')) {
       try {
-        const res = await fetch('/api/chatbot/requests');
+        const res = await fetch('/api/chatbot/requests', { headers });
         if (res.ok) {
           const data = await res.json();
           if (data && Array.isArray(data.requests) && data.requests.length > 0) {
@@ -311,11 +320,12 @@
   async function updateRequestStatus(id, status) {
     const list = getLocalRequests().map(r => String(r.id) === String(id) ? { ...r, status } : r);
     saveJSON(LS_REQUESTS_KEY, list);
-    if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+    const { token, headers } = getTeacherAuthHeaders({ 'Content-Type': 'application/json' });
+    if (token && (window.location.protocol === 'http:' || window.location.protocol === 'https:')) {
       try {
         await fetch(`/api/chatbot/requests/${encodeURIComponent(id)}`, {
           method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
+          headers,
           body: JSON.stringify({ status })
         });
       } catch (_) {}
