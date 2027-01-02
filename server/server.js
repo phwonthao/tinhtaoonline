@@ -2559,8 +2559,8 @@ app.post('/api/admin/test-gemini', requireAdmin, async (req, res) => {
       const [[mRow]] = await db.query("SELECT setting_value FROM site_settings WHERE setting_key = 'gemini_model' LIMIT 1");
       model = (mRow?.setting_value || process.env.GEMINI_MODEL || 'gemini-2.5-flash-lite').trim();
     }
-    if (!model || /^gemini-3\./i.test(model)) {
-      model = 'gemini-2.5-flash-lite';
+    if (!model || /^gemini-3\.5/i.test(model)) {
+      model = 'gemini-2.5-flash';
     }
     if (!apiKey) {
       return res.status(400).json({ ok: false, error: 'Chưa nhập GEMINI_API_KEY.' });
@@ -2568,7 +2568,7 @@ app.post('/api/admin/test-gemini', requireAdmin, async (req, res) => {
     const callGemini = async (mName) => {
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(mName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 9000);
+      const timer = setTimeout(() => controller.abort(), 10000);
       const apiRes = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -2583,17 +2583,41 @@ app.post('/api/admin/test-gemini', requireAdmin, async (req, res) => {
       return { apiRes, data };
     };
 
-    let usedModel = model;
-    let { apiRes, data } = await callGemini(usedModel);
-    if (!apiRes.ok && usedModel !== 'gemini-2.5-flash' && /no longer available|not found|deprecated/i.test(String(data?.error?.message || ''))) {
-      usedModel = 'gemini-2.5-flash';
-      ({ apiRes, data } = await callGemini(usedModel));
-      if (apiRes.ok) {
-        await db.query("INSERT INTO site_settings (setting_key, setting_value) VALUES ('gemini_model', ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)", [usedModel]).catch(() => {});
-      }
+    const tryModels = [...new Set([model, 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-flash-latest'].filter(Boolean))];
+    let usedModel = tryModels[0];
+    let apiRes = null;
+    let data = {};
+    for (const candidate of tryModels) {
+      usedModel = candidate;
+      ({ apiRes, data } = await callGemini(candidate));
+      if (apiRes.ok) break;
+      if (apiRes.status === 403 || /api key not valid|invalid api key/i.test(String(data?.error?.message || ''))) break;
     }
-    if (!apiRes.ok) {
-      return res.status(400).json({ ok: false, error: data?.error?.message || `Gemini trả về mã lỗi ${apiRes.status}. Kiểm tra lại API Key hoặc tên model.` });
+
+    if (!apiRes?.ok && apiRes?.status !== 403 && !/api key not valid|invalid api key/i.test(String(data?.error?.message || ''))) {
+      try {
+        const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+        if (listRes.ok) {
+          const listJson = await listRes.json().catch(() => ({}));
+          const found = (listJson?.models || [])
+            .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent') && /^models\/gemini-/i.test(m.name || '') && !/(embedding|imagen|veo|tts|audio|live|image)/i.test(m.name || ''))
+            .map(m => m.name.replace(/^models\//, ''))
+            .filter(m => !tryModels.includes(m))
+            .slice(0, 3);
+          for (const candidate of found) {
+            usedModel = candidate;
+            ({ apiRes, data } = await callGemini(candidate));
+            if (apiRes.ok) break;
+          }
+        }
+      } catch (_) {}
+    }
+
+    if (apiRes?.ok && usedModel !== model) {
+      await db.query("INSERT INTO site_settings (setting_key, setting_value) VALUES ('gemini_model', ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)", [usedModel]).catch(() => {});
+    }
+    if (!apiRes || !apiRes.ok) {
+      return res.status(400).json({ ok: false, error: data?.error?.message || `Gemini trả về mã lỗi ${apiRes?.status || 500}. Kiểm tra lại API Key hoặc tên model.` });
     }
     const reply = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim() || 'Kết nối thành công!';
     res.json({ ok: true, model: usedModel, reply });

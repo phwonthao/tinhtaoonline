@@ -73,6 +73,48 @@ function buildSystemPrompt(role, level, catalogSummary) {
   return catalogSummary ? `${base}\n${catalogSummary}` : base;
 }
 
+let cachedWorkingModel = { keyPrefix: '', model: '', expiresAt: 0 };
+
+async function discoverGeminiModels(apiKey) {
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`, {
+      signal: controller.signal
+    });
+    clearTimeout(timer);
+    if (!res.ok) return [];
+    const data = await res.json().catch(() => ({}));
+    const list = Array.isArray(data?.models) ? data.models : [];
+    const usable = list
+      .filter(m =>
+        Array.isArray(m.supportedGenerationMethods) &&
+        m.supportedGenerationMethods.includes('generateContent') &&
+        typeof m.name === 'string' &&
+        /^models\/gemini-/i.test(m.name) &&
+        !/(embedding|imagen|veo|tts|audio|live|vision|aqa|robotics|computer-use|image|thinking-exp-01)/i.test(m.name)
+      )
+      .map(m => m.name.replace(/^models\//, ''));
+
+    // Ưu tiên các model flash / flash-lite ổn định & mới nhất
+    const score = (name) => {
+      let s = 0;
+      if (/flash-lite/i.test(name)) s += 30;
+      else if (/flash/i.test(name)) s += 25;
+      else if (/pro/i.test(name)) s += 10;
+      if (/latest/i.test(name)) s += 12;
+      if (/2\.5/i.test(name)) s += 20;
+      else if (/3(\.0)?/i.test(name)) s += 18;
+      else if (/2\.0/i.test(name)) s += 8;
+      if (/preview|exp/i.test(name)) s -= 4;
+      return s;
+    };
+    return usable.sort((a, b) => score(b) - score(a));
+  } catch (_) {
+    return [];
+  }
+}
+
 function createChatbotRouter(requireTeacher) {
   const router = express.Router();
   const guardTeacher = typeof requireTeacher === 'function'
@@ -118,8 +160,8 @@ function createChatbotRouter(requireTeacher) {
           });
         } catch (_) {}
       }
-      if (!model || /^gemini-3\./i.test(model)) {
-        model = 'gemini-2.5-flash-lite';
+      if (!model || /^gemini-3\.5/i.test(model)) {
+        model = 'gemini-2.5-flash';
       }
 
       if (!apiKey) {
@@ -179,33 +221,76 @@ function createChatbotRouter(requireTeacher) {
         }
       };
 
-      const candidateModels = [...new Set([model, 'gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.0-flash'].filter(Boolean))];
-      let lastErrReason = 'api_error';
+      const keyPrefix = apiKey.slice(0, 10);
+      const cached = (cachedWorkingModel.keyPrefix === keyPrefix && cachedWorkingModel.expiresAt > Date.now())
+        ? cachedWorkingModel.model
+        : '';
 
-      for (const mName of candidateModels) {
-        try {
-          const apiRes = await callModel(mName);
-          if (!apiRes.ok) {
-            const errBody = await apiRes.json().catch(() => ({}));
-            const errMsg = errBody?.error?.message || `HTTP ${apiRes.status}`;
-            console.warn(`[Chatbot Gemini] Model ${mName} failed (${apiRes.status}):`, errMsg);
-            lastErrReason = `http_${apiRes.status}`;
-            // Nếu key không hợp lệ (400 API key / 403), dừng thử các model khác
-            if (apiRes.status === 403 || /api key/i.test(errMsg)) break;
-            continue;
+      const initialCandidates = [...new Set([
+        cached,
+        model,
+        'gemini-2.5-flash',
+        'gemini-2.5-flash-lite',
+        'gemini-flash-latest'
+      ].filter(Boolean))];
+
+      const tried = [];
+      let lastErrReason = 'api_error';
+      let stopAll = false;
+
+      const tryList = async (modelsToTry) => {
+        for (const mName of modelsToTry) {
+          if (stopAll) break;
+          try {
+            const apiRes = await callModel(mName);
+            if (!apiRes.ok) {
+              const errBody = await apiRes.json().catch(() => ({}));
+              const errMsg = errBody?.error?.message || `HTTP ${apiRes.status}`;
+              console.warn(`[Chatbot Gemini] Model ${mName} failed (${apiRes.status}):`, errMsg);
+              tried.push(`${mName}:${apiRes.status}`);
+              lastErrReason = `http_${apiRes.status}`;
+              if (apiRes.status === 403 || /api key not valid|invalid api key/i.test(errMsg)) {
+                stopAll = true;
+                break;
+              }
+              continue;
+            }
+            const data = await apiRes.json();
+            const reply = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim();
+            if (reply) {
+              cachedWorkingModel = { keyPrefix, model: mName, expiresAt: Date.now() + 30 * 60 * 1000 };
+              if (db && mName !== model) {
+                db.query(
+                  "INSERT INTO site_settings (setting_key, setting_value) VALUES ('gemini_model', ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)",
+                  [mName]
+                ).catch(() => {});
+              }
+              return { ok: true, mode: 'ai', model: mName, reply, urgent111, piiWarning };
+            }
+            tried.push(`${mName}:empty`);
+          } catch (callErr) {
+            const reason = callErr?.name === 'AbortError' ? 'timeout' : 'network_error';
+            console.warn(`[Chatbot Gemini] Model ${mName} error:`, reason);
+            tried.push(`${mName}:${reason}`);
+            lastErrReason = reason;
           }
-          const data = await apiRes.json();
-          const reply = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim();
-          if (reply) {
-            return res.json({ ok: true, mode: 'ai', model: mName, reply, urgent111, piiWarning });
-          }
-        } catch (callErr) {
-          console.warn(`[Chatbot Gemini] Model ${mName} error:`, callErr?.name === 'AbortError' ? 'timeout' : (callErr?.message || callErr));
-          lastErrReason = callErr?.name === 'AbortError' ? 'timeout' : 'network_error';
+        }
+        return null;
+      };
+
+      let aiOutput = await tryList(initialCandidates);
+      if (!aiOutput && !stopAll) {
+        // Tự động khám phá danh sách model thực tế đang bật trên API Key này
+        const discovered = await discoverGeminiModels(apiKey);
+        const remaining = discovered.filter(m => !initialCandidates.includes(m)).slice(0, 4);
+        if (remaining.length > 0) {
+          aiOutput = await tryList(remaining);
         }
       }
 
-      return res.json({ ok: false, fallback: true, mode: 'offline', reason: lastErrReason, urgent111, piiWarning });
+      if (aiOutput) return res.json(aiOutput);
+
+      return res.json({ ok: false, fallback: true, mode: 'offline', reason: lastErrReason, tried: tried.slice(0, 8), urgent111, piiWarning });
     } catch (_) {
       return res.json({ ok: false, fallback: true, mode: 'offline' });
     }

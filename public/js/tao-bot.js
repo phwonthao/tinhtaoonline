@@ -34,6 +34,7 @@
 
   function formatReplyHtml(text) {
     return escHtml(text)
+      .replace(/`([^`]+)`/g, '<code class="rounded bg-slate-100 px-1 py-0.5 font-mono text-[12px] font-bold text-indigo-700">$1</code>')
       .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
       .replace(/\n/g, '<br>');
   }
@@ -192,6 +193,80 @@
     };
   }
 
+  function analyzePasswordInChat(rawText) {
+    // Tìm ứng viên mật khẩu mẫu sau từ khóa "mật khẩu" / "password" / "pass" / "mk"
+    const m = rawText.match(/(?:mật khẩu|mat khau|password|pass|\bmk\b)\s*(?:là|la|:|=|mẫu|mau)?\s*["'`“‘]?([^\s"'`”’?,!]+)["'`”’]?/i);
+    if (!m || !m[1]) return null;
+    const candidate = m[1].trim();
+    const skipWords = new Set([
+      'manh', 'yeu', 'an', 'toan', 'khong', 'ko', 'la', 'gi', 'nao', 'tot', 'nhu',
+      'the', 'sao', 'cua', 'em', 'toi', 'minh', 'ban', 'nay', 'do', 'co', 'duoc',
+      'bi', 'hack', 'lo', 'quen', 'doi', 'dat', 'tao', 'cach', 'dung', 'chung'
+    ]);
+    if (candidate.length < 3 || skipWords.has(normVi(candidate))) return null;
+    // Chỉ coi là mẫu mật khẩu nếu có ít nhất 1 chữ số, ký tự đặc biệt, hoặc trộn hoa/thường, hoặc nằm trong dấu ngoặc
+    const looksLikeSample = /[\d!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/.test(candidate)
+      || (/[A-Z]/.test(candidate) && /[a-z]/.test(candidate))
+      || /["'`“‘]/.test(rawText);
+    if (!looksLikeSample) return null;
+
+    const len = candidate.length;
+    const hasLower = /[a-z]/.test(candidate);
+    const hasUpper = /[A-Z]/.test(candidate);
+    const hasDigit = /\d/.test(candidate);
+    const hasSpecial = /[^A-Za-z0-9]/.test(candidate);
+    const lower = candidate.toLowerCase();
+    const isSequential = /(0123|1234|2345|3456|4567|5678|6789|9876|8765|7654|abcd|qwerty|asdf|zxcv|password|admin|iloveyou)/i.test(lower);
+    const isRepeated = /^(.)\1+$/.test(candidate);
+    const onlyDigits = /^\d+$/.test(candidate);
+
+    let score = 0;
+    if (len >= 12) score += 35;
+    else if (len >= 8) score += 20;
+    else score += 5;
+    if (hasLower) score += 12;
+    if (hasUpper) score += 15;
+    if (hasDigit) score += 13;
+    if (hasSpecial) score += 25;
+    if (isSequential) score -= 30;
+    if (isRepeated) score -= 35;
+    if (onlyDigits && len < 12) score -= 15;
+    score = Math.max(0, Math.min(100, score));
+
+    let tier = 'RẤT YẾU';
+    let crackTime = 'chưa tới 1 giây';
+    if (score >= 85) { tier = 'RẤT MẠNH'; crackTime = 'nhiều thế kỷ'; }
+    else if (score >= 65) { tier = 'MẠNH'; crackTime = 'nhiều năm'; }
+    else if (score >= 45) { tier = 'TRUNG BÌNH'; crackTime = 'vài ngày đến vài tuần'; }
+    else if (score >= 25) { tier = 'YẾU'; crackTime = 'vài giây đến vài phút'; }
+
+    const issues = [];
+    if (len < 12) issues.push(`Độ dài mới chỉ **${len} ký tự** (nên từ **12 ký tự** trở lên).`);
+    if (!hasUpper) issues.push('Chưa có **chữ in hoa** (A–Z).');
+    if (!hasLower) issues.push('Chưa có **chữ thường** (a–z).');
+    if (!hasDigit) issues.push('Chưa có **chữ số** (0–9).');
+    if (!hasSpecial) issues.push('Chưa có **ký tự đặc biệt** (`@ # $ % ! * ...`).');
+    if (isSequential) issues.push('Chứa **dãy ký tự/số liên tiếp quá dễ đoán** (như `1234`, `qwerty`).');
+    if (onlyDigits) issues.push('Chỉ toàn chữ số nên công cụ dò mật khẩu bẻ khóa gần như tức thì.');
+    if (isRepeated) issues.push('Lặp lại cùng một ký tự.');
+
+    const advice = score >= 65
+      ? '**Đánh giá:** Mật khẩu mẫu này có độ an toàn tốt! Nhớ đừng dùng lại cho nhiều tài khoản và hãy bật thêm **xác thực 2 lớp (2FA)**.'
+      : `**Cách nâng cấp:** Trộn cụm từ dễ nhớ + chữ hoa + số + ký tự đặc biệt (VD mẫu tham khảo: \`MeoCam#2026!HocTot\`). Lưu ý: chỉ dùng mật khẩu mẫu để thử, **không nhập mật khẩu thật** của bạn nhé!`;
+
+    const detailLines = issues.length
+      ? `**Điểm cần khắc phục:**\n• ${issues.join('\n• ')}`
+      : '**Tiêu chí đạt chuẩn:** Đủ độ dài, có chữ hoa, chữ thường, chữ số và ký tự đặc biệt.';
+
+    return {
+      reply: `**Phân tích mật khẩu mẫu \`${candidate}\`:**\n• **Mức độ:** **${tier}** (${score}/100 điểm) — ước tính bị bẻ khóa trong **${crackTime}**.\n${detailLines}\n${advice}`,
+      actions: [
+        { type: 'tab', label: 'Mở Máy đo độ mạnh mật khẩu', tab: 'lab' },
+        { type: 'land', label: 'Chơi Vùng 1: Pháo Đài Mật Khẩu', slug: 'password' }
+      ]
+    };
+  }
+
   function getOfflineReply(rawText, ctx) {
     const t = rawText.toLowerCase();
     const tn = normVi(rawText);
@@ -206,6 +281,12 @@
         ? '**Quy trình hỗ trợ khẩn cấp khi học sinh gặp sự cố mạng:**\n1. **Trấn an học sinh:** Khẳng định lỗi không phải do em.\n2. **Lưu chứng cứ:** Chụp màn hình tin nhắn, tài khoản, thời gian.\n3. **Chặn & báo cáo** tài khoản vi phạm.\n4. **Phối hợp phụ huynh, Ban giám hiệu** và gọi **Tổng đài 111** (miễn phí 24/7).'
         : 'Táo Bot ở đây cùng bạn! Nếu bạn đang lo lắng hay bị đe dọa trên mạng, **lỗi không phải do bạn**. Hãy làm ngay 5 bước an toàn:\n1. **Dừng** trả lời đối phương.\n2. **Không lan truyền** nội dung xấu.\n3. **Lưu** ảnh chụp màn hình làm bằng chứng.\n4. **Báo cáo & chặn** tài khoản xấu.\n5. **Chia sẻ ngay** với cha mẹ, thầy cô hoặc gọi **Tổng đài 111** bên dưới nhé!';
       return { reply: msg, urgent111: true, piiWarning, actions };
+    }
+
+    // Nếu người dùng hỏi kiểm tra trực tiếp 1 mật khẩu mẫu (VD: "kiểm tra mật khẩu 1234578 mạnh không")
+    const pwEval = analyzePasswordInChat(rawText);
+    if (pwEval) {
+      return { reply: pwEval.reply, urgent111: false, piiWarning: false, actions: pwEval.actions };
     }
 
     // Chào hỏi / Cảm ơn / Giới thiệu bản thân
