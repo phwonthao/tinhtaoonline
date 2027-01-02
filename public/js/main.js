@@ -4124,8 +4124,14 @@ window.onload = async function () {
   });
 
   document.getElementById('btn-world-goto-minigame')?.addEventListener('click', () => {
-    if (typeof window.openMinigameHub === 'function') window.openMinigameHub();
-    else switchTab('minigame');
+    const mgZone = document.getElementById('world-minigame-zone');
+    if (mgZone && !document.getElementById('tab-world')?.classList.contains('hidden')) {
+      mgZone.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else if (typeof window.openMinigameHub === 'function') {
+      window.openMinigameHub();
+    } else {
+      switchTab('minigame');
+    }
   });
 
   document.getElementById('btn-empty-map-minigame')?.addEventListener('click', () => {

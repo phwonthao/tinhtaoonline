@@ -9,13 +9,18 @@
   ];
 
   const MINIGAME_META = {
+    chatvoinguoila: {
+      title: 'Chat Với Người Lạ – Trò Chơi Học Tập Tương Tác',
+      sub: '36 tình huống chat & cuộc gọi giả lập giúp rèn phản xạ nhận diện rủi ro an toàn mạng.',
+      url: 'minigames/chat_voi_nguoi_la.html'
+    },
     trieuphu: {
-      title: '🏆 Ai Là Triệu Phú – Công Dân Số Thông Thái',
+      title: 'Ai Là Triệu Phú – Công Dân Số Thông Thái',
       sub: '20 câu hỏi trắc nghiệm + 4 quyền trợ giúp kinh điển và MC đọc tiếng Việt.',
       url: 'minigames/ai_la_trieu_phu_cong_dan_so.html'
     },
     cotyphu: {
-      title: '🎲 Cờ Tỷ Phú Công Dân Số',
+      title: 'Cờ Tỷ Phú Công Dân Số',
       sub: 'Chế độ Minigame tương tác 1 người + 3 Bot hoặc chơi nhóm 2–4 người.',
       url: 'minigames/co_ty_phu_cong_dan_so.html'
     }
@@ -160,8 +165,23 @@
     }
   };
 
-  document.getElementById('btn-launch-mg-trieuphu')?.addEventListener('click', () => window.launchMinigame('trieuphu'));
-  document.getElementById('btn-launch-mg-cotyphu')?.addEventListener('click', () => window.launchMinigame('cotyphu'));
+  document.querySelectorAll('[data-launch-mg]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.launchMg;
+      if (key) window.launchMinigame(key);
+    });
+  });
+  document.getElementById('btn-minigame-back-world')?.addEventListener('click', () => {
+    window.closeMinigamePlayer();
+    if (typeof switchTab === 'function') switchTab('world');
+    setTimeout(() => {
+      document.getElementById('world-minigame-zone')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 120);
+  });
+  document.getElementById('btn-hub-goto-world')?.addEventListener('click', () => {
+    window.closeMinigamePlayer();
+    if (typeof switchTab === 'function') switchTab('world');
+  });
   document.getElementById('btn-switch-minigame')?.addEventListener('click', () => window.closeMinigamePlayer());
   document.getElementById('btn-minigame-fullscreen')?.addEventListener('click', () => {
     const wrap = document.getElementById('minigame-frame-wrap');
