@@ -2058,9 +2058,9 @@
       `;
 
       const visWrap = document.getElementById("missionVisualWrap");
-      if (visWrap && window.QuestionVisuals) {
-        const rSlug = REGION_ID_TO_SLUG[Number(region.id)] || "password";
-        visWrap.innerHTML = window.QuestionVisuals.renderQuestionVisualCard(rSlug, mission.scenario, "", "../../");
+      if (visWrap) {
+        visWrap.innerHTML = "";
+        visWrap.style.display = "none";
       }
 
       document.getElementById("missionScenario").textContent = cleanText(mission.scenario);
