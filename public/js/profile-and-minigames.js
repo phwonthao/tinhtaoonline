@@ -12,17 +12,20 @@
     chatvoinguoila: {
       title: 'Chat Với Người Lạ – Trò Chơi Học Tập Tương Tác',
       sub: '36 tình huống chat & cuộc gọi giả lập giúp rèn phản xạ nhận diện rủi ro an toàn mạng.',
-      url: 'minigames/chat_voi_nguoi_la.html'
+      url: 'minigames/chat_voi_nguoi_la.html?v=20270102c',
+      bg: '#F5F7FC'
     },
     trieuphu: {
-      title: 'Ai Là Triệu Phú – Công Dân Số Thông Thái',
+      title: 'Ai Là Triệu Phú – Công Dân Số',
       sub: '20 câu hỏi trắc nghiệm + 4 quyền trợ giúp kinh điển và MC đọc tiếng Việt.',
-      url: 'minigames/ai_la_trieu_phu_cong_dan_so.html'
+      url: 'minigames/ai_la_trieu_phu_cong_dan_so.html?v=20270102c',
+      bg: '#0a0f2c'
     },
     cotyphu: {
       title: 'Cờ Tỷ Phú Công Dân Số',
       sub: 'Chế độ Minigame tương tác 1 người + 3 Bot hoặc chơi nhóm 2–4 người.',
-      url: 'minigames/co_ty_phu_cong_dan_so.html'
+      url: 'minigames/co_ty_phu_cong_dan_so.html?v=20270102c',
+      bg: '#06133a'
     }
   };
 
@@ -162,6 +165,8 @@
     if (subEl) subEl.textContent = meta.sub;
     document.getElementById('minigame-hub')?.classList.add('hidden');
     document.getElementById('minigame-player-card')?.classList.remove('hidden');
+    const frameWrap = document.getElementById('minigame-frame-wrap');
+    if (frameWrap && meta.bg) frameWrap.style.backgroundColor = meta.bg;
     if (frame) {
       frame.removeAttribute('srcdoc');
       frame.src = meta.url;
@@ -186,15 +191,30 @@
     if (typeof switchTab === 'function') switchTab('world');
   });
   document.getElementById('btn-switch-minigame')?.addEventListener('click', () => window.closeMinigamePlayer());
+  function exitMinigameFullscreen() {
+    const wrap = document.getElementById('minigame-frame-wrap');
+    if (wrap) wrap.classList.remove('mg-pseudo-fs');
+    document.body.classList.remove('overflow-hidden');
+    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+  }
   document.getElementById('btn-minigame-fullscreen')?.addEventListener('click', () => {
     const wrap = document.getElementById('minigame-frame-wrap');
     if (!wrap) return;
-    if (document.fullscreenElement) document.exitFullscreen?.();
-    else wrap.requestFullscreen?.().catch(() => {});
+    if (document.fullscreenElement || wrap.classList.contains('mg-pseudo-fs')) {
+      exitMinigameFullscreen();
+      return;
+    }
+    if (typeof wrap.requestFullscreen === 'function') {
+      wrap.requestFullscreen().catch(() => {
+        wrap.classList.add('mg-pseudo-fs');
+        document.body.classList.add('overflow-hidden');
+      });
+    } else {
+      wrap.classList.add('mg-pseudo-fs');
+      document.body.classList.add('overflow-hidden');
+    }
   });
-  document.getElementById('btn-minigame-exit-fs')?.addEventListener('click', () => {
-    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
-  });
+  document.getElementById('btn-minigame-exit-fs')?.addEventListener('click', exitMinigameFullscreen);
   document.getElementById('btn-open-shop')?.addEventListener('click', () => {
     const panel = document.getElementById('rpg-shop-panel');
     if (!panel) return;
