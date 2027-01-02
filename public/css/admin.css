@@ -40,6 +40,31 @@ body {
   background: linear-gradient(135deg, #123a83 0%, #1769e8 55%, #7c3aed 100%);
 }
 
+/* Modern 2-Column Admin Login Screen */
+.adm-login-bg {
+  background:
+    radial-gradient(circle at 14% 18%, rgba(56, 189, 248, 0.24), transparent 36%),
+    radial-gradient(circle at 86% 82%, rgba(124, 58, 237, 0.28), transparent 40%),
+    linear-gradient(135deg, #07142e 0%, #0f2557 48%, #1d4ed8 100%);
+}
+.adm-login-card {
+  box-shadow: 0 32px 72px -18px rgba(2, 6, 23, 0.55);
+}
+.adm-login-brand {
+  background:
+    radial-gradient(circle at 88% 12%, rgba(56, 189, 248, 0.26), transparent 44%),
+    radial-gradient(circle at 15% 88%, rgba(124, 58, 237, 0.34), transparent 46%),
+    linear-gradient(160deg, #0b1b3d 0%, #133172 56%, #312e81 100%);
+}
+.adm-login-brand::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+  background-size: 22px 22px;
+  pointer-events: none;
+}
+
 .adm-sidebar {
   width: 276px;
   background: linear-gradient(180deg, #0b1b3d 0%, #102552 60%, #172554 100%);

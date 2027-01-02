@@ -683,7 +683,13 @@
       vertical-align: middle;
     }
     .blank-slot.active-slot { border-color: #f59e0b; background: #fef9c3; color: #854d0e; }
+    .blank-slot.drag-over { border-color: #2563eb; background: #dbeafe; color: #1e40af; transform: scale(1.04); }
     .blank-slot.filled { border-style: solid; border-color: #16a34a; background: #dcfce7; color: #166534; }
+    #missionVisualWrap .qi-visual-card { margin-bottom: 12px; }
+    #missionVisualWrap .qi-real-img { max-height: 240px; }
+    @media (max-width: 640px) {
+      #missionVisualWrap .qi-real-img { max-height: 185px; }
+    }
 
     .match-grid {
       display: grid;
@@ -2246,13 +2252,18 @@
       const poolEl = container.querySelector("#dndPool");
       const zonesEl = container.querySelector("#dndZones");
       const checkBtn = container.querySelector("#btnCheckDnd");
+      let draggingItemId = null;
 
       function makeChip(item) {
         const el = document.createElement("div");
         el.className = "dnd-chip" + (selectedItemId === item.id ? " selected" : "");
         el.textContent = item.text;
         el.draggable = true;
-        el.addEventListener("dragstart", (e) => e.dataTransfer.setData("text/plain", item.id));
+        el.addEventListener("dragstart", (e) => {
+          draggingItemId = item.id;
+          try { e.dataTransfer.setData("text/plain", item.id); e.dataTransfer.effectAllowed = "move"; } catch (_) {}
+        });
+        el.addEventListener("dragend", () => { draggingItemId = null; });
         el.addEventListener("click", (e) => {
           e.stopPropagation();
           Sound.click();
@@ -2284,7 +2295,8 @@
           zDiv.addEventListener("drop", (e) => {
             e.preventDefault();
             zDiv.classList.remove("over");
-            const id = e.dataTransfer.getData("text/plain");
+            const id = (e.dataTransfer && e.dataTransfer.getData("text/plain")) || draggingItemId;
+            draggingItemId = null;
             if (id) { placements[id] = z.id; selectedItemId = null; Sound.click(); renderState(); }
           });
           zDiv.addEventListener("click", () => {
@@ -2322,6 +2334,7 @@
       const sentEl = container.querySelector("#fbSentence");
       const bankEl = container.querySelector("#fbBank");
       const checkBtn = container.querySelector("#btnCheckFb");
+      let draggingWord = null;
 
       function nextEmptyBlank() {
         const idx = filled.findIndex((v) => v === null);
@@ -2344,11 +2357,18 @@
               activeBlankIdx = bIdx;
               renderState();
             });
-            slot.addEventListener("dragover", (e) => { e.preventDefault(); slot.classList.add("active-slot"); });
-            slot.addEventListener("dragleave", () => renderState());
+            slot.addEventListener("dragover", (e) => {
+              e.preventDefault();
+              slot.classList.add("drag-over");
+            });
+            slot.addEventListener("dragleave", () => {
+              slot.classList.remove("drag-over");
+            });
             slot.addEventListener("drop", (e) => {
               e.preventDefault();
-              const word = e.dataTransfer.getData("text/plain");
+              slot.classList.remove("drag-over");
+              const word = (e.dataTransfer && e.dataTransfer.getData("text/plain")) || draggingWord;
+              draggingWord = null;
               if (word) {
                 const oldIdx = filled.indexOf(word);
                 if (oldIdx !== -1) filled[oldIdx] = null;
@@ -2372,7 +2392,11 @@
           chip.className = "dnd-chip";
           chip.textContent = word;
           chip.draggable = true;
-          chip.addEventListener("dragstart", (e) => e.dataTransfer.setData("text/plain", word));
+          chip.addEventListener("dragstart", (e) => {
+            draggingWord = word;
+            try { e.dataTransfer.setData("text/plain", word); e.dataTransfer.effectAllowed = "move"; } catch (_) {}
+          });
+          chip.addEventListener("dragend", () => { draggingWord = null; });
           chip.addEventListener("click", () => {
             Sound.click();
             const target = filled[activeBlankIdx] === null ? activeBlankIdx : filled.findIndex((v) => v === null);
@@ -2492,6 +2516,7 @@
       `;
       const listEl = container.querySelector("#orderList");
       const checkBtn = container.querySelector("#btnCheckOrder");
+      let draggingOrderIdx = null;
 
       function renderState() {
         listEl.innerHTML = "";
@@ -2517,14 +2542,20 @@
               }
             });
           });
-          row.addEventListener("dragstart", (e) => e.dataTransfer.setData("text/plain", String(idx)));
+          row.addEventListener("dragstart", (e) => {
+            draggingOrderIdx = idx;
+            try { e.dataTransfer.setData("text/plain", String(idx)); e.dataTransfer.effectAllowed = "move"; } catch (_) {}
+          });
+          row.addEventListener("dragend", () => { draggingOrderIdx = null; });
           row.addEventListener("dragover", (e) => { e.preventDefault(); row.classList.add("over"); });
           row.addEventListener("dragleave", () => row.classList.remove("over"));
           row.addEventListener("drop", (e) => {
             e.preventDefault();
             row.classList.remove("over");
-            const fromIdx = Number(e.dataTransfer.getData("text/plain"));
-            if (!Number.isNaN(fromIdx) && fromIdx !== idx) {
+            const rawFrom = e.dataTransfer && e.dataTransfer.getData("text/plain");
+            const fromIdx = rawFrom !== "" && rawFrom != null ? Number(rawFrom) : draggingOrderIdx;
+            draggingOrderIdx = null;
+            if (fromIdx !== null && !Number.isNaN(fromIdx) && fromIdx !== idx) {
               const [moved] = current.splice(fromIdx, 1);
               current.splice(idx, 0, moved);
               Sound.click();

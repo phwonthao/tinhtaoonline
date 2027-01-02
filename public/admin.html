@@ -20,37 +20,113 @@
   <!-- Professional Top-Center Toast Notification -->
   <div id="adm-toast" role="status" aria-live="polite" class="adm-toast-banner hidden"></div>
 
-  <!-- MÀN HÌNH ĐĂNG NHẬP -->
-  <div id="adm-login-screen" class="min-h-screen flex items-center justify-center p-4 adm-gradient">
-    <div class="w-full max-w-md rounded-3xl bg-white p-7 sm:p-8 shadow-2xl space-y-6 text-slate-900">
-      <div class="text-center space-y-2">
-        <img src="/assets/logo-tinh-tao-online.png" alt="Tỉnh Táo Online" class="mx-auto h-14 w-auto object-contain" />
-        <div class="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 border border-indigo-200 px-3 py-1 text-[11px] font-extrabold text-indigo-700">
-          🔐 CỔNG QUẢN TRỊ &amp; GIÁO VIÊN
+  <!-- MÀN HÌNH ĐĂNG NHẬP QUẢN TRỊ (THIẾT KẾ 2 CỘT HIỆN ĐẠI) -->
+  <div id="adm-login-screen" class="adm-login-bg min-h-screen flex items-center justify-center p-4 sm:p-6">
+    <div class="adm-login-card w-full max-w-[920px] grid lg:grid-cols-12 rounded-[28px] overflow-hidden bg-white shadow-2xl border border-white/25">
+      <!-- Cột trái: Thương hiệu & Nhận diện Quản trị -->
+      <div class="adm-login-brand lg:col-span-5 p-7 sm:p-9 text-white flex flex-col justify-between gap-6 relative overflow-hidden" data-no-edu-icon="1">
+        <div class="relative z-10 space-y-5">
+          <div class="flex items-center gap-3">
+            <img src="/assets/logo-tinh-tao-online.png" alt="Tỉnh Táo Online" class="h-12 w-auto object-contain drop-shadow-[0_6px_16px_rgba(37,99,235,0.45)]" />
+            <div>
+              <div class="text-sm font-black tracking-tight text-white">TỈNH TÁO ONLINE</div>
+              <div class="text-[11px] font-semibold text-blue-200/90">Giáo dục Công dân số</div>
+            </div>
+          </div>
+
+          <div class="inline-flex items-center gap-1.5 rounded-full bg-white/12 border border-white/20 px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wider text-blue-100">
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span>Cổng Quản trị Hệ thống</span>
+          </div>
+
+          <div class="space-y-2">
+            <h2 class="text-2xl sm:text-[26px] font-black leading-tight tracking-tight text-white">
+              Điều hành Nền tảng An toàn Không gian mạng
+            </h2>
+            <p class="text-xs sm:text-[13px] text-blue-100/85 leading-relaxed">
+              Quản trị tập trung ngân hàng câu hỏi 3 cấp học, kiểm duyệt cộng đồng, thống kê thực nghiệm và sao lưu dữ liệu an toàn.
+            </p>
+          </div>
+
+          <div class="space-y-2.5 pt-1 text-xs font-semibold text-blue-50/95">
+            <div class="flex items-center gap-2.5">
+              <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-white/14">
+                <svg class="h-3.5 w-3.5 text-emerald-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </span>
+              <span>Quản lý 5 Chủ đề &amp; 60 Tình huống 3 cấp học</span>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-white/14">
+                <svg class="h-3.5 w-3.5 text-sky-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </span>
+              <span>Cảnh báo sớm kỹ năng yếu &amp; Xuất báo cáo PDF/Word</span>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-white/14">
+                <svg class="h-3.5 w-3.5 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </span>
+              <span>Phân quyền bảo mật, Nhật ký Audit &amp; Sao lưu JSON</span>
+            </div>
+          </div>
         </div>
-        <h1 class="text-2xl font-black text-slate-900">Đăng Nhập Hệ Thống</h1>
-        <p class="text-xs text-slate-500">Đồ án 2 — Nguyễn Thị Phương Thảo · Công dân số &amp; An toàn không gian mạng</p>
+
+        <div class="relative z-10 pt-4 border-t border-white/15 flex items-center justify-between text-[11px] text-blue-200/85">
+          <span>Đồ án 2 · <strong class="text-white">Nguyễn Thị Phương Thảo</strong></span>
+          <span class="inline-flex items-center gap-1 text-emerald-300 font-bold">● Bảo mật JWT</span>
+        </div>
       </div>
 
-      <form id="adm-login-form" class="space-y-4">
-        <div>
-          <label for="adm-login-user" class="block text-xs font-bold text-slate-700 mb-1.5">Tên đăng nhập</label>
-          <input id="adm-login-user" type="text" autocomplete="username" placeholder="VD: admin" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-600" required />
-        </div>
-        <div>
-          <label for="adm-login-pass" class="block text-xs font-bold text-slate-700 mb-1.5">Mật khẩu</label>
-          <input id="adm-login-pass" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-600" required />
-        </div>
-        <div id="adm-login-error" class="hidden rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-bold text-rose-700"></div>
-        <button type="submit" id="adm-login-btn" class="adm-btn-primary w-full py-3 text-sm shadow-lg">
-          Đăng nhập vào Trang Quản trị →
-        </button>
-      </form>
+      <!-- Cột phải: Biểu mẫu Đăng nhập -->
+      <div class="lg:col-span-7 p-7 sm:p-10 flex flex-col justify-center bg-white text-slate-900" data-no-edu-icon="1">
+        <div class="max-w-md w-full mx-auto space-y-6">
+          <div class="space-y-1.5">
+            <div class="text-[11px] font-extrabold uppercase tracking-widest text-indigo-600">Xác thực Quản trị viên</div>
+            <h1 class="text-2xl sm:text-[28px] font-black tracking-tight text-slate-900">Đăng Nhập Hệ Thống</h1>
+            <p class="text-xs sm:text-[13px] text-slate-500">Vui lòng nhập tài khoản quản trị được cấp phép để truy cập bảng điều khiển.</p>
+          </div>
 
-      <div class="text-center pt-1">
-        <a href="/" class="inline-flex items-center gap-1 text-xs font-extrabold text-blue-700 hover:underline">
-          ← Quay lại Trang Học sinh (/)
-        </a>
+          <form id="adm-login-form" class="space-y-4">
+            <div>
+              <label for="adm-login-user" class="block text-xs font-extrabold text-slate-700 mb-1.5">Tên đăng nhập</label>
+              <div class="relative">
+                <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+                  <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                </span>
+                <input id="adm-login-user" type="text" autocomplete="username" placeholder="Nhập tên đăng nhập quản trị" class="w-full rounded-xl border border-slate-300 bg-slate-50/70 pl-10 pr-3.5 py-3 text-sm font-semibold text-slate-900 outline-none transition focus:border-blue-600 focus:bg-white focus:ring-4 focus:ring-blue-600/12" required />
+              </div>
+            </div>
+
+            <div>
+              <label for="adm-login-pass" class="block text-xs font-extrabold text-slate-700 mb-1.5">Mật khẩu</label>
+              <div class="relative">
+                <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+                  <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                </span>
+                <input id="adm-login-pass" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu bảo mật" class="w-full rounded-xl border border-slate-300 bg-slate-50/70 pl-10 pr-11 py-3 text-sm font-semibold text-slate-900 outline-none transition focus:border-blue-600 focus:bg-white focus:ring-4 focus:ring-blue-600/12" required />
+                <button type="button" id="adm-toggle-pass" aria-label="Hiện hoặc ẩn mật khẩu" onclick="const i=document.getElementById('adm-login-pass');if(i){const show=i.type==='password';i.type=show?'text':'password';this.setAttribute('aria-pressed',String(show));}" class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-700 transition">
+                  <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <div id="adm-login-error" class="hidden rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-bold text-rose-700"></div>
+
+            <button type="submit" id="adm-login-btn" class="adm-btn-primary w-full py-3.5 text-sm shadow-lg shadow-blue-600/25 flex items-center justify-center gap-2">
+              <span>Đăng nhập vào Trang Quản trị</span>
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </button>
+          </form>
+
+          <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <a href="/" class="inline-flex items-center gap-1.5 font-extrabold text-slate-600 hover:text-blue-700 transition">
+              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+              <span>Quay lại Trang Học sinh</span>
+            </a>
+            <a href="/giaovien" class="inline-flex items-center gap-1 font-extrabold text-indigo-600 hover:underline">
+              <span>Cổng Giáo viên →</span>
+            </a>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -128,22 +204,6 @@
         </div>
 
         <div class="flex items-center gap-2 shrink-0 flex-wrap">
-          <!-- Ô Tìm chức năng (Lucian UX/UI #429 Command Search) -->
-          <div id="adm-u429" class="ux u429-adm w-48 sm:w-64" data-no-edu-icon="1">
-            <div class="u429-w">
-              <label class="u429-f">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
-                <input id="adm-quick-search" class="u429-in" type="text" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-label="Tìm chức năng quản trị" placeholder="Tìm chức năng..." autocomplete="off" spellcheck="false" />
-                <button type="button" id="adm-quick-clear" class="u429-clr hidden" aria-label="Xóa từ khóa">✕</button>
-                <kbd class="u429-kb hidden sm:grid" aria-hidden="true">Ctrl K</kbd>
-              </label>
-              <div id="adm-quick-results" class="u429-dd">
-                <i class="u429-pill" aria-hidden="true"></i>
-                <div class="u429-lb" role="listbox"></div>
-              </div>
-            </div>
-          </div>
-
           <!-- Nút Sáng / Tối (Lucian UX/UI #447) -->
           <div class="ux u447-topbar" title="Chuyển chế độ Sáng / Tối">
             <button type="button" id="adm-theme-toggle" class="u447-b" role="switch" aria-checked="false" aria-label="Chuyển chế độ Sáng / Tối">

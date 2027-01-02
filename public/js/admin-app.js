@@ -2516,11 +2516,11 @@
     });
     document.addEventListener('keydown', (e) => {
       if ((e.metaKey || e.ctrlKey) && (e.key === 'k' || e.key === 'K')) {
-        if (!$('#adm-app-shell')?.classList.contains('hidden')) {
+        if (qsInput && !$('#adm-app-shell')?.classList.contains('hidden')) {
           e.preventDefault();
-          qsInput?.focus();
-          qsInput?.select();
-          renderQuick(qsInput?.value || '');
+          qsInput.focus();
+          qsInput.select();
+          renderQuick(qsInput.value || '');
         }
       }
     });
